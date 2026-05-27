@@ -1,14 +1,13 @@
+{% extends "base.html" %}
 {% load static %}
-<!DOCTYPE html>
-<html lang="pt-BR">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Metas — Monitoramento</title>
-    <link rel="stylesheet" href="{% static 'ieb/css/monitoramento.css' %}">
-</head>
-<body>
 
+{% block title %}Metas — Monitoramento{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'ieb/css/monitoramento.css' %}">
+{% endblock %}
+
+{% block content %}
 <div class="page-wrapper">
 
     <header class="dash-header">
@@ -94,6 +93,4 @@
     {% endif %}
 
 </div>
-
-</body>
-</html>
+{% endblock %}

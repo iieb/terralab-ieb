@@ -1,12 +1,11 @@
+{% extends "base.html" %}
 {% load static %}
-<!DOCTYPE html>
-<html lang="pt-BR">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Dashboard Danida</title>
-    <link rel="stylesheet" href="{% static 'ieb/css/monitoramento.css' %}">
-    <style>
+
+{% block title %}Dashboard Danida{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'ieb/css/monitoramento.css' %}">
+<style>
         .summary-grid {
             display: grid;
             grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
@@ -465,9 +464,9 @@
             }
         }
     </style>
-</head>
-<body>
+{% endblock %}
 
+{% block content %}
 <div class="page-wrapper">
 
     <header class="dash-header">
@@ -917,6 +916,4 @@
     {% endif %}
 
 </div>
-
-</body>
-</html>
+{% endblock %}

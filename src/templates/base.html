@@ -1,0 +1,107 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}TerraLab IEB{% endblock %}</title>
+    <link rel="stylesheet" href="{% static 'ieb/css/navbar.css' %}">
+    {% block extra_css %}{% endblock %}
+</head>
+<body>
+
+<!-- ── NAVBAR GLOBAL ──────────────────────────────────────────────── -->
+<nav class="navbar" role="navigation" aria-label="Navegação principal">
+    <div class="navbar__inner">
+
+        <!-- Marca -->
+        <a href="/" class="navbar__brand" aria-label="Início TerraLab IEB">
+            <span class="navbar__brand-primary">TerraLab</span>
+            <span class="navbar__brand-secondary">IEB</span>
+        </a>
+
+        <!-- Menu principal -->
+        <ul class="navbar__menu" role="menubar">
+
+            <li class="navbar__item navbar__item--dropdown" role="none">
+                <button class="navbar__toggle" aria-haspopup="true" aria-expanded="false">
+                    Registrar <span class="navbar__chevron" aria-hidden="true">▾</span>
+                </button>
+                <ul class="navbar__dropdown" role="menu">
+                    <li role="none">
+                        <a href="{% url 'atividade_registro_v2' %}" class="navbar__dropdown-link" role="menuitem">
+                            Registrar Atividade
+                        </a>
+                    </li>
+                    <li role="none">
+                        <a href="{% url 'atividade_registro' %}" class="navbar__dropdown-link navbar__dropdown-link--muted" role="menuitem">
+                            Formulário v1 <span class="navbar__tag">legado</span>
+                        </a>
+                    </li>
+                </ul>
+            </li>
+
+            <li class="navbar__item navbar__item--dropdown" role="none">
+                <button class="navbar__toggle" aria-haspopup="true" aria-expanded="false">
+                    Monitoramento <span class="navbar__chevron" aria-hidden="true">▾</span>
+                </button>
+                <ul class="navbar__dropdown" role="menu">
+                    <li role="none">
+                        <a href="{% url 'monitoramento_registros' %}" class="navbar__dropdown-link" role="menuitem">
+                            Ver Registros
+                        </a>
+                    </li>
+                    <li role="none">
+                        <a href="{% url 'monitoramento_metas' %}" class="navbar__dropdown-link" role="menuitem">
+                            Metas
+                        </a>
+                    </li>
+                    <li role="none">
+                        <a href="{% url 'dash_danida' %}" class="navbar__dropdown-link" role="menuitem">
+                            DANIDA
+                        </a>
+                    </li>
+                </ul>
+            </li>
+
+            <li class="navbar__item navbar__item--dropdown" role="none">
+                <button class="navbar__toggle" aria-haspopup="true" aria-expanded="false">
+                    Relatórios <span class="navbar__chevron" aria-hidden="true">▾</span>
+                </button>
+                <ul class="navbar__dropdown" role="menu">
+                    <li role="none">
+                        <a href="{% url 'apresentacao_moore' %}" class="navbar__dropdown-link" role="menuitem">
+                            Apresentação Moore
+                        </a>
+                    </li>
+                </ul>
+            </li>
+
+        </ul>
+
+        <!-- Área do usuário -->
+        <div class="navbar__user">
+            {% if request.user.is_authenticated %}
+                <span class="navbar__username">
+                    Olá, {{ request.user.get_short_name|default:request.user.username }}
+                </span>
+                {% if request.user.is_staff %}
+                    <a href="/cms/" class="navbar__user-link" title="Wagtail Admin">CMS</a>
+                    <a href="/admin/" class="navbar__user-link" title="Django Admin">⚙</a>
+                {% endif %}
+                <a href="{% url 'account_logout' %}" class="navbar__user-link navbar__user-link--logout">Sair</a>
+            {% else %}
+                <a href="{% url 'account_login' %}" class="navbar__user-link">Entrar</a>
+            {% endif %}
+        </div>
+
+    </div>
+</nav>
+<!-- ── /NAVBAR ───────────────────────────────────────────────────── -->
+
+{% block content %}{% endblock %}
+
+{% block extra_js %}{% endblock %}
+
+</body>
+</html>

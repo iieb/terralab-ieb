@@ -1,14 +1,13 @@
+{% extends "base.html" %}
 {% load static %}
-<!DOCTYPE html>
-<html lang="pt-BR">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Registro — {{ atividade_registro.atividade.nome }}</title>
-    <link rel="stylesheet" href="{% static 'ieb/css/detalhe.css' %}">
-</head>
-<body>
 
+{% block title %}Registro — {{ atividade_registro.atividade.nome }}{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'ieb/css/detalhe.css' %}">
+{% endblock %}
+
+{% block content %}
 <div class="page-wrapper">
 
     <!-- ── CABEÇALHO ─────────────────────────────────────────────── -->
@@ -308,6 +307,10 @@
     <img id="lightbox-img" src="" alt="Foto ampliada">
 </div>
 
+</div>
+{% endblock %}
+
+{% block extra_js %}
 <script>
 function openLightbox(src) {
     document.getElementById('lightbox-img').src = src;
@@ -320,6 +323,4 @@ document.addEventListener('keydown', function(e) {
     if (e.key === 'Escape') closeLightbox();
 });
 </script>
-
-</body>
-</html>
+{% endblock %}

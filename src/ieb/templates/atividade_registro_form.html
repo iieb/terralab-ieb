@@ -1,13 +1,13 @@
+{% extends "base.html" %}
 {% load static %}
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Registro de Atividade</title>
-    <link rel="stylesheet" href="{% static 'ieb/css/estilo.css' %}">
-</head>
-<body>
+
+{% block title %}Registro de Atividade (v1){% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'ieb/css/estilo.css' %}">
+{% endblock %}
+
+{% block content %}
     <div class="container">
         <h1>Formulário de Registro de Atividade</h1>
         
@@ -105,10 +105,12 @@
          data-url-atualizar-situacao-plano="{% url 'atualizar_situacao_plano' %}"
          data-url-adicionar-plano="{% url 'adicionar_plano' %}"></div>
 
+{% endblock %}
+
+{% block extra_js %}
     <script>
         const indicadoresConfig = {{ indicadores_config|safe }};
     </script>
     <script src="{% static 'ieb/js/script.js' %}"></script>
     {{ produtos_options|json_script:"produtos-options-data" }}
-</body>
-</html>
+{% endblock %}

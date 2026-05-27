@@ -1,33 +1,14 @@
+{% extends "base.html" %}
 {% load static wagtailcore_tags %}
-<!DOCTYPE html>
-<html lang="pt-BR">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>{{ page.title }} — TerraLab IEB</title>
-    <link rel="stylesheet" href="{% static 'home/css/home.css' %}">
-</head>
-<body>
 
+{% block title %}{{ page.title }} — TerraLab IEB{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'home/css/home.css' %}">
+{% endblock %}
+
+{% block content %}
 <div class="page-wrapper">
-
-    <!-- ── CABEÇALHO ─────────────────────────────────────────────── -->
-    <header class="site-header">
-        <div class="site-header__brand">
-            <span class="site-header__logo">TerraLab</span>
-            <span class="site-header__org">IEB</span>
-        </div>
-        <nav class="site-header__nav">
-            {% if request.user.is_authenticated %}
-                <span class="site-header__user">Olá, {{ request.user.get_short_name|default:request.user.username }}</span>
-                {% if request.user.is_staff %}
-                    <a href="/admin/" class="nav-link nav-link--subtle">Admin</a>
-                    <a href="/cms/" class="nav-link nav-link--subtle">CMS</a>
-                {% endif %}
-                <a href="{% url 'account_logout' %}" class="nav-link nav-link--logout">Sair</a>
-            {% endif %}
-        </nav>
-    </header>
 
     <!-- ── HERO ──────────────────────────────────────────────────── -->
     <section class="hero">
@@ -36,7 +17,6 @@
             <p class="hero__subtitle">{{ page.subtitulo }}</p>
         {% endif %}
         <div class="hero__meta">
-            <span class="hero__date">{{ request.site.site_name|default:"" }}</span>
             {% if total_registros is not None %}
                 <span class="hero__count">{{ total_registros }} registro{{ total_registros|pluralize:"s" }} no sistema</span>
             {% endif %}
@@ -109,6 +89,4 @@
     </footer>
 
 </div><!-- /.page-wrapper -->
-
-</body>
-</html>
+{% endblock %}

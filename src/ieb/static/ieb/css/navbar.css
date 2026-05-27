@@ -1,0 +1,243 @@
+/*
+ * navbar.css — Barra de navegação global TerraLab IEB
+ * Paleta: #8c4a10 marrom | #d26b16 laranja | #f0ede8 creme | #3d1f05 escuro
+ * CSS puro — sem JavaScript, sem framework
+ */
+
+/* ── Reset mínimo ──────────────────────────────────────────────── */
+*, *::before, *::after { box-sizing: border-box; }
+
+/* ── Variáveis ──────────────────────────────────────────────────── */
+:root {
+    --nav-bg:         #3d1f05;
+    --nav-bg-hover:   #5a2e0a;
+    --nav-accent:     #d26b16;
+    --nav-text:       #f5ede3;
+    --nav-muted:      #c4a07a;
+    --nav-dd-bg:      #ffffff;
+    --nav-dd-border:  #e8ddd0;
+    --nav-dd-hover:   #fdf6ef;
+    --nav-dd-text:    #3d1f05;
+    --nav-height:     52px;
+    --nav-z:          100;
+}
+
+/* ── Navbar container ───────────────────────────────────────────── */
+.navbar {
+    position: sticky;
+    top: 0;
+    z-index: var(--nav-z);
+    background: var(--nav-bg);
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.25);
+}
+
+.navbar__inner {
+    display: flex;
+    align-items: center;
+    gap: 0;
+    height: var(--nav-height);
+    max-width: 1400px;
+    margin: 0 auto;
+    padding: 0 20px;
+}
+
+/* ── Marca ──────────────────────────────────────────────────────── */
+.navbar__brand {
+    display: flex;
+    align-items: baseline;
+    gap: 4px;
+    text-decoration: none;
+    margin-right: 24px;
+    flex-shrink: 0;
+}
+
+.navbar__brand-primary {
+    font-size: 1.1rem;
+    font-weight: 800;
+    color: #ffffff;
+    letter-spacing: -0.02em;
+}
+
+.navbar__brand-secondary {
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: var(--nav-accent);
+    letter-spacing: 0.04em;
+}
+
+/* ── Menu ───────────────────────────────────────────────────────── */
+.navbar__menu {
+    display: flex;
+    align-items: stretch;
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    height: 100%;
+    flex: 1;
+}
+
+.navbar__item {
+    position: relative;
+    display: flex;
+    align-items: stretch;
+}
+
+/* ── Botão toggle (item com dropdown) ───────────────────────────── */
+.navbar__toggle {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    padding: 0 16px;
+    height: 100%;
+    background: none;
+    border: none;
+    cursor: pointer;
+    font-size: 0.9rem;
+    font-weight: 600;
+    color: var(--nav-text);
+    white-space: nowrap;
+    transition: background 0.15s;
+}
+
+.navbar__toggle:hover,
+.navbar__item--dropdown:hover .navbar__toggle {
+    background: var(--nav-bg-hover);
+    color: #ffffff;
+}
+
+.navbar__chevron {
+    font-size: 0.65rem;
+    opacity: 0.7;
+    transition: transform 0.2s;
+}
+
+.navbar__item--dropdown:hover .navbar__chevron {
+    transform: rotate(180deg);
+}
+
+/* ── Dropdown ───────────────────────────────────────────────────── */
+.navbar__dropdown {
+    display: none;
+    position: absolute;
+    top: 100%;
+    left: 0;
+    min-width: 210px;
+    background: var(--nav-dd-bg);
+    border: 1px solid var(--nav-dd-border);
+    border-top: 3px solid var(--nav-accent);
+    border-radius: 0 0 8px 8px;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
+    list-style: none;
+    margin: 0;
+    padding: 6px 0;
+    z-index: var(--nav-z);
+}
+
+.navbar__item--dropdown:hover .navbar__dropdown {
+    display: block;
+}
+
+.navbar__dropdown-link {
+    display: block;
+    padding: 10px 16px;
+    font-size: 0.9rem;
+    font-weight: 500;
+    color: var(--nav-dd-text);
+    text-decoration: none;
+    transition: background 0.12s;
+}
+
+.navbar__dropdown-link:hover {
+    background: var(--nav-dd-hover);
+    color: var(--nav-accent);
+}
+
+.navbar__dropdown-link--muted {
+    color: #7a6855;
+}
+
+.navbar__tag {
+    display: inline-block;
+    margin-left: 6px;
+    padding: 1px 6px;
+    font-size: 0.7rem;
+    font-weight: 600;
+    color: #9c7a50;
+    background: #f5ece0;
+    border: 1px solid #e0cdb5;
+    border-radius: 999px;
+    vertical-align: middle;
+}
+
+/* ── Área do usuário ────────────────────────────────────────────── */
+.navbar__user {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    margin-left: auto;
+    flex-shrink: 0;
+}
+
+.navbar__username {
+    font-size: 0.85rem;
+    color: var(--nav-muted);
+    padding: 0 8px;
+    white-space: nowrap;
+}
+
+.navbar__user-link {
+    display: flex;
+    align-items: center;
+    padding: 5px 10px;
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: var(--nav-text);
+    text-decoration: none;
+    border-radius: 5px;
+    transition: background 0.15s;
+}
+
+.navbar__user-link:hover {
+    background: var(--nav-bg-hover);
+    color: #ffffff;
+}
+
+.navbar__user-link--logout {
+    color: #f5c09a;
+}
+
+.navbar__user-link--logout:hover {
+    background: rgba(210, 107, 22, 0.2);
+    color: #ffffff;
+}
+
+/* ── Responsivo ─────────────────────────────────────────────────── */
+@media (max-width: 768px) {
+    .navbar__inner {
+        padding: 0 12px;
+    }
+
+    .navbar__toggle {
+        padding: 0 10px;
+        font-size: 0.82rem;
+    }
+
+    .navbar__username {
+        display: none;
+    }
+}
+
+@media (max-width: 540px) {
+    .navbar__brand {
+        margin-right: 8px;
+    }
+
+    .navbar__menu {
+        gap: 0;
+    }
+
+    .navbar__toggle {
+        padding: 0 8px;
+        font-size: 0.78rem;
+    }
+}
