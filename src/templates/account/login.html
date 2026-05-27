@@ -1,0 +1,131 @@
+{% extends "base.html" %}
+{% load i18n %}
+
+{% block title %}Entrar — TerraLab IEB{% endblock %}
+
+{% block extra_css %}
+<style>
+  .login-wrapper {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    min-height: calc(100vh - 60px);
+    padding: 2rem 1rem;
+  }
+  .login-card {
+    background: #fff;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+    padding: 2.5rem 2rem;
+    width: 100%;
+    max-width: 400px;
+    box-shadow: 0 2px 8px rgba(0,0,0,.07);
+  }
+  .login-card h1 {
+    font-size: 1.5rem;
+    font-weight: 700;
+    margin-bottom: 1.5rem;
+    color: #1a202c;
+  }
+  .login-card label {
+    display: block;
+    font-size: .875rem;
+    font-weight: 600;
+    color: #4a5568;
+    margin-bottom: .35rem;
+  }
+  .login-card input[type="text"],
+  .login-card input[type="email"],
+  .login-card input[type="password"] {
+    width: 100%;
+    padding: .55rem .75rem;
+    border: 1px solid #cbd5e0;
+    border-radius: 5px;
+    font-size: 1rem;
+    margin-bottom: 1rem;
+    box-sizing: border-box;
+    transition: border-color .15s;
+  }
+  .login-card input:focus {
+    outline: none;
+    border-color: #3182ce;
+    box-shadow: 0 0 0 3px rgba(49,130,206,.15);
+  }
+  .login-card button[type="submit"] {
+    width: 100%;
+    padding: .65rem;
+    background: #2c7a4b;
+    color: #fff;
+    border: none;
+    border-radius: 5px;
+    font-size: 1rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background .15s;
+  }
+  .login-card button[type="submit"]:hover {
+    background: #276843;
+  }
+  .login-card .login-footer {
+    margin-top: 1.25rem;
+    font-size: .85rem;
+    color: #718096;
+    text-align: center;
+  }
+  .login-card .login-footer a {
+    color: #2c7a4b;
+    text-decoration: none;
+    font-weight: 600;
+  }
+  .errorlist {
+    color: #c53030;
+    font-size: .85rem;
+    list-style: none;
+    padding: 0;
+    margin: -.5rem 0 .75rem;
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="login-wrapper">
+  <div class="login-card">
+    <h1>{% trans "Entrar" %}</h1>
+
+    <form method="post" action="{% url 'account_login' %}">
+      {% csrf_token %}
+
+      {% if form.non_field_errors %}
+        <ul class="errorlist">
+          {% for error in form.non_field_errors %}
+            <li>{{ error }}</li>
+          {% endfor %}
+        </ul>
+      {% endif %}
+
+      {% for field in form %}
+        <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+        {{ field }}
+        {% if field.errors %}
+          <ul class="errorlist">
+            {% for error in field.errors %}<li>{{ error }}</li>{% endfor %}
+          </ul>
+        {% endif %}
+      {% endfor %}
+
+      {% if redirect_field_value %}
+        <input type="hidden" name="{{ redirect_field_name }}" value="{{ redirect_field_value }}">
+      {% endif %}
+
+      <button type="submit">{% trans "Entrar" %}</button>
+    </form>
+
+    <p class="login-footer">
+      Não tem conta?
+      <a href="{% url 'account_signup' %}">Cadastre-se</a>
+      &nbsp;·&nbsp;
+      <a href="{% url 'account_reset_password' %}">Esqueci minha senha</a>
+    </p>
+  </div>
+</div>
+{% endblock %}

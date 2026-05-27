@@ -1,0 +1,80 @@
+{% extends "base.html" %}
+{% load i18n %}
+
+{% block title %}Sair — TerraLab IEB{% endblock %}
+
+{% block extra_css %}
+<style>
+  .logout-wrapper {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    min-height: calc(100vh - 60px);
+    padding: 2rem 1rem;
+  }
+  .logout-card {
+    background: #fff;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+    padding: 2.5rem 2rem;
+    width: 100%;
+    max-width: 360px;
+    box-shadow: 0 2px 8px rgba(0,0,0,.07);
+    text-align: center;
+  }
+  .logout-card h1 {
+    font-size: 1.4rem;
+    font-weight: 700;
+    color: #1a202c;
+    margin-bottom: .75rem;
+  }
+  .logout-card p {
+    color: #718096;
+    font-size: .95rem;
+    margin-bottom: 1.75rem;
+  }
+  .logout-card .btn-logout {
+    display: inline-block;
+    width: 100%;
+    padding: .65rem;
+    background: #c53030;
+    color: #fff;
+    border: none;
+    border-radius: 5px;
+    font-size: 1rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background .15s;
+  }
+  .logout-card .btn-logout:hover {
+    background: #9b2c2c;
+  }
+  .logout-card .btn-cancel {
+    display: inline-block;
+    margin-top: .85rem;
+    font-size: .875rem;
+    color: #2c7a4b;
+    text-decoration: none;
+    font-weight: 600;
+  }
+  .logout-card .btn-cancel:hover {
+    text-decoration: underline;
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="logout-wrapper">
+  <div class="logout-card">
+    <h1>{% trans "Sair" %}</h1>
+    <p>Tem certeza que deseja encerrar sua sessão?</p>
+
+    <form method="post" action="{% url 'account_logout' %}">
+      {% csrf_token %}
+      <button type="submit" class="btn-logout">{% trans "Confirmar saída" %}</button>
+    </form>
+
+    <a href="/" class="btn-cancel">Cancelar</a>
+  </div>
+</div>
+{% endblock %}
