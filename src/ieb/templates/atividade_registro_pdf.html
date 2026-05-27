@@ -1,0 +1,386 @@
+<!DOCTYPE html>
+{% load static %}
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <title>Registro de Atividade</title>
+    <style>
+        @page {
+            size: A4;
+            margin: 18mm 16mm 18mm 16mm;
+            @frame header_frame {
+                -pdf-frame-content: page-header;
+                top: 6mm; left: 16mm; right: 16mm; height: 12mm;
+            }
+            @frame footer_frame {
+                -pdf-frame-content: page-footer;
+                bottom: 6mm; left: 16mm; right: 16mm; height: 8mm;
+            }
+        }
+
+        * { box-sizing: border-box; }
+
+        body {
+            font-family: Arial, sans-serif;
+            font-size: 10px;
+            color: #333;
+            line-height: 1.5;
+        }
+
+        /* ── CABEÇALHO DE PÁGINA ── */
+        #page-header {
+            border-bottom: 2px solid #d26b16;
+            padding-bottom: 3mm;
+            margin-bottom: 4mm;
+        }
+        #page-header table { width: 100%; }
+        #page-header .org-name {
+            font-size: 11px;
+            font-weight: bold;
+            color: #8c4a10;
+        }
+        #page-header .doc-title {
+            font-size: 9px;
+            color: #888;
+            text-align: right;
+        }
+
+        /* ── RODAPÉ ── */
+        #page-footer {
+            border-top: 1px solid #ddd;
+            padding-top: 2mm;
+            font-size: 8px;
+            color: #aaa;
+            text-align: center;
+        }
+
+        /* ── TÍTULO PRINCIPAL ── */
+        .main-title {
+            font-size: 16px;
+            font-weight: bold;
+            color: #8c4a10;
+            margin-bottom: 2px;
+        }
+        .breadcrumb {
+            font-size: 8px;
+            color: #999;
+            margin-bottom: 6mm;
+        }
+        .breadcrumb .sep { margin: 0 4px; }
+
+        /* ── SEÇÃO ── */
+        .section {
+            margin-bottom: 5mm;
+        }
+        .section-title {
+            background-color: #8c4a10;
+            color: #fff;
+            font-size: 10px;
+            font-weight: bold;
+            padding: 3px 8px;
+            margin-bottom: 3px;
+        }
+        .section-body {
+            border: 1px solid #e0d8d0;
+            padding: 6px 8px;
+            background: #fff;
+        }
+
+        /* ── GRADE DE CAMPOS ── */
+        .field-table { width: 100%; border-collapse: collapse; table-layout: fixed; }
+        .field-table td { vertical-align: top; padding: 3px 6px 3px 0; }
+        .field-label {
+            font-weight: bold;
+            color: #8c4a10;
+            font-size: 9px;
+            width: 30%;
+            white-space: nowrap;
+        }
+        .field-value { font-size: 10px; color: #333; }
+
+        /* ── CHIPS DE META ── */
+        .meta-table { width: 100%; border-collapse: collapse; margin-bottom: 4mm; }
+        .meta-table td {
+            padding: 4px 8px;
+            font-size: 9px;
+            border-radius: 3px;
+        }
+        .chip-date  { background: #fde8d0; color: #8c4a10; }
+        .chip-team  { background: #e6f0e6; color: #2d6a2d; }
+        .chip-place { background: #e8eaf6; color: #3949ab; }
+
+        /* ── INDICADORES ── */
+        .ind-table { width: 100%; border-collapse: collapse; margin-top: 2px; table-layout: fixed; }
+        .ind-table td { padding: 2px 6px; font-size: 10px; vertical-align: top; }
+        .ind-table .ind-label { color: #888; font-size: 9px; width: 40%; }
+
+        /* ── STATS ── */
+        .stats-table { border-collapse: collapse; margin: 4px 0; width: 100%; }
+        .stats-table td {
+            text-align: center;
+            padding: 3px 10px;
+            border-right: 1px solid #eee;
+            width: 25%;
+        }
+        .stats-table td:last-child { border-right: none; }
+        .stat-num {
+            font-size: 16px;
+            font-weight: bold;
+            color: #d26b16;
+            display: block;
+        }
+        .stat-lbl {
+            font-size: 8px;
+            color: #888;
+            text-transform: uppercase;
+        }
+
+        /* ── LISTA SIMPLES ── */
+        ul.plain { margin: 3px 0 0 12px; padding: 0; }
+        ul.plain li { font-size: 10px; margin-bottom: 1px; }
+
+        /* ── FOTOS ── */
+        .photo-table { border-collapse: collapse; width: 100%; table-layout: fixed; }
+        .photo-table td { padding: 4px; vertical-align: top; width: 33%; }
+        .photo-table img { width: 100%; height: 40mm; }
+
+        /* ── NARRATIVA ── */
+        .narrative-item {
+            border-left: 3px solid #d26b16;
+            padding: 4px 8px;
+            margin-bottom: 4px;
+            background: #fdf7f2;
+        }
+        .narrative-label {
+            font-size: 8px;
+            font-weight: bold;
+            text-transform: uppercase;
+            color: #8c4a10;
+            margin-bottom: 2px;
+        }
+
+        /* ── LISTA DE ARQUIVOS ── */
+        .file-item {
+            padding: 3px 0;
+            border-bottom: 1px solid #eee;
+            font-size: 10px;
+            color: #444;
+        }
+    </style>
+</head>
+<body>
+
+<!-- Cabeçalho de página (repetido em todas as páginas) -->
+<div id="page-header">
+    <table><tr>
+        <td class="org-name">IEB — Instituto Internacional de Educação do Brasil</td>
+        <td class="doc-title">Relatório de Registro de Atividade</td>
+    </tr></table>
+</div>
+
+<!-- Rodapé -->
+<div id="page-footer">
+    Gerado automaticamente pelo sistema TerraLab · {{ atividade_registro.data_inicio|date:"d/m/Y" }}
+</div>
+
+<!-- ── TÍTULO ─────────────────────────────────────────────────── -->
+<p class="main-title">{{ atividade_registro.atividade.nome }}</p>
+<p class="breadcrumb">
+    {{ atividade_registro.projeto.nome }}
+    <span class="sep">›</span> {{ atividade_registro.componente.nome }}
+    <span class="sep">›</span> {{ atividade_registro.atividade.nome }}
+    {% if atividade_registro.subatividade %}
+        <span class="sep">›</span> {{ atividade_registro.subatividade.nome }}
+    {% endif %}
+</p>
+
+<!-- chips de meta -->
+<table width="100%" style="border-collapse:collapse;margin-bottom:4mm;"><tr>
+    <td width="30%" class="chip-date">{{ atividade_registro.data_inicio|date:"d/m/Y" }} → {{ atividade_registro.data_final|date:"d/m/Y" }}</td>
+    <td width="1%"></td>
+    <td width="34%" class="chip-team">{{ atividade_registro.equipe_projeto.equipe.nome }}</td>
+    <td width="1%"></td>
+    <td width="34%" class="chip-place">{{ atividade_registro.local }}</td>
+</tr></table>
+
+<!-- ── DESCRIÇÃO ──────────────────────────────────────────────── -->
+<div class="section">
+    <div class="section-title">Descrição</div>
+    <div class="section-body">{{ atividade_registro.descricao }}</div>
+</div>
+
+<!-- ── NARRATIVA ─────────────────────────────────────────────── -->
+{% if atividade_registro.desafios or atividade_registro.propostas or atividade_registro.sucesso or atividade_registro.melhores_praticas or atividade_registro.comentarios %}
+<div class="section">
+    <div class="section-title">Narrativa</div>
+    <div class="section-body">
+        {% if atividade_registro.desafios %}
+        <div class="narrative-item">
+            <div class="narrative-label">Desafios</div>
+            {{ atividade_registro.desafios }}
+        </div>
+        {% endif %}
+        {% if atividade_registro.propostas %}
+        <div class="narrative-item">
+            <div class="narrative-label">Propostas</div>
+            {{ atividade_registro.propostas }}
+        </div>
+        {% endif %}
+        {% if atividade_registro.sucesso %}
+        <div class="narrative-item">
+            <div class="narrative-label">História de Sucesso</div>
+            {{ atividade_registro.sucesso }}
+        </div>
+        {% endif %}
+        {% if atividade_registro.melhores_praticas %}
+        <div class="narrative-item">
+            <div class="narrative-label">Melhores Práticas</div>
+            {{ atividade_registro.melhores_praticas }}
+        </div>
+        {% endif %}
+        {% if atividade_registro.comentarios %}
+        <div class="narrative-item">
+            <div class="narrative-label">Comentários</div>
+            {{ atividade_registro.comentarios }}
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endif %}
+
+<!-- ── FOTOS ──────────────────────────────────────────────────── -->
+{% if fotos %}
+<div class="section">
+    <div class="section-title">Fotos ({{ fotos|length }})</div>
+    <div class="section-body">
+        <table class="photo-table"><tr>
+            {% for foto in fotos %}
+                <td><img src="{{ foto.foto.path }}" alt="Foto {{ forloop.counter }}"></td>
+                {% if forloop.counter|divisibleby:3 %}</tr><tr>{% endif %}
+            {% endfor %}
+        </tr></table>
+    </div>
+</div>
+{% endif %}
+
+<!-- ── LISTAS DE PRESENÇA ─────────────────────────────────────── -->
+{% if listas_presenca %}
+<div class="section">
+    <div class="section-title">Listas de Presença</div>
+    <div class="section-body">
+        {% for lista in listas_presenca %}
+        <div class="file-item">{{ lista.arquivo.name }}</div>
+        {% endfor %}
+    </div>
+</div>
+{% endif %}
+
+<!-- ── INDICADORES ───────────────────────────────────────────── -->
+{% if pessoas or organizacoes or area or fundos or planos or parcerias or produtos or contratos or leis or mobilizados or modelos %}
+<div class="section">
+    <div class="section-title">Indicadores Registrados</div>
+    <div class="section-body">
+
+        {% for p in pessoas %}
+        <p style="font-weight:bold;color:#8c4a10;margin:6px 0 2px;">{% if p.indicador %}{{ p.indicador.nome }}{% else %}Pessoas{% endif %}</p>
+        <table class="stats-table"><tr>
+            <td><span class="stat-num">{{ p.total_pessoas }}</span><span class="stat-lbl">Total</span></td>
+            {% if p.homens != None %}<td><span class="stat-num">{{ p.homens }}</span><span class="stat-lbl">Homens</span></td>{% endif %}
+            {% if p.mulheres != None %}<td><span class="stat-num">{{ p.mulheres }}</span><span class="stat-lbl">Mulheres</span></td>{% endif %}
+            {% if p.jovens != None %}<td><span class="stat-num">{{ p.jovens }}</span><span class="stat-lbl">Jovens</span></td>{% endif %}
+            {% if p.pct_indigenas != None %}<td><span class="stat-num">{{ p.pct_indigenas }}</span><span class="stat-lbl">Indígenas</span></td>{% endif %}
+        </tr></table>
+        {% if p.foco %}<table class="ind-table"><tr><td class="ind-label">Foco:</td><td>{{ p.get_foco_display }}</td></tr></table>{% endif %}
+        {% endfor %}
+
+        {% for o in organizacoes %}
+        <p style="font-weight:bold;color:#8c4a10;margin:6px 0 2px;">{% if o.indicador %}{{ o.indicador.nome }}{% else %}Organizações{% endif %}</p>
+        <table class="stats-table"><tr>
+            <td><span class="stat-num">{{ o.total_organizacoes }}</span><span class="stat-lbl">Total</span></td>
+            {% if o.org_indigenas != None %}<td><span class="stat-num">{{ o.org_indigenas }}</span><span class="stat-lbl">Indígenas</span></td>{% endif %}
+            {% if o.org_sociedade_civil != None %}<td><span class="stat-num">{{ o.org_sociedade_civil }}</span><span class="stat-lbl">Soc. Civil</span></td>{% endif %}
+        </tr></table>
+        {% if o.foco %}<table class="ind-table"><tr><td class="ind-label">Foco:</td><td>{{ o.get_foco_display }}</td></tr></table>{% endif %}
+        {% endfor %}
+
+        {% for a in area %}
+        <p style="font-weight:bold;color:#8c4a10;margin:6px 0 2px;">{% if a.indicador %}{{ a.indicador.nome }}{% else %}Área{% endif %}</p>
+        <table class="stats-table"><tr>
+            <td><span class="stat-num">{{ a.total_ha|floatformat:2 }}</span><span class="stat-lbl">ha</span></td>
+        </tr></table>
+        {% endfor %}
+
+        {% for f in fundos %}
+        <p style="font-weight:bold;color:#8c4a10;margin:6px 0 2px;">{% if f.indicador %}{{ f.indicador.nome }}{% else %}Fundo{% endif %}</p>
+        <table class="stats-table"><tr>
+            <td><span class="stat-num">{{ f.quantidade }}</span><span class="stat-lbl">Chamadas</span></td>
+        </tr></table>
+        {% endfor %}
+
+        {% if parcerias %}
+        <p style="font-weight:bold;color:#8c4a10;margin:6px 0 2px;">Parcerias ({{ parcerias.total_parcerias }})</p>
+        {% if parcerias.parcerias.exists %}
+        <ul class="plain">{% for p in parcerias.parcerias.all %}<li>{{ p.nome }}</li>{% endfor %}</ul>
+        {% endif %}
+        {% endif %}
+
+        {% if planos %}
+        <p style="font-weight:bold;color:#8c4a10;margin:6px 0 2px;">Planos</p>
+        <ul class="plain">{% for p in planos %}{% if p.plano %}<li>{{ p.plano.nome }} ({{ p.plano.tipo }})</li>{% endif %}{% endfor %}</ul>
+        {% endif %}
+
+        {% if produtos %}
+        <p style="font-weight:bold;color:#8c4a10;margin:6px 0 2px;">Produtos ({{ produtos.total_produtos }})</p>
+        {% if produtos.produtos.exists %}
+        <ul class="plain">{% for p in produtos.produtos.all %}<li>{{ p.nome }}</li>{% endfor %}</ul>
+        {% endif %}
+        {% endif %}
+
+        {% if contratos %}
+        <p style="font-weight:bold;color:#8c4a10;margin:6px 0 2px;">Contratos</p>
+        {% if contratos.contratos.exists %}
+        <ul class="plain">{% for c in contratos.contratos.all %}<li>{{ c.nome }} — {{ c.get_estado_display }}</li>{% endfor %}</ul>
+        {% endif %}
+        {% endif %}
+
+        {% if leis %}
+        <p style="font-weight:bold;color:#8c4a10;margin:6px 0 2px;">Leis e Políticas</p>
+        {% if leis.leis.exists %}
+        <ul class="plain">{% for lei in leis.leis.all %}<li>{{ lei.nome }} — {{ lei.tipo }} — {{ lei.situacao }}</li>{% endfor %}</ul>
+        {% endif %}
+        {% endif %}
+
+        {% if mobilizados %}
+        <p style="font-weight:bold;color:#8c4a10;margin:6px 0 2px;">Recursos Mobilizados</p>
+        <table class="ind-table">
+            <tr><td class="ind-label">Valor:</td><td>R$ {{ mobilizados.valor_mobilizado|floatformat:2 }}</td></tr>
+            <tr><td class="ind-label">Tipo de apoio:</td><td>{{ mobilizados.tipo_apoio }}</td></tr>
+            <tr><td class="ind-label">Fonte:</td><td>{{ mobilizados.fonte_apoio }}</td></tr>
+        </table>
+        {% endif %}
+
+        {% if modelos %}
+        <p style="font-weight:bold;color:#8c4a10;margin:6px 0 2px;">Modelos Aplicados</p>
+        <ul class="plain">{% for m in modelos %}<li>{{ m.modelo.nome }} — {{ m.status }}</li>{% endfor %}</ul>
+        {% endif %}
+
+    </div>
+</div>
+{% endif %}
+
+<!-- ── EQUIPE ADICIONAL ───────────────────────────────────────── -->
+{% if atividade_registro.equipe_adicional.exists %}
+<div class="section">
+    <div class="section-title">Equipe Adicional</div>
+    <div class="section-body">
+        <ul class="plain">
+            {% for eq in atividade_registro.equipe_adicional.all %}
+            <li>{{ eq.equipe.nome }}</li>
+            {% endfor %}
+        </ul>
+    </div>
+</div>
+{% endif %}
+
+</body>
+</html>

@@ -1,0 +1,35 @@
+# Ambiente
+.env
+*.pyc
+__pycache__/
+*.pyo
+*.pyd
+.Python
+
+# Django
+staticfiles/
+media/
+db.sqlite3
+
+# Docker
+*.sock
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Testes / coverage
+.coverage
+htmlcov/
+.pytest_cache/
+
+# Build
+dist/
+build/
+*.egg-info/

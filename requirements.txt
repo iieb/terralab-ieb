@@ -1,0 +1,15 @@
+Django==4.2.*
+psycopg2-binary
+Pillow
+celery[rabbitmq]
+django-celery-beat
+django-celery-results
+kombu
+xhtml2pdf
+django-allauth
+
+# PostGIS: GDAL e dependências instaladas via Dockerfile, não via pip
+# GDAL==3.6.*  # descomente se instalar GDAL via pip (não recomendado)
+
+# uWSGI (servidor de produção)
+uwsgi
