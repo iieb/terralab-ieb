@@ -1,0 +1,114 @@
+{% load static wagtailcore_tags %}
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ page.title }} — TerraLab IEB</title>
+    <link rel="stylesheet" href="{% static 'home/css/home.css' %}">
+</head>
+<body>
+
+<div class="page-wrapper">
+
+    <!-- ── CABEÇALHO ─────────────────────────────────────────────── -->
+    <header class="site-header">
+        <div class="site-header__brand">
+            <span class="site-header__logo">TerraLab</span>
+            <span class="site-header__org">IEB</span>
+        </div>
+        <nav class="site-header__nav">
+            {% if request.user.is_authenticated %}
+                <span class="site-header__user">Olá, {{ request.user.get_short_name|default:request.user.username }}</span>
+                {% if request.user.is_staff %}
+                    <a href="/admin/" class="nav-link nav-link--subtle">Admin</a>
+                    <a href="/cms/" class="nav-link nav-link--subtle">CMS</a>
+                {% endif %}
+                <a href="{% url 'account_logout' %}" class="nav-link nav-link--logout">Sair</a>
+            {% endif %}
+        </nav>
+    </header>
+
+    <!-- ── HERO ──────────────────────────────────────────────────── -->
+    <section class="hero">
+        <h1 class="hero__title">{{ page.title }}</h1>
+        {% if page.subtitulo %}
+            <p class="hero__subtitle">{{ page.subtitulo }}</p>
+        {% endif %}
+        <div class="hero__meta">
+            <span class="hero__date">{{ request.site.site_name|default:"" }}</span>
+            {% if total_registros is not None %}
+                <span class="hero__count">{{ total_registros }} registro{{ total_registros|pluralize:"s" }} no sistema</span>
+            {% endif %}
+        </div>
+    </section>
+
+    <!-- ── CONTEÚDO PRINCIPAL (StreamField) ──────────────────────── -->
+    <main class="main-content">
+        {% for block in page.body %}
+            {% if block.block_type == 'secao_cards' %}
+                <section class="card-section">
+                    {% if block.value.titulo_secao %}
+                        <h2 class="section-title">{{ block.value.titulo_secao }}</h2>
+                    {% endif %}
+                    <div class="card-grid {% if block.value.cards|length <= 2 %}card-grid--wide{% endif %}">
+                        {% for card in block.value.cards %}
+                            {% url card.url_name as card_url %}
+                            {% if card_url %}
+                            <div class="card {% if card.destaque %}card--destaque{% endif %}">
+                                <div class="card__body">
+                                    <h3 class="card__title">{{ card.titulo }}</h3>
+                                    {% if card.descricao %}
+                                        <p class="card__desc">{{ card.descricao }}</p>
+                                    {% endif %}
+                                </div>
+                                <div class="card__footer">
+                                    <a href="{{ card_url }}" class="btn {% if card.destaque %}btn--primary{% else %}btn--secondary{% endif %}">
+                                        {{ card.texto_botao }}
+                                    </a>
+                                </div>
+                            </div>
+                            {% endif %}
+                        {% endfor %}
+                    </div>
+                </section>
+
+            {% elif block.block_type == 'link_secundario' %}
+                {% if not block.value.apenas_staff or request.user.is_staff %}
+                <div class="secondary-link">
+                    {% url block.value.url_name as sec_url %}
+                    {% if sec_url %}
+                        <a href="{{ sec_url }}" class="secondary-link__anchor">{{ block.value.label }} →</a>
+                    {% endif %}
+                </div>
+                {% endif %}
+
+            {% elif block.block_type == 'texto_livre' %}
+                <div class="rich-text">
+                    {{ block.value|richtext }}
+                </div>
+            {% endif %}
+        {% endfor %}
+
+        <!-- Fallback: se não há conteúdo configurado ainda -->
+        {% if not page.body %}
+        <div class="empty-state">
+            <p>
+                Página não configurada ainda.
+                {% if request.user.is_staff %}
+                    <a href="/cms/">Configure o conteúdo no Wagtail Admin →</a>
+                {% endif %}
+            </p>
+        </div>
+        {% endif %}
+    </main>
+
+    <!-- ── RODAPÉ ─────────────────────────────────────────────────── -->
+    <footer class="site-footer">
+        <span>Instituto Internacional de Educação do Brasil · {{ "now"|date:"Y" }}</span>
+    </footer>
+
+</div><!-- /.page-wrapper -->
+
+</body>
+</html>

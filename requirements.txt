@@ -8,6 +8,9 @@ kombu
 xhtml2pdf
 django-allauth
 
+# CMS
+wagtail>=6.0,<7.0   # modelcluster e taggit entram como dependências automáticas
+
 # PostGIS: GDAL e dependências instaladas via Dockerfile, não via pip
 # GDAL==3.6.*  # descomente se instalar GDAL via pip (não recomendado)
 

@@ -14,10 +14,27 @@ INSTALLED_APPS = [
     'django.contrib.messages',
     'django.contrib.staticfiles',
     'django.contrib.gis',           # manter: futuro geometry em TIs/UC/PA/TUC
+    # Wagtail
+    'wagtail.contrib.forms',
+    'wagtail.contrib.redirects',
+    'wagtail.embeds',
+    'wagtail.sites',
+    'wagtail.users',
+    'wagtail.snippets',
+    'wagtail.documents',
+    'wagtail.images',
+    'wagtail.search',
+    'wagtail.admin',
+    'wagtail',
+    'modelcluster',
+    'taggit',
+    # Apps do projeto
     'allauth',
     'allauth.account',
     'django_celery_beat',
     'django_celery_results',
+    'home',   # landing page
+    'cms',    # conteúdo editorial
     'ieb',
 ]
 
@@ -30,6 +47,7 @@ MIDDLEWARE = [
     'django.contrib.messages.middleware.MessageMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
     'allauth.account.middleware.AccountMiddleware',
+    'wagtail.contrib.redirects.middleware.RedirectMiddleware',
 ]
 
 ROOT_URLCONF = 'ieb_project.urls'
@@ -67,7 +85,11 @@ AUTHENTICATION_BACKENDS = [
     'allauth.account.auth_backends.AuthenticationBackend',
 ]
 LOGIN_URL = '/accounts/login/'
-LOGIN_REDIRECT_URL = '/ieb/'
+LOGIN_REDIRECT_URL = '/'   # após login, vai para a homepage
+
+# Wagtail
+WAGTAIL_SITE_NAME = 'TerraLab IEB'
+WAGTAILADMIN_BASE_URL = os.environ.get('WAGTAILADMIN_BASE_URL', 'http://localhost:8000')
 
 AUTH_PASSWORD_VALIDATORS = [
     {'NAME': 'django.contrib.auth.password_validation.UserAttributeSimilarityValidator'},
