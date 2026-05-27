@@ -10,6 +10,7 @@ from django.db import models
 from wagtail.models import DraftStateMixin, RevisionMixin
 from wagtail.fields import StreamField
 from wagtail import blocks
+from wagtail.embeds.blocks import EmbedBlock
 from wagtail.images.blocks import ImageChooserBlock
 from wagtail.documents.blocks import DocumentChooserBlock
 from wagtail.snippets.models import register_snippet
@@ -45,7 +46,7 @@ class PecaComunicacao(DraftStateMixin, RevisionMixin, models.Model):
         )),
         ('imagem',    ImageChooserBlock(label='Imagem')),
         ('documento', DocumentChooserBlock(label='Documento')),
-        ('video',     blocks.EmbedBlock(label='Vídeo (URL YouTube/Vimeo)')),
+        ('video',     EmbedBlock(label='Vídeo (URL YouTube/Vimeo)')),
         ('citacao',   blocks.BlockQuoteBlock(label='Citação')),
     ], use_json_field=True, blank=True, verbose_name='Conteúdo')
 
