@@ -6,10 +6,11 @@ services:
              python src/manage.py collectstatic --noinput &&
              uwsgi --ini docker/uwsgi.ini"
     env_file: .env
+    ports:
+      - "8000:8000"   # acesso direto para debug; remover em produção
     volumes:
       - media:/app/media
       - static:/app/staticfiles
-      - /tmp/uwsgi.sock:/tmp/uwsgi.sock
     depends_on:
       db:
         condition: service_healthy
@@ -57,7 +58,6 @@ services:
       - ./docker/nginx/nginx.conf:/etc/nginx/conf.d/default.conf
       - static:/app/staticfiles:ro
       - media:/app/media:ro
-      - /tmp/uwsgi.sock:/tmp/uwsgi.sock
     depends_on:
       - django
 
