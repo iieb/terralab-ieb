@@ -1,8 +1,16 @@
 # Plano: Scaffolding do Wagtail no terralab-ieb
 
-> Gerado em 2026-05-27. Objetivo: preparar o repositório com a infra Wagtail pronta para
-> que cada issue do backlog (#4–#28) seja implementada incrementalmente sobre uma base sólida.
+> Gerado em 2026-05-27 · Implementado em 2026-05-27 · Branch: `wag`
+>
+> Objetivo: preparar o repositório com a infra Wagtail pronta para que cada issue do
+> backlog (#4–#28) seja implementada incrementalmente sobre uma base sólida.
 > Nenhum issue é implementado aqui — apenas a fundação é criada.
+
+---
+
+## ✅ Status: Implementado
+
+Commit: `e27c634` — `feat: scaffolding Wagtail — home, cms, grupos, wagtail_hooks`
 
 ---
 
@@ -14,29 +22,29 @@ editável (#28), formulário de comunicação com mídias (#27), histórico de v
 controle de edição por permissão (#26). Instalar o Wagtail agora como infra disponível
 evita reimplementar manualmente esses mecanismos quando cada issue for abordada.
 
-**O que este plano entrega:**
-- Wagtail instalado e integrado ao projeto (sem conflito com o Django existente)
-- `home` app com `HomePage(Page)` — landing page simples e funcional com links para todos
+**O que este plano entregou:**
+- ✅ Wagtail instalado e integrado ao projeto (sem conflito com o Django existente)
+- ✅ `home` app com `HomePage(Page)` — landing page simples e funcional com links para todos
   os templates existentes, editável via Wagtail Admin
-- `cms` app com scaffold de `PecaComunicacao` (modelo pronto, sem views/templates ainda)
-- `AtividadeRegistro` registrado como Snippet (edição de narrativas + base para histórico)
-- `wagtailimages` e `wagtaildocs` configurados (substitutos do PIL manual e FileField)
-- Grupos de usuário criados (sem permissões granulares ainda — base para issue #26)
-- Wagtail Admin em `/cms/`, Django Admin em `/admin/`, app em `/ieb/`
+- ✅ `cms` app com scaffold de `PecaComunicacao` (modelo pronto, sem views/templates ainda)
+- ✅ `AtividadeRegistro` registrado como Snippet (edição de narrativas + base para histórico)
+- ✅ `wagtailimages` e `wagtaildocs` configurados (substitutos do PIL manual e FileField)
+- ✅ Grupos de usuário criados via management command (base para issue #26)
+- ✅ Wagtail Admin em `/cms/`, Django Admin em `/admin/`, app em `/ieb/`
 
 ---
 
-## 1. Instalação e Configuração Base
+## 1. Instalação e Configuração Base ✅
 
 ### requirements.txt
 ```
-wagtail>=6.0,<7.0   # adicionar
-# modelcluster e taggit são dependências do wagtail, entram automaticamente
+wagtail>=6.0,<7.0   # adicionado
+# modelcluster e taggit entram como dependências automáticas
 ```
 
-### INSTALLED_APPS (settings.py) — adições na ordem correta
+### INSTALLED_APPS (settings.py)
 ```python
-# Antes de 'ieb':
+# Wagtail — adicionados antes de 'ieb':
 'wagtail.contrib.forms',
 'wagtail.contrib.redirects',
 'wagtail.embeds',
@@ -50,18 +58,24 @@ wagtail>=6.0,<7.0   # adicionar
 'wagtail',
 'modelcluster',
 'taggit',
-'home',   # novo app — landing page
-'cms',    # novo app — conteúdo editorial
+# Novos apps:
+'home',   # landing page
+'cms',    # conteúdo editorial
 ```
 
 ### Variáveis de configuração (settings.py)
 ```python
 WAGTAIL_SITE_NAME = 'TerraLab IEB'
-WAGTAILADMIN_BASE_URL = 'http://localhost:8000'   # ajustar em produção
-LOGIN_REDIRECT_URL = '/'   # após login, ir para homepage (antes: /ieb/)
+WAGTAILADMIN_BASE_URL = os.environ.get('WAGTAILADMIN_BASE_URL', 'http://localhost:8000')
+LOGIN_REDIRECT_URL = '/'   # após login, vai para a homepage
 ```
 
-### urls.py (ieb_project)
+### Middleware adicionado
+```python
+'wagtail.contrib.redirects.middleware.RedirectMiddleware',
+```
+
+### urls.py
 ```python
 from wagtail import urls as wagtail_urls
 from wagtail.admin import urls as wagtailadmin_urls
@@ -69,259 +83,108 @@ from wagtail.documents import urls as wagtaildocs_urls
 
 urlpatterns = [
     path('admin/',      admin.site.urls),
-    path('cms/',        include(wagtailadmin_urls)),     # Wagtail Admin
-    path('documents/', include(wagtaildocs_urls)),       # downloads de documentos Wagtail
+    path('cms/',        include(wagtailadmin_urls)),    # Wagtail Admin
+    path('documents/', include(wagtaildocs_urls)),
     path('accounts/', include('allauth.urls')),
     path('ieb/',       include('ieb.urls')),
-    path('',           include(wagtail_urls)),           # HomePage Wagtail na raiz
+    path('',           include(wagtail_urls)),           # HomePage na raiz
 ]
-# Remover: RedirectView de '/' para '/ieb/'
+# Removido: RedirectView de '/' para '/ieb/'
 ```
 
 ---
 
-## 2. App `home` — Landing Page
+## 2. App `home` — Landing Page ✅
 
-### Estrutura
+### Estrutura criada
 ```
 src/home/
 ├── __init__.py
 ├── apps.py
-├── migrations/
-│   └── 0001_initial.py
-├── models.py          ← HomePage com StreamField
+├── migrations/__init__.py
+├── models.py          ← HomePage + blocks
 ├── templates/home/
-│   └── home_page.html ← template da página
-└── static/home/
-    └── home.css       ← estilo usando paleta IEB existente
+│   └── home_page.html
+└── static/home/css/
+    └── home.css
 ```
 
 ### Modelo `HomePage`
-```python
-# home/models.py
-from wagtail.models import Page
-from wagtail.fields import StreamField
-from wagtail import blocks
-from wagtail.admin.panels import FieldPanel
-from wagtail.images.blocks import ImageChooserBlock
+- `subtitulo` CharField(255)
+- `body` StreamField com:
+  - `CardSectionBlock` → grade de cards com links para templates do sistema
+  - `SecondaryLinkBlock` → links de ferramentas (staff-only opcional)
+  - `RichTextBlock` → texto livre editável
 
-class ActionCardBlock(blocks.StructBlock):
-    titulo      = blocks.CharBlock(label='Título')
-    descricao   = blocks.TextBlock(label='Descrição', required=False)
-    url_name    = blocks.CharBlock(label='URL Django (ex: atividade_registro_v2)')
-    texto_botao = blocks.CharBlock(label='Texto do botão', default='Acessar')
-    destaque    = blocks.BooleanBlock(label='Card em destaque', required=False)
-    class Meta:
-        icon = 'link'
-        label = 'Card de Acesso'
+Proteção de acesso: `serve()` redireciona para login se não autenticado.
+`get_context()` injeta `total_registros` no contexto.
 
-class CardSectionBlock(blocks.StructBlock):
-    titulo_secao = blocks.CharBlock(label='Título da seção', required=False)
-    cards        = blocks.ListBlock(ActionCardBlock())
-    class Meta:
-        icon = 'grip'
-        label = 'Seção de Cards'
-
-class SecondaryLinkBlock(blocks.StructBlock):
-    label       = blocks.CharBlock()
-    url_name    = blocks.CharBlock()
-    apenas_staff = blocks.BooleanBlock(label='Apenas staff', required=False, default=False)
-    class Meta:
-        icon = 'link'
-        label = 'Link Secundário'
-
-class HomePage(Page):
-    subtitulo = models.CharField(max_length=255, blank=True)
-    body = StreamField([
-        ('secao_cards',     CardSectionBlock()),
-        ('link_secundario', SecondaryLinkBlock()),
-        ('texto_livre',     blocks.RichTextBlock(features=['h2', 'bold', 'italic', 'link'])),
-    ], use_json_field=True, blank=True)
-
-    content_panels = Page.content_panels + [
-        FieldPanel('subtitulo'),
-        FieldPanel('body'),
-    ]
-
-    def get_context(self, request, *args, **kwargs):
-        context = super().get_context(request, *args, **kwargs)
-        from ieb.models import AtividadeRegistro
-        context['total_registros'] = AtividadeRegistro.objects.count()
-        return context
-
-    class Meta:
-        verbose_name = 'Página Inicial'
-```
-
-### Layout da landing page (mockup)
+### Layout implementado
 
 ```
 +------------------------------------------------------------------+
-| [TerraLab IEB]                       Olá, Eduardo  [Sair]        |
+| TerraLab  IEB           Olá, <usuário>  [Admin] [CMS]  [Sair]    |
 +------------------------------------------------------------------+
-|                                                                  |
-|  Sistema de Monitoramento de Atividades                          |
-|  Instituto Internacional de Educação do Brasil                   |
-|  27 de maio de 2026  ·  142 registros no sistema                 |
-|                                                                  |
+|  <título da página>                                              |
+|  <subtítulo>                                                     |
+|  <N> registros no sistema                                        |
 +------------------------------------------------------------------+
 |  O QUE VOCÊ QUER FAZER?                                          |
-|                                                                  |
-|  +-----------------------------+  +---------------------------+  |
-|  |  ✏  Registrar Atividade    |  |  📋  Ver Registros        |  |
-|  |                             |  |                           |  |
-|  |  Preencha o formulário de   |  |  Consulte e filtre todos  |  |
-|  |  uma nova atividade com     |  |  os registros de          |  |
-|  |  comunidades                |  |  atividades               |  |
-|  |                             |  |                           |  |
-|  |  [ Abrir Formulário ]       |  |  [ Ver Registros ]        |  |
-|  +-----------------------------+  +---------------------------+  |
-|                                                                  |
+|  [Card destaque: Registrar]  [Card: Ver Registros]               |
 +------------------------------------------------------------------+
 |  MONITORAMENTO E RELATÓRIOS                                      |
-|                                                                  |
-|  +------------------+  +------------------+  +---------------+  |
-|  | 📊 Metas         |  | 📈 DANIDA        |  | 🗺 Apres. Moore|  |
-|  |                  |  |                  |  |               |  |
-|  | Metas vs.        |  | Painel DANIDA    |  | Relatório     |  |
-|  | realizado por    |  |                  |  | Moore         |  |
-|  | indicador        |  |                  |  |               |  |
-|  | [Acessar]        |  | [Acessar]        |  | [Acessar]     |  |
-|  +------------------+  +------------------+  +---------------+  |
-|                                                                  |
+|  [Metas] [DANIDA] [Apresentação Moore]                           |
 +------------------------------------------------------------------+
-|  ▼ FERRAMENTAS ADICIONAIS                                        |
-|   Formulário v1 (versão legada)                  [Abrir]         |
-|   Admin do sistema (apenas gestores)             [Admin]         |
+|  ▼ Links secundários (ex: Form v1, Admin)                        |
 +------------------------------------------------------------------+
-|  IEB · 2026                                                      |
+|  IEB · <ano>                                                     |
 +------------------------------------------------------------------+
 ```
 
-**Paleta e estilo:** reusar variáveis CSS dos templates existentes
-(`#f0ede8` background, `#8c4a10` marrom IEB, `#d26b16` laranja destaque).
-Grid CSS nativo: `repeat(auto-fit, minmax(280px, 1fr))` — responsivo sem Bootstrap.
+Paleta CSS nativa: `#f0ede8` bg · `#8c4a10` marrom · `#d26b16` laranja.
+Grid `repeat(auto-fit, minmax(240px, 1fr))` — responsivo sem framework.
 
-### Conteúdo inicial (dados de seed)
-
-Após `migrate`, criar via `wagtail shell` ou fixture:
-- Site root → `HomePage` com título "TerraLab IEB"
-- Seção 1: cards "Registrar Atividade" + "Ver Registros"
-- Seção 2: cards DANIDA, Metas, Apresentação Moore
-- Links secundários: formulário v1, `/admin/` (staff only)
+**Conteúdo inicial:** configurar via Wagtail Admin após `migrate`.
 
 ---
 
-## 3. App `cms` — Scaffold Editorial
+## 3. App `cms` — Scaffold Editorial ✅
 
-### Estrutura
+### Estrutura criada
 ```
 src/cms/
 ├── __init__.py
 ├── apps.py
-├── migrations/
-├── models.py     ← PecaComunicacao (scaffold — sem views ainda)
-└── wagtail_hooks.py
+├── migrations/__init__.py
+└── models.py     ← PecaComunicacao
 ```
 
-### Modelo `PecaComunicacao` (scaffold)
-```python
-# cms/models.py
-from django.db import models
-from wagtail.models import DraftStateMixin, RevisionMixin
-from wagtail.fields import StreamField
-from wagtail import blocks
-from wagtail.images.blocks import ImageChooserBlock
-from wagtail.documents.blocks import DocumentChooserBlock
-from wagtail.snippets.models import register_snippet
-from wagtail.admin.panels import FieldPanel, MultiFieldPanel
-from modelcluster.fields import ParentalKey
-from taggit.managers import TaggableManager
+### Modelo `PecaComunicacao`
+- `DraftStateMixin` + `RevisionMixin` — draft/publicado + versionamento automático
+- `titulo`, `data`, `projeto` (FK nullable → `ieb.Projeto`), `tags`
+- `conteudo` StreamField: `texto` (RichText) · `imagem` · `documento` · `video` · `citacao`
+- Registrado como `@register_snippet` — aparece em `/cms/snippets/`
 
-@register_snippet
-class PecaComunicacao(DraftStateMixin, RevisionMixin, models.Model):
-    titulo  = models.CharField(max_length=255)
-    data    = models.DateField()
-    projeto = models.ForeignKey(
-        'ieb.Projeto', null=True, blank=True,
-        on_delete=models.SET_NULL, related_name='pecas_comunicacao'
-    )
-    conteudo = StreamField([
-        ('texto',     blocks.RichTextBlock(label='Texto rico')),
-        ('imagem',    ImageChooserBlock(label='Imagem')),
-        ('documento', DocumentChooserBlock(label='Documento')),
-        ('video',     blocks.EmbedBlock(label='Vídeo (URL)')),
-    ], use_json_field=True, blank=True)
-    tags = TaggableManager(blank=True)
-
-    panels = [
-        MultiFieldPanel([
-            FieldPanel('titulo'),
-            FieldPanel('data'),
-            FieldPanel('projeto'),
-            FieldPanel('tags'),
-        ], heading='Identificação'),
-        FieldPanel('conteudo'),
-    ]
-
-    def __str__(self):
-        return self.titulo
-
-    class Meta:
-        verbose_name = 'Peça de Comunicação'
-        verbose_name_plural = 'Peças de Comunicação'
-        ordering = ['-data']
-```
-
-*Views e templates serão adicionados quando o issue #27 for implementado.*
+Views e templates: a implementar no issue #27.
 
 ---
 
-## 4. `AtividadeRegistro` como Snippet (scaffold)
+## 4. `AtividadeRegistro` como Snippet ✅
 
-Registrar o modelo existente como Snippet Wagtail sem alterar campos — apenas adiciona
-a interface de edição narrativa ao Wagtail Admin e habilita a base para RevisionMixin.
+**Arquivo:** `src/ieb/wagtail_hooks.py`
 
-```python
-# ieb/wagtail_hooks.py  (novo arquivo)
-from wagtail.snippets.models import register_snippet
-from wagtail.snippets.views.snippets import SnippetViewSet
-from wagtail.admin.panels import FieldPanel, MultiFieldPanel, ReadOnlyPanel
-from .models import AtividadeRegistro
-
-class AtividadeRegistroSnippetViewSet(SnippetViewSet):
-    model = AtividadeRegistro
-    add_to_admin_menu = True
-    icon = 'doc-full'
-    list_display = ['__str__', 'data_inicio', 'projeto']
-    # Criação desabilitada: o formulário de campo é o ponto de entrada
-    add_view_class = None   # desabilita criar via Wagtail Admin
-
-    panels = [
-        ReadOnlyPanel('projeto'),
-        ReadOnlyPanel('atividade'),
-        ReadOnlyPanel('data_inicio'),
-        ReadOnlyPanel('data_final'),
-        MultiFieldPanel([
-            FieldPanel('descricao'),
-            FieldPanel('desafios'),
-            FieldPanel('propostas'),
-            FieldPanel('sucesso'),
-            FieldPanel('melhores_praticas'),
-            FieldPanel('comentarios'),
-        ], heading='Narrativa (editável)'),
-    ]
-
-register_snippet(AtividadeRegistroSnippetViewSet)
-```
-
-*RevisionMixin será adicionado ao model quando o issue #25 for implementado.*
+- `AtividadeRegistroViewSet(SnippetViewSet)` com:
+  - Campos estruturais `read_only=True`: projeto, componente, atividade, datas, local
+  - Campos narrativos editáveis: descricao, desafios, propostas, sucesso, melhores_praticas, comentarios
+  - `list_filter = ['projeto']`, `search_fields` nos campos narrativos
+- `RevisionMixin`: a adicionar ao model quando o issue #25 for implementado
+- Controle de criação (apenas via formulário de campo): a implementar no issue #26
 
 ---
 
-## 5. Grupos de Usuário (infraestrutura)
+## 5. Grupos de Usuário ✅
 
-Criar os grupos via data migration ou management command (não via admin manual):
+**Arquivo:** `src/ieb/management/commands/criar_grupos.py`
 
 | Grupo | Escopo futuro |
 |---|---|
@@ -330,62 +193,58 @@ Criar os grupos via data migration ou management command (não via admin manual)
 | `financiador_danida` | Read-only: dashboard DANIDA |
 | `gestor` | Acesso total |
 
-```python
-# management command: src/ieb/management/commands/criar_grupos.py
-from django.contrib.auth.models import Group
-Group.objects.get_or_create(name='tecnico_campo')
-Group.objects.get_or_create(name='coordenador')
-Group.objects.get_or_create(name='financiador_danida')
-Group.objects.get_or_create(name='gestor')
-```
-
-*Permissões específicas por grupo serão configuradas quando o issue #26 for implementado.*
+Permissões por grupo: a configurar no issue #26.
 
 ---
 
-## 6. `wagtailimages` e `wagtaildocs` — Configuração
+## 6. Dockerfile — libvips ✅
 
-Nenhuma mudança em modelos agora — apenas tornar disponíveis no Wagtail Admin.
-
-Configurações adicionais no `settings.py`:
-```python
-WAGTAILIMAGES_IMAGE_MODEL = 'wagtailimages.Image'   # padrão — explicitado para clareza
-WAGTAILDOCS_DOCUMENT_MODEL = 'wagtaildocs.Document' # idem
-
-# Pasta de upload (usar os volumes Docker existentes)
-MEDIA_ROOT = '/app/media'   # confirmar com Dockerfile
-```
-
-*A migração de `AtividadeRegistroFoto.foto` para `wagtailimages.Image` será feita quando
-o issue de galeria for implementado.*
+`libvips42` e `libvips-dev` adicionados para processamento de imagens Wagtail
+(rendições automáticas por tamanho, substitui PIL manual no futuro).
 
 ---
 
-## Arquivos Críticos
+## Como ativar o ambiente
 
-| Arquivo | Mudança |
+```bash
+# 1. Rebuild da imagem (libvips + wagtail)
+docker compose build
+
+# 2. Subir
+docker compose up -d
+
+# 3. Migrate (cria tabelas Wagtail + home + cms)
+docker compose exec django python src/manage.py migrate
+
+# 4. Criar grupos base
+docker compose exec django python src/manage.py criar_grupos
+
+# 5. Criar superuser (se necessário)
+docker compose exec django python src/manage.py createsuperuser
+
+# 6. Configurar homepage no Wagtail Admin
+#    Acessar: http://localhost/cms/
+#    Settings → Sites → configurar localhost com HomePage como root page
+#    Editar a HomePage: adicionar seções de cards com os URL names dos templates
+```
+
+---
+
+## Issues endereçados como infraestrutura
+
+| Issue | O que foi preparado |
 |---|---|
-| `requirements.txt` | + `wagtail>=6.0,<7.0` |
-| `src/ieb_project/settings.py` | + INSTALLED_APPS, WAGTAIL_*, LOGIN_REDIRECT_URL |
-| `src/ieb_project/urls.py` | + rotas Wagtail; remover RedirectView |
-| novo `src/home/` | app com HomePage, template, CSS |
-| novo `src/cms/` | app com PecaComunicacao scaffold |
-| novo `src/ieb/wagtail_hooks.py` | AtividadeRegistro como Snippet |
-| novo `src/ieb/management/commands/criar_grupos.py` | criação dos 4 grupos |
-| `Dockerfile` | verificar se `libgdal` e `libvips` estão disponíveis (Wagtail images) |
+| #28 Página inicial | `HomePage` no Wagtail Admin, editável sem deploy |
+| #27 Formulário de comunicação | `PecaComunicacao` modelo pronto, falta view/template |
+| #25 Histórico de versões | `RevisionMixin` pronto em `PecaComunicacao`; a adicionar em `AtividadeRegistro` |
+| #26 Controle de edição | Grupos criados; permissões a configurar |
 
 ---
 
-## Verificação
+## Próximas tarefas
 
-1. `docker compose build && docker compose up`
-2. `python manage.py migrate` — cria tabelas Wagtail + home + cms
-3. `python manage.py criar_grupos` — cria os 4 grupos
-4. `python manage.py createsuperuser` (se necessário)
-5. Acessar `/cms/` — Wagtail Admin carrega sem erros
-6. Em `/cms/`, criar Site com `HomePage` como root; adicionar conteúdo inicial via StreamField
-7. Acessar `/` — landing page renderiza com links para templates existentes
-8. Acessar `/ieb/atividade_registro/v2/` — formulário de campo continua funcionando
-9. Em `/cms/snippets/`, verificar `PecaComunicacao` listado (sem registros ainda)
-10. Em `/cms/snippets/`, verificar `AtividadeRegistro` listado com edição de narrativa disponível
-11. `python manage.py test ieb` — zero regressões nos testes existentes
+1. **Configurar homepage** via Wagtail Admin com os cards dos templates existentes
+2. **Issue #25** — adicionar `RevisionMixin` ao `AtividadeRegistro` (model migration)
+3. **Issue #26** — configurar permissões Wagtail por grupo
+4. **Issue #27** — criar view e template de listagem/detalhe de `PecaComunicacao`
+5. **Issues DASHBOARD** (#14–#19) — django-filter + Chart.js (independente do Wagtail)
