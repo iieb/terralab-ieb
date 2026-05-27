@@ -1,6 +1,6 @@
 FROM python:3.10-slim
 
-# Dependências do sistema: PostGIS + Pillow + PDF
+# Dependências do sistema: PostGIS + Pillow + PDF + pycairo (xhtml2pdf → reportlab)
 RUN apt-get update && apt-get install -y --no-install-recommends \
     libpq-dev \
     gdal-bin \
@@ -11,6 +11,8 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     libjpeg-dev \
     zlib1g-dev \
     gettext \
+    libcairo2-dev \
+    pkg-config \
     && rm -rf /var/lib/apt/lists/*
 
 WORKDIR /app

@@ -77,11 +77,11 @@ AUTH_PASSWORD_VALIDATORS = [
 ]
 
 STATIC_URL  = '/static/'
-STATIC_ROOT = BASE_DIR / 'staticfiles'
+STATIC_ROOT = BASE_DIR.parent / 'staticfiles'   # /app/staticfiles — volume Docker
 STATICFILES_DIRS = [BASE_DIR / 'ieb' / 'static']
 
 MEDIA_URL  = '/media/'
-MEDIA_ROOT = BASE_DIR / 'media'
+MEDIA_ROOT = BASE_DIR.parent / 'media'          # /app/media — volume Docker
 
 # Celery
 CELERY_BROKER_URL     = os.environ.get('CELERY_BROKER_URL', 'amqp://guest:guest@rabbitmq:5672/')
