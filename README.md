@@ -39,6 +39,60 @@ docker compose exec django python src/manage.py createsuperuser
 # Sistema: http://localhost/ieb/
 ```
 
+## Desenvolvimento local IEB sem GeoNode
+
+### Subir ambiente
+
+```bash
+# 1. Configurar variáveis de ambiente
+cp .env.example .env
+# Editar .env: SECRET_KEY, POSTGRES_PASSWORD, EMAIL_*
+
+# 2. Subir serviços
+# Use --build quando houver alterações no código, pois o compose não faz bind mount do repo.
+docker compose up -d --build
+```
+
+### Criar dados mínimos Danida/Dinamarca
+
+O arquivo real de atividades Danida é informação interna da organização e não é versionado neste repositório.
+Para usar o seed local, mantenha uma cópia local ignorada pelo Git, por exemplo:
+
+```text
+data/danida/atividades.json
+```
+
+Se o arquivo ainda estiver fora do repo, copie-o antes de rebuildar a imagem:
+
+```bash
+mkdir -p data/danida
+cp ../atividades.json data/danida/atividades.json
+```
+
+Para popular Programa, Financiador, Instituição, Projeto, equipe, componentes, atividades, subatividades, indicadores e metas mínimas:
+
+```bash
+docker compose up -d --build django
+docker compose exec django python src/manage.py migrate
+docker compose exec django python src/manage.py setup_dados_dev_danida --json /app/data/danida/atividades.json
+```
+
+O comando é idempotente: pode ser executado mais de uma vez sem duplicar dados criados por ele.
+
+### Verificar formulários críticos
+
+```bash
+docker compose exec django python src/manage.py test ieb
+docker compose exec django python src/manage.py check
+curl -I http://localhost/ieb/
+```
+
+Acesse:
+
+```text
+http://localhost/ieb/
+```
+
 ## Comandos úteis
 
 ```bash
