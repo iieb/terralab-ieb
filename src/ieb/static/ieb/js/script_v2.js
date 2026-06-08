@@ -85,8 +85,129 @@ document.addEventListener('DOMContentLoaded', function () {
     function markInvalid(el) { el.classList.add('invalid'); el.classList.remove('valid');   }
 
     // ----------------------------------------------------------------
-    // Cascata: Projeto → Componente + Equipe
+    // Reidratação após POST inválido
     // ----------------------------------------------------------------
+    async function fetchJson(url) {
+        const r = await fetch(url);
+        if (!r.ok) {
+            const text = await r.text();
+            throw new Error(`HTTP ${r.status}: ${text.substring(0, 300)}`);
+        }
+        return r.json();
+    }
+
+    function readBoundState() {
+        const el = document.getElementById('form-bound-state');
+        if (!el) return {};
+        try { return JSON.parse(el.textContent || '{}'); } catch (e) { return {}; }
+    }
+
+    async function loadAndSelectComponente(projetoId, selectedId) {
+        const select = document.getElementById('id_componente');
+        if (!projetoId) return;
+        const data = await fetchJson(`${urlComponentes}?projeto=${projetoId}`);
+        data.sort((a, b) => a.nome.localeCompare(b.nome));
+        populateSelect(select, data);
+        select.disabled = false;
+        if (selectedId) select.value = String(selectedId);
+    }
+
+    async function loadAndSelectAtividade(componenteId, selectedId) {
+        const select = document.getElementById('id_atividade');
+        if (!componenteId) return;
+        const data = await fetchJson(`${urlAtividades}?componente=${componenteId}`);
+        data.sort((a, b) => a.nome.localeCompare(b.nome));
+        populateSelect(select, data);
+        select.disabled = false;
+        if (selectedId) select.value = String(selectedId);
+    }
+
+    async function loadAndSelectSubatividade(atividadeId, selectedId) {
+        const select = document.getElementById('id_subatividade');
+        const group = document.getElementById('subatividade-group');
+        if (!atividadeId) return;
+        const data = await fetchJson(`${urlSubatividades}?atividade=${atividadeId}`);
+        if (data.length > 0) {
+            populateSelect(select, data);
+            group.style.display = '';
+            if (selectedId) select.value = String(selectedId);
+        }
+    }
+
+    async function loadAndSelectEquipe(projetoId, selectedId) {
+        const select = document.getElementById('id_equipe_projeto');
+        if (!projetoId) return;
+        const data = await fetchJson(`${urlEquipes}?projeto=${projetoId}`);
+        data.sort((a, b) => a.nome.localeCompare(b.nome));
+        populateSelect(select, data);
+        select.disabled = false;
+        if (selectedId) select.value = String(selectedId);
+    }
+
+    async function loadEquipeAdicional(projetoId, selectedIds) {
+        const container = document.getElementById('id_equipe_adicional');
+        if (!projetoId) return;
+        const data = await fetchJson(`${urlEquipesAdicionais}?projeto=${projetoId}`);
+        container.innerHTML = '';
+        data.sort((a, b) => (a.equipe__nome || '').localeCompare(b.equipe__nome || ''));
+        const selectedSet = new Set((selectedIds || []).map(String));
+        data.forEach(item => {
+            const label = document.createElement('label');
+            const checked = selectedSet.has(String(item.id)) ? ' checked' : '';
+            label.innerHTML = `<input type="checkbox" name="equipe_adicional" value="${item.id}"${checked}> ${item.equipe__nome || item.nome || item.id}`;
+            container.appendChild(label);
+        });
+    }
+
+    async function loadAndRenderIndicadores(projetoId, atividadeId) {
+        const container = document.getElementById('indicadores');
+        const hint = document.getElementById('indicadores-hint');
+        if (!projetoId || !atividadeId) return;
+        const data = await fetchJson(`${urlIndicadores}?atividade=${atividadeId}&projeto=${projetoId}`);
+        container.innerHTML = '';
+        if (data.length === 0) {
+            hint.textContent = 'Nenhum indicador cadastrado para esta atividade.';
+            hint.style.display = 'block';
+            return;
+        }
+        hint.style.display = 'none';
+        data.forEach(item => {
+            const config = indicadoresConfig[item.tipo];
+            if (!config) {
+                console.warn(`Tipo de indicador sem configuração: "${item.tipo}"`);
+                return;
+            }
+            container.appendChild(renderIndicador(item, config));
+        });
+    }
+
+    async function hydrateBoundState() {
+        const state = readBoundState();
+        if (!state || !state.projeto) return;
+
+        try {
+            await loadAndSelectComponente(state.projeto, state.componente);
+            await loadAndSelectEquipe(state.projeto, state.equipe_projeto);
+            await loadEquipeAdicional(state.projeto, state.equipe_adicional || []);
+
+            if (state.componente) {
+                await loadAndSelectAtividade(state.componente, state.atividade);
+            }
+            if (state.atividade) {
+                await loadAndSelectSubatividade(state.atividade, state.subatividade);
+                await loadAndRenderIndicadores(state.projeto, state.atividade);
+            }
+
+            const targetStep = Number(state.step || 1);
+            if (targetStep >= 1 && targetStep <= totalSteps) {
+                goToStep(targetStep);
+            }
+        } catch (err) {
+            console.error('Erro ao reidratar formulário:', err);
+        }
+    }
+
+
     document.getElementById('id_projeto').addEventListener('change', function () {
         const projetoId = this.value;
 
@@ -424,5 +545,8 @@ document.addEventListener('DOMContentLoaded', function () {
         const label = input.closest('.file-upload-area').querySelector('.file-label');
         if (label) label.dataset.default = label.textContent;
     });
+
+    // Reidratar formulário se houver estado bound (após POST inválido)
+    hydrateBoundState();
 
 });

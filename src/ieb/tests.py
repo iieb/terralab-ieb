@@ -1,5 +1,6 @@
 import json
 import tempfile
+from html.parser import HTMLParser
 from pathlib import Path
 from unittest.mock import patch
 
@@ -51,6 +52,33 @@ def _atividades_json_temporario():
     with arquivo:
         json.dump(ATIVIDADES_TEST_DATA, arquivo)
     return Path(arquivo.name)
+
+
+class _JsonScriptParser(HTMLParser):
+    def __init__(self, element_id):
+        super().__init__()
+        self.element_id = element_id
+        self.capture = False
+        self.data = ''
+
+    def handle_starttag(self, tag, attrs):
+        attrs = dict(attrs)
+        if tag == 'script' and attrs.get('id') == self.element_id:
+            self.capture = True
+
+    def handle_endtag(self, tag):
+        if tag == 'script' and self.capture:
+            self.capture = False
+
+    def handle_data(self, data):
+        if self.capture:
+            self.data += data
+
+
+def _json_script(response, element_id):
+    parser = _JsonScriptParser(element_id)
+    parser.feed(response.content.decode())
+    return json.loads(parser.data or '{}')
 
 
 @override_settings(
@@ -210,6 +238,112 @@ class AtividadeRegistroV2SmokeDataTest(TestCase):
         )
         self.assertEqual(indicadores_response.status_code, 200)
         self.assertGreaterEqual(len(indicadores_response.json()), 1)
+
+    def test_post_invalido_v2_preserva_projeto_e_email_no_html(self):
+        self.client.force_login(self.user)
+        projeto = Projeto.objects.get(nome_fant='Dinamarca')
+        componente = Componente.objects.filter(projeto=projeto).order_by('codigo').first()
+        atividade = Atividade.objects.filter(componente=componente).order_by('codigo').first()
+        equipe_projeto = EquipeProjeto.objects.get(projeto=projeto)
+
+        payload = {
+            'projeto': projeto.pk,
+            'componente': componente.pk,
+            'atividade': atividade.pk,
+            'equipe_projeto': equipe_projeto.pk,
+            'data_inicio': '2026-02-10',
+            'data_final': '2026-02-01',
+            'descricao': 'Descrição preservada.',
+            'local': 'Local preservado',
+            'email_organizacao': 'preservar@example.org',
+        }
+
+        response = self.client.post(reverse('atividade_registro_v2'), payload)
+        html = response.content.decode()
+
+        self.assertEqual(response.status_code, 200)
+        self.assertInHTML(
+            f'<option value="{projeto.pk}" selected>{projeto.nome}</option>',
+            html,
+        )
+        self.assertContains(response, 'value="preservar@example.org"')
+
+    def test_post_invalido_v2_expoe_estado_bound_para_javascript(self):
+        self.client.force_login(self.user)
+        projeto = Projeto.objects.get(nome_fant='Dinamarca')
+        componente = Componente.objects.filter(projeto=projeto).order_by('codigo').first()
+        atividade = Atividade.objects.filter(componente=componente).order_by('codigo').first()
+        subatividade = Subatividade.objects.filter(atividade=atividade).first()
+        equipe_projeto = EquipeProjeto.objects.get(projeto=projeto)
+
+        payload = {
+            'projeto': projeto.pk,
+            'componente': componente.pk,
+            'atividade': atividade.pk,
+            'subatividade': subatividade.pk,
+            'equipe_projeto': equipe_projeto.pk,
+            'equipe_adicional': [equipe_projeto.pk],
+            'data_inicio': '2026-02-10',
+            'data_final': '2026-02-01',
+            'descricao': 'Descrição preservada.',
+            'local': 'Local preservado',
+            'email_organizacao': 'preservar@example.org',
+        }
+
+        response = self.client.post(reverse('atividade_registro_v2'), payload)
+        bound_state = _json_script(response, 'form-bound-state')
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(bound_state['projeto'], str(projeto.pk))
+        self.assertEqual(bound_state['componente'], str(componente.pk))
+        self.assertEqual(bound_state['atividade'], str(atividade.pk))
+        self.assertEqual(bound_state['subatividade'], str(subatividade.pk))
+        self.assertEqual(bound_state['equipe_projeto'], str(equipe_projeto.pk))
+        self.assertEqual(bound_state['equipe_adicional'], [str(equipe_projeto.pk)])
+
+    def test_post_invalido_v2_expoe_etapa_do_primeiro_erro(self):
+        self.client.force_login(self.user)
+        projeto = Projeto.objects.get(nome_fant='Dinamarca')
+        componente = Componente.objects.filter(projeto=projeto).order_by('codigo').first()
+        atividade = Atividade.objects.filter(componente=componente).order_by('codigo').first()
+        equipe_projeto = EquipeProjeto.objects.get(projeto=projeto)
+
+        payload = {
+            'projeto': projeto.pk,
+            'componente': componente.pk,
+            'atividade': atividade.pk,
+            'equipe_projeto': equipe_projeto.pk,
+            'data_inicio': '2026-02-01',
+            'data_final': '2026-02-10',
+            'descricao': '',
+            'local': 'Local preservado',
+            'email_organizacao': 'preservar@example.org',
+        }
+
+        response = self.client.post(reverse('atividade_registro_v2'), payload)
+        bound_state = _json_script(response, 'form-bound-state')
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(bound_state['step'], 2)
+
+    def test_formulario_v2_inclui_script_de_reidratacao_bound_state_no_get(self):
+        self.client.force_login(self.user)
+        response = self.client.get(reverse('atividade_registro_v2'))
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'id="form-bound-state"')
+
+    def test_script_v2_js_contem_funcao_hydrate_bound_state(self):
+        import os
+        js_path = os.path.join(
+            os.path.dirname(__file__),
+            'static', 'ieb', 'js', 'script_v2.js',
+        )
+        with open(js_path, encoding='utf-8') as f:
+            js_content = f.read()
+
+        self.assertIn('hydrateBoundState', js_content)
+        self.assertIn('form-bound-state', js_content)
 
     def test_post_invalido_v2_preserva_campos_basicos_e_nao_cria_registro(self):
         self.client.force_login(self.user)

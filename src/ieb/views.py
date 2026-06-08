@@ -489,6 +489,40 @@ def atividade_registro_view_v2(request):
     return _atividade_registro_process(request, template='atividade_registro_form_v2.html')
 
 
+FIELD_STEP = {
+    'projeto': 1, 'componente': 1, 'atividade': 1, 'subatividade': 1,
+    'equipe_projeto': 1, 'data_inicio': 1, 'data_final': 1, 'local': 1,
+    'descricao': 2, 'fotos': 2, 'lista_presenca': 2, 'equipe_adicional': 2,
+    'email_organizacao': 3,
+}
+
+
+def _first_error_step(form):
+    for field_name in form.errors:
+        return FIELD_STEP.get(field_name, 1)
+    return 1
+
+
+def _build_bound_state(form):
+    if not form.is_bound:
+        return {}
+    indicadores = {}
+    for key in form.data:
+        if key.startswith('indicadores_'):
+            values = form.data.getlist(key)
+            indicadores[key] = values[0] if len(values) == 1 else values
+    return {
+        'projeto': form.data.get('projeto', ''),
+        'componente': form.data.get('componente', ''),
+        'atividade': form.data.get('atividade', ''),
+        'subatividade': form.data.get('subatividade', ''),
+        'equipe_projeto': form.data.get('equipe_projeto', ''),
+        'equipe_adicional': form.data.getlist('equipe_adicional'),
+        'indicadores': indicadores,
+        'step': _first_error_step(form),
+    }
+
+
 def _atividade_registro_process(request, template='atividade_registro_form.html'):
     if request.method == 'POST':
         form = AtividadeRegistroForm(request.POST, request.FILES)
@@ -986,6 +1020,7 @@ def _atividade_registro_process(request, template='atividade_registro_form.html'
         'form': form,
         'indicadores_config': indicadores_config,
         'produtos_options': produtos_options,
+        'bound_state': _build_bound_state(form),
     })
 
 
