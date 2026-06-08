@@ -47,7 +47,10 @@ class Command(BaseCommand):
     def handle(self, *args, **options):
         json_path = Path(options['json'])
         if not json_path.exists():
-            raise CommandError(f'Arquivo não encontrado: {json_path}')
+            raise CommandError(
+                f'Arquivo não encontrado: {json_path}. '
+                'Informe --json com o caminho local para o arquivo interno da organização.'
+            )
 
         data = json.loads(json_path.read_text(encoding='utf-8'))
         if not isinstance(data, list):

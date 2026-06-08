@@ -6,7 +6,7 @@ Ambiente: Docker Compose local, Django 4.2, PostgreSQL/PostGIS
 ## Setup executado
 
 - [x] `docker compose up -d --build django celery celery-beat`
-- [x] `docker compose exec django python src/manage.py setup_dados_dev_danida`
+- [x] `docker compose exec django python src/manage.py setup_dados_dev_danida --json /app/data/danida/atividades.json`
 - [x] `docker compose exec django python src/manage.py test ieb.tests.SetupDadosDevDanidaCommandTest`
 - [x] `docker compose exec django python src/manage.py test ieb.tests.AtividadeRegistroV2SmokeDataTest.test_formulario_v2_abre_e_renderiza_projeto ieb.tests.AtividadeRegistroV2SmokeDataTest.test_endpoints_ajax_retornam_dados_minimos_do_formulario_v2`
 - [x] `docker compose exec django python src/manage.py test ieb.tests.AtividadeRegistroV2SmokeDataTest.test_post_invalido_v2_preserva_campos_basicos_e_nao_cria_registro`
@@ -40,4 +40,4 @@ Nenhum bloqueio técnico automatizado até o momento.
 ## Observações
 
 - O Docker Compose atual não usa bind mount do código. Depois de alterar arquivos Python, é necessário rebuildar os serviços (`docker compose up -d --build ...`) antes de rodar testes no container.
-- O arquivo real de atividades foi copiado para `data/danida/atividades.json` para entrar no build da imagem.
+- O arquivo real de atividades é dado interno da organização, fica ignorado pelo Git em `data/danida/atividades.json` e deve ser passado ao comando com `--json /app/data/danida/atividades.json` depois do rebuild.

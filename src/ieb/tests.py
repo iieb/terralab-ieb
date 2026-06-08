@@ -1,7 +1,11 @@
+import json
+import tempfile
+from pathlib import Path
 from unittest.mock import patch
 
 from django.contrib.auth import get_user_model
 from django.core.management import call_command
+from django.core.management.base import CommandError
 from django.test import TestCase, override_settings
 from django.urls import reverse
 
@@ -18,6 +22,35 @@ from ieb.models import (
     Projeto,
     Subatividade,
 )
+
+
+ATIVIDADES_TEST_DATA = [
+    {
+        'cod_componente': '1',
+        'componente': 'Componente de teste',
+        'atividades': [
+            {
+                'cod_atividade': '1.1',
+                'atividade': 'Atividade de teste',
+                'subatividades': [
+                    {
+                        'cod_subatividade': '1.1.1',
+                        'descricao': 'Subatividade de teste',
+                    }
+                ],
+            }
+        ],
+    }
+]
+
+
+def _atividades_json_temporario():
+    arquivo = tempfile.NamedTemporaryFile(
+        mode='w', suffix='.json', encoding='utf-8', delete=False
+    )
+    with arquivo:
+        json.dump(ATIVIDADES_TEST_DATA, arquivo)
+    return Path(arquivo.name)
 
 
 @override_settings(
@@ -76,16 +109,18 @@ class IEBPortalTests(TestCase):
 
 
 class SetupDadosDevDanidaCommandTest(TestCase):
-    def test_setup_dados_dev_danida_cria_base_minima_idempotente(self):
-        call_command('setup_dados_dev_danida', verbosity=0)
+    def test_setup_dados_dev_danida_cria_base_minima_idempotente_com_json_externo(self):
+        atividades_json = _atividades_json_temporario()
+
+        call_command('setup_dados_dev_danida', json=str(atividades_json), verbosity=0)
 
         self.assertEqual(Programa.objects.filter(sigla='DANIDA').count(), 1)
         self.assertEqual(Financiador.objects.filter(sigla='DANIDA').count(), 1)
         self.assertEqual(Instituicao.objects.filter(sigla='IEB').count(), 1)
         self.assertEqual(Projeto.objects.filter(nome_fant__icontains='Dinamarca').count(), 1)
-        self.assertEqual(Componente.objects.count(), 7)
-        self.assertEqual(Atividade.objects.count(), 20)
-        self.assertEqual(Subatividade.objects.count(), 46)
+        self.assertEqual(Componente.objects.count(), 1)
+        self.assertEqual(Atividade.objects.count(), 1)
+        self.assertEqual(Subatividade.objects.count(), 1)
         self.assertEqual(EquipeProjeto.objects.count(), 1)
         self.assertEqual(Indicador.objects.filter(codigo__startswith='DANIDA-').count(), 14)
         self.assertGreaterEqual(Meta.objects.count(), 1)
@@ -103,7 +138,7 @@ class SetupDadosDevDanidaCommandTest(TestCase):
             'metas': Meta.objects.count(),
         }
 
-        call_command('setup_dados_dev_danida', verbosity=0)
+        call_command('setup_dados_dev_danida', json=str(atividades_json), verbosity=0)
 
         counts_after = {
             'programas': Programa.objects.count(),
@@ -119,11 +154,21 @@ class SetupDadosDevDanidaCommandTest(TestCase):
         }
         self.assertEqual(counts_before, counts_after)
 
+    def test_setup_dados_dev_danida_sem_json_orienta_uso_de_arquivo_externo(self):
+        caminho_inexistente = '/tmp/atividades-danida-inexistente.json'
+
+        with self.assertRaisesMessage(
+            CommandError,
+            'Informe --json com o caminho local para o arquivo interno da organização.',
+        ):
+            call_command('setup_dados_dev_danida', json=caminho_inexistente, verbosity=0)
+
 
 class AtividadeRegistroV2SmokeDataTest(TestCase):
     @classmethod
     def setUpTestData(cls):
-        call_command('setup_dados_dev_danida', verbosity=0)
+        atividades_json = _atividades_json_temporario()
+        call_command('setup_dados_dev_danida', json=str(atividades_json), verbosity=0)
         cls.user = get_user_model().objects.create_user(
             username='smoke-user',
             password='smoke-pass',
