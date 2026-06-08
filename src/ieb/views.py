@@ -495,6 +495,7 @@ def _atividade_registro_process(request, template='atividade_registro_form.html'
         if form.is_valid():
             # Bug A fix: only one form.save(); all DB writes inside atomic block
             with transaction.atomic():
+                form.instance.usuario = request.user
                 atividade_registro = form.save()
 
                 for foto in request.FILES.getlist('fotos'):

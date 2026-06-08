@@ -647,6 +647,13 @@ class AtividadeRegistro(models.Model):
     local = models.CharField(max_length=255)
     comentarios = models.TextField(blank=True)
     email_organizacao = models.EmailField(max_length=255, blank=True, null=True)
+    usuario = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name='atividades_registradas_criadas',
+    )
 
     class Meta:
         constraints = [

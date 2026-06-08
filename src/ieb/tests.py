@@ -211,6 +211,56 @@ class AtividadeRegistroV2SmokeDataTest(TestCase):
         self.assertEqual(indicadores_response.status_code, 200)
         self.assertGreaterEqual(len(indicadores_response.json()), 1)
 
+    def test_detalhe_registro_exibe_autor_quando_setado(self):
+        projeto = Projeto.objects.get(nome_fant='Dinamarca')
+        componente = Componente.objects.filter(projeto=projeto).order_by('codigo').first()
+        atividade = Atividade.objects.filter(componente=componente).order_by('codigo').first()
+        equipe_projeto = EquipeProjeto.objects.get(projeto=projeto)
+
+        registro = AtividadeRegistro.objects.create(
+            projeto=projeto,
+            componente=componente,
+            atividade=atividade,
+            equipe_projeto=equipe_projeto,
+            data_inicio='2026-04-01',
+            data_final='2026-04-02',
+            descricao='Registro de teste de autoria no detalhe.',
+            local='Local de teste',
+            email_organizacao='autor@example.org',
+            usuario=self.user,
+        )
+
+        self.client.force_login(self.user)
+        response = self.client.get(reverse('atividade_registro_detalhe', kwargs={'pk': registro.pk}))
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, self.user.username)
+
+    def test_post_valido_v2_atribui_usuario_logado_ao_registro(self):
+        self.client.force_login(self.user)
+        projeto = Projeto.objects.get(nome_fant='Dinamarca')
+        componente = Componente.objects.filter(projeto=projeto).order_by('codigo').first()
+        atividade = Atividade.objects.filter(componente=componente).order_by('codigo').first()
+        equipe_projeto = EquipeProjeto.objects.get(projeto=projeto)
+
+        payload = {
+            'projeto': projeto.pk,
+            'componente': componente.pk,
+            'atividade': atividade.pk,
+            'equipe_projeto': equipe_projeto.pk,
+            'data_inicio': '2026-03-01',
+            'data_final': '2026-03-02',
+            'descricao': 'Atividade de teste de autoria.',
+            'local': 'Local de teste',
+            'email_organizacao': 'autor@example.org',
+        }
+
+        response = self.client.post(reverse('atividade_registro_v2'), payload)
+
+        self.assertEqual(response.status_code, 302)
+        registro = AtividadeRegistro.objects.get(descricao='Atividade de teste de autoria.')
+        self.assertEqual(registro.usuario, self.user)
+
     def test_post_invalido_v2_preserva_campos_basicos_e_nao_cria_registro(self):
         self.client.force_login(self.user)
         projeto = Projeto.objects.get(nome_fant='Dinamarca')
