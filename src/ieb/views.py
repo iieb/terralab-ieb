@@ -1360,7 +1360,8 @@ def ieb_index_view(request):
 def monitoramento_registros_view(request):
     """Listagem de AtividadeRegistro com filtros por programa, projeto, atividade e data."""
     qs = AtividadeRegistro.objects.select_related(
-        'projeto', 'componente', 'atividade', 'subatividade', 'equipe_projeto__equipe'
+        'projeto', 'componente', 'atividade', 'subatividade',
+        'equipe_projeto__equipe', 'usuario',
     ).order_by('-data_inicio')
 
     programa_id = request.GET.get('programa')

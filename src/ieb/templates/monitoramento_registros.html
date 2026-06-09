@@ -72,6 +72,7 @@
                     <th>Componente</th>
                     <th>Atividade</th>
                     <th>Responsável</th>
+                    <th>Autor</th>
                     <th>Local</th>
                     <th></th>
                 </tr>
@@ -84,6 +85,7 @@
                     <td class="cell-muted">{{ r.componente.codigo }}</td>
                     <td>{{ r.atividade.nome }}</td>
                     <td class="cell-muted">{{ r.equipe_projeto.equipe.nome }}</td>
+                    <td class="cell-muted">{{ r.usuario.username|default:'—' }}</td>
                     <td class="cell-muted">{{ r.local }}</td>
                     <td>
                         <a href="{% url 'atividade_registro_detalhe' r.pk %}" class="link-detalhe">Ver →</a>

@@ -548,3 +548,67 @@ class AtividadeRegistroV2SmokeDataTest(TestCase):
         self.assertContains(response, 'A data final não pode ser anterior à data de início.')
         self.assertContains(response, 'Descrição preenchida no smoke test.')
         self.assertEqual(AtividadeRegistro.objects.count(), 0)
+
+
+class MonitoramentoRegistrosAutorColumnTest(TestCase):
+    @classmethod
+    def setUpTestData(cls):
+        atividades_json = _atividades_json_temporario()
+        call_command('setup_dados_dev_danida', json=str(atividades_json), verbosity=0)
+
+        User = get_user_model()
+        cls.user = User.objects.create_user(
+            username='autor-teste', password='x', email='autor@teste.org'
+        )
+
+        cls.projeto = Projeto.objects.get(nome_fant='Dinamarca')
+        cls.componente = Componente.objects.filter(projeto=cls.projeto).order_by('codigo').first()
+        cls.atividade = Atividade.objects.filter(componente=cls.componente).order_by('codigo').first()
+        cls.equipe_projeto = EquipeProjeto.objects.get(projeto=cls.projeto)
+
+    def _criar_registro(self, usuario=None, descricao='Registro de teste'):
+        return AtividadeRegistro.objects.create(
+            projeto=self.projeto,
+            componente=self.componente,
+            atividade=self.atividade,
+            equipe_projeto=self.equipe_projeto,
+            data_inicio='2026-05-01',
+            data_final='2026-05-02',
+            descricao=descricao,
+            local='Local de teste',
+            email_organizacao='org@teste.org',
+            usuario=usuario,
+        )
+
+    def test_listagem_exibe_coluna_autor_no_cabecalho(self):
+        self._criar_registro(usuario=self.user)
+        self.client.force_login(self.user)
+
+        response = self.client.get(reverse('monitoramento_registros'))
+
+        self.assertEqual(response.status_code, 200)
+        self.assertInHTML('<th>Autor</th>', response.content.decode())
+
+    def test_listagem_exibe_username_do_autor(self):
+        self._criar_registro(usuario=self.user, descricao='Registro com autor')
+        self.client.force_login(self.user)
+
+        response = self.client.get(reverse('monitoramento_registros'))
+
+        self.assertEqual(response.status_code, 200)
+        self.assertInHTML(
+            '<td class="cell-muted">autor-teste</td>',
+            response.content.decode(),
+        )
+
+    def test_listagem_exibe_em_dash_para_registro_sem_autor(self):
+        self._criar_registro(usuario=None, descricao='Registro legado sem autor')
+        self.client.force_login(self.user)
+
+        response = self.client.get(reverse('monitoramento_registros'))
+
+        self.assertEqual(response.status_code, 200)
+        self.assertInHTML(
+            '<td class="cell-muted">—</td>',
+            response.content.decode(),
+        )
