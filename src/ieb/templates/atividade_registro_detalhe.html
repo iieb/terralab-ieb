@@ -27,10 +27,12 @@
         <h1>{{ atividade_registro.atividade.nome }}</h1>
         <div class="meta-chips">
             <span class="chip chip-date">{{ atividade_registro.data_inicio|date:"d/m/Y" }} &ndash; {{ atividade_registro.data_final|date:"d/m/Y" }}</span>
-            <span class="chip chip-team">{{ atividade_registro.equipe_projeto.equipe.nome }}</span>
+            {% if atividade_registro.equipe_projeto %}
+            <span class="chip chip-team">Equipe: {{ atividade_registro.equipe_projeto.equipe.nome }}</span>
+            {% endif %}
             <span class="chip chip-place">{{ atividade_registro.local }}</span>
             {% if atividade_registro.usuario %}
-            <span class="chip chip-author">Criado por: <strong>{{ atividade_registro.usuario.username }}</strong>{% if atividade_registro.usuario.get_full_name %} ({{ atividade_registro.usuario.get_full_name }}){% endif %}</span>
+            <span class="chip chip-author">Responsável pelo preenchimento: <strong>{{ atividade_registro.usuario.username }}</strong>{% if atividade_registro.usuario.get_full_name %} ({{ atividade_registro.usuario.get_full_name }}){% endif %}</span>
             {% endif %}
         </div>
     </header>

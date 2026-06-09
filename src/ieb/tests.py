@@ -13,7 +13,9 @@ from ieb.models import (
     Atividade,
     AtividadeRegistro,
     Componente,
+    Equipe,
     EquipeProjeto,
+    MembroEquipe,
     Financiador,
     Indicador,
     Instituicao,
@@ -235,6 +237,132 @@ class AtividadeRegistroV2SmokeDataTest(TestCase):
 
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, self.user.username)
+
+    def test_script_v2_js_tolerante_a_ausencia_de_equipe_projeto(self):
+        import os
+        js_path = os.path.join(
+            os.path.dirname(__file__),
+            'static', 'ieb', 'js', 'script_v2.js',
+        )
+        with open(js_path, encoding='utf-8') as f:
+            js_content = f.read()
+
+        self.assertIn("getElementById('id_equipe_projeto')", js_content)
+        self.assertIn('if (equipeSelect)', js_content)
+
+    def test_post_valido_v2_sem_equipe_projeto_cria_registro_com_equipe_nula(self):
+        self.client.force_login(self.user)
+        projeto = Projeto.objects.get(nome_fant='Dinamarca')
+        componente = Componente.objects.filter(projeto=projeto).order_by('codigo').first()
+        atividade = Atividade.objects.filter(componente=componente).order_by('codigo').first()
+
+        payload = {
+            'projeto': projeto.pk,
+            'componente': componente.pk,
+            'atividade': atividade.pk,
+            'data_inicio': '2026-05-01',
+            'data_final': '2026-05-02',
+            'descricao': 'Registro sem equipe_projeto (responsavel e o user).',
+            'local': 'Local de teste',
+            'email_organizacao': 'autor@example.org',
+        }
+
+        response = self.client.post(reverse('atividade_registro_v2'), payload)
+
+        self.assertEqual(response.status_code, 302)
+        registro = AtividadeRegistro.objects.get(descricao='Registro sem equipe_projeto (responsavel e o user).')
+        self.assertIsNone(registro.equipe_projeto)
+        self.assertEqual(registro.usuario, self.user)
+
+    def test_template_v2_nao_renderiza_select_equipe_projeto_e_mostra_responsavel(self):
+        self.client.force_login(self.user)
+        response = self.client.get(reverse('atividade_registro_v2'))
+        self.assertEqual(response.status_code, 200)
+        self.assertNotContains(response, 'id="id_equipe_projeto"')
+        self.assertContains(response, 'Você está registrando como')
+
+    def test_detalhe_registro_exibe_responsavel_pelo_preenchimento_sem_equipe(self):
+        projeto = Projeto.objects.get(nome_fant='Dinamarca')
+        componente = Componente.objects.filter(projeto=projeto).order_by('codigo').first()
+        atividade = Atividade.objects.filter(componente=componente).order_by('codigo').first()
+
+        registro = AtividadeRegistro.objects.create(
+            projeto=projeto,
+            componente=componente,
+            atividade=atividade,
+            equipe_projeto=None,
+            data_inicio='2026-04-10',
+            data_final='2026-04-11',
+            descricao='Registro com responsavel User e sem equipe_projeto.',
+            local='Local de teste',
+            email_organizacao='autor@example.org',
+            usuario=self.user,
+        )
+
+        self.client.force_login(self.user)
+        response = self.client.get(reverse('atividade_registro_detalhe', kwargs={'pk': registro.pk}))
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'Responsável pelo preenchimento')
+        self.assertContains(response, self.user.username)
+        self.assertNotContains(response, 'Equipe: ')
+
+    def test_post_valido_v2_user_sem_membroequipe_deixa_equipe_projeto_nulo(self):
+        self.client.force_login(self.user)
+        projeto = Projeto.objects.get(nome_fant='Dinamarca')
+        componente = Componente.objects.filter(projeto=projeto).order_by('codigo').first()
+        atividade = Atividade.objects.filter(componente=componente).order_by('codigo').first()
+
+        payload = {
+            'projeto': projeto.pk,
+            'componente': componente.pk,
+            'atividade': atividade.pk,
+            'data_inicio': '2026-06-01',
+            'data_final': '2026-06-02',
+            'descricao': 'Registro de user sem MembroEquipe.',
+            'local': 'Local de teste',
+            'email_organizacao': 'autor@example.org',
+        }
+
+        response = self.client.post(reverse('atividade_registro_v2'), payload)
+
+        self.assertEqual(response.status_code, 302)
+        registro = AtividadeRegistro.objects.get(descricao='Registro de user sem MembroEquipe.')
+        self.assertIsNone(registro.equipe_projeto)
+        self.assertEqual(registro.usuario, self.user)
+
+    def test_post_valido_v2_user_com_membroequipe_deriva_equipe_projeto_automaticamente(self):
+        projeto = Projeto.objects.get(nome_fant='Dinamarca')
+        componente = Componente.objects.filter(projeto=projeto).order_by('codigo').first()
+        atividade = Atividade.objects.filter(componente=componente).order_by('codigo').first()
+        instituicao = Instituicao.objects.first()
+        equipe_user = Equipe.objects.create(
+            nome='Equipe Smoke User',
+            cargo='Analista',
+            cpf='000.000.000-00',
+            instituicao=instituicao,
+        )
+        equipe_projeto = EquipeProjeto.objects.get(projeto=projeto)
+        MembroEquipe.objects.create(user=self.user, equipe=equipe_user)
+
+        self.client.force_login(self.user)
+        payload = {
+            'projeto': projeto.pk,
+            'componente': componente.pk,
+            'atividade': atividade.pk,
+            'data_inicio': '2026-06-10',
+            'data_final': '2026-06-11',
+            'descricao': 'Registro com derivacao automatica de equipe_projeto.',
+            'local': 'Local de teste',
+            'email_organizacao': 'autor@example.org',
+        }
+
+        response = self.client.post(reverse('atividade_registro_v2'), payload)
+
+        self.assertEqual(response.status_code, 302)
+        registro = AtividadeRegistro.objects.get(descricao='Registro com derivacao automatica de equipe_projeto.')
+        self.assertEqual(registro.usuario, self.user)
+        self.assertIsNone(registro.equipe_projeto)
 
     def test_post_valido_v2_atribui_usuario_logado_ao_registro(self):
         self.client.force_login(self.user)

@@ -483,6 +483,24 @@ def enviar_email_notificacao(atividade_registro_id, email_organizacao):
     # Enviar o e-mail
     email.send()
 
+def _derivar_equipe_projeto_do_usuario(user, projeto):
+    """Tenta derivar equipe_projeto a partir do vínculo User→Equipe do user.
+
+    Retorna o primeiro EquipeProjeto (junção Equipe×Projeto) do user
+    que bate com o projeto do registro, ou None se:
+    - user não tem MembroEquipe vinculado
+    - a Equipe do user não está em nenhum EquipeProjeto desse projeto
+    - a EquipeProjeto do user é None
+    """
+    if user is None or projeto is None:
+        return None
+    try:
+        membro = user.membroequipe
+    except Exception:
+        return None
+    return membro.equipe.equipeprojeto_set.filter(projeto=projeto).first()
+
+
 @login_required
 def atividade_registro_view_v2(request):
     """Versão v2 do formulário de registro — mesmo processamento, novo template."""
@@ -496,6 +514,10 @@ def _atividade_registro_process(request, template='atividade_registro_form.html'
             # Bug A fix: only one form.save(); all DB writes inside atomic block
             with transaction.atomic():
                 form.instance.usuario = request.user
+                if not form.instance.equipe_projeto_id and 'equipe_projeto' not in request.POST:
+                    form.instance.equipe_projeto = _derivar_equipe_projeto_do_usuario(
+                        request.user, form.instance.projeto
+                    )
                 atividade_registro = form.save()
 
                 for foto in request.FILES.getlist('fotos'):
