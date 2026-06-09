@@ -328,6 +328,131 @@ class AtividadeRegistroV2SmokeDataTest(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertEqual(bound_state['step'], 2)
 
+    def test_post_invalido_v2_renderiza_selects_com_valores_preservados(self):
+        """Server-side: selects dependentes devem vir pré-populados após POST inválido.
+
+        Garante que `componente` e `atividade` aparecem com `<option selected>`
+        no HTML, sem depender de AJAX. (`equipe_projeto` é auto-derivado do
+        usuário e não tem widget no template v2.)
+        """
+        self.client.force_login(self.user)
+        projeto = Projeto.objects.get(nome_fant='Dinamarca')
+        componente = Componente.objects.filter(projeto=projeto).order_by('codigo').first()
+        atividade = Atividade.objects.filter(componente=componente).order_by('codigo').first()
+
+        payload = {
+            'projeto': projeto.pk,
+            'componente': componente.pk,
+            'atividade': atividade.pk,
+            'data_inicio': '2026-02-01',
+            'data_final': '2026-02-10',
+            'descricao': 'Descricao valida',
+            'local': 'Local X',
+            'email_organizacao': 'isso-nao-e-email',
+        }
+
+        response = self.client.post(reverse('atividade_registro_v2'), payload)
+
+        self.assertEqual(response.status_code, 200)
+        content = response.content.decode()
+        import re
+
+        # Componente deve ter option selected com o ID correto
+        comp_pattern = re.compile(
+            r'<select[^>]*id="id_componente"[^>]*>(?:(?!</select>).)*<option[^>]*value="' + str(componente.pk) + r'"[^>]*selected[^>]*>(?:(?!</select>).)*</select>',
+            re.DOTALL,
+        )
+        self.assertIsNotNone(
+            comp_pattern.search(content),
+            'componente deve vir com option selected após POST inválido',
+        )
+        # Atividade deve ter option selected
+        atv_pattern = re.compile(
+            r'<select[^>]*id="id_atividade"[^>]*>(?:(?!</select>).)*<option[^>]*value="' + str(atividade.pk) + r'"[^>]*selected[^>]*>(?:(?!</select>).)*</select>',
+            re.DOTALL,
+        )
+        self.assertIsNotNone(
+            atv_pattern.search(content),
+            'atividade deve vir com option selected após POST inválido',
+        )
+        # Os selects devem estar habilitados (não disabled) porque tem opções
+        self.assertNotRegex(
+            content,
+            r'<select[^>]*id="id_componente"[^>]*disabled',
+            'componente não deve estar disabled após POST inválido (há opções para mostrar)',
+        )
+        self.assertNotRegex(
+            content,
+            r'<select[^>]*id="id_atividade"[^>]*disabled',
+            'atividade não deve estar disabled após POST inválido (há opções para mostrar)',
+        )
+
+    def test_get_formulario_v2_etapa1_ativa_por_default(self):
+        """GET: o form deve abrir com a Etapa 1 ativa (default).
+
+        Garante que mesmo com `bound_state = {}` no GET, a Etapa 1
+        tem `class="form-step active"` (fallback).
+        """
+        self.client.force_login(self.user)
+        response = self.client.get(reverse('atividade_registro_v2'))
+
+        self.assertEqual(response.status_code, 200)
+        import re
+        # A Etapa 1 deve estar ativa (default quando bound_state é vazio)
+        self.assertRegex(
+            response.content.decode(),
+            r'<div[^>]*\bid="step-1"[^>]*class="form-step active"[^>]*>|<div[^>]*class="form-step active"[^>]*\bid="step-1"[^>]*>',
+            'Etapa 1 deveria estar com class form-step active no GET (default)',
+        )
+        # Etapas 2 e 3 NÃO devem estar ativas no GET
+        self.assertNotRegex(
+            response.content.decode(),
+            r'<div[^>]*\bid="step-2"[^>]*class="form-step active"[^>]*>|<div[^>]*class="form-step active"[^>]*\bid="step-2"[^>]*>',
+            'Etapa 2 não deveria estar ativa no GET',
+        )
+
+    def test_post_invalido_v2_renderiza_etapa_do_erro_no_html(self):
+        """Server-side: a Etapa com erro deve estar renderizada como ativa no HTML.
+
+        Garante que mesmo SEM JavaScript, o usuário vê a etapa onde
+        o erro aconteceu, e não a Etapa 1 (que era o bug de regressão).
+        """
+        self.client.force_login(self.user)
+        projeto = Projeto.objects.get(nome_fant='Dinamarca')
+        componente = Componente.objects.filter(projeto=projeto).order_by('codigo').first()
+        atividade = Atividade.objects.filter(componente=componente).order_by('codigo').first()
+        equipe_projeto = EquipeProjeto.objects.get(projeto=projeto)
+
+        payload = {
+            'projeto': projeto.pk,
+            'componente': componente.pk,
+            'atividade': atividade.pk,
+            'equipe_projeto': equipe_projeto.pk,
+            'data_inicio': '2026-02-01',
+            'data_final': '2026-02-10',
+            'descricao': 'Descricao valida',
+            'local': 'Local X',
+            'email_organizacao': 'isso-nao-e-email',  # erro: email malformado (etapa 3)
+        }
+
+        response = self.client.post(reverse('atividade_registro_v2'), payload)
+
+        self.assertEqual(response.status_code, 200)
+        import re
+        # A Etapa 3 deve estar com a classe 'active' no HTML renderizado
+        # (regex tolerante à ordem dos atributos)
+        self.assertRegex(
+            response.content.decode(),
+            r'<div[^>]*\bid="step-3"[^>]*class="form-step active"[^>]*>|<div[^>]*class="form-step active"[^>]*\bid="step-3"[^>]*>',
+            'Etapa 3 deveria estar com class form-step active',
+        )
+        # A Etapa 1 NÃO deve estar ativa
+        self.assertNotRegex(
+            response.content.decode(),
+            r'<div[^>]*\bid="step-1"[^>]*class="form-step active"[^>]*>|<div[^>]*class="form-step active"[^>]*\bid="step-1"[^>]*>',
+            'Etapa 1 não deveria estar com class form-step active',
+        )
+
     def test_formulario_v2_inclui_script_de_reidratacao_bound_state_no_get(self):
         self.client.force_login(self.user)
         response = self.client.get(reverse('atividade_registro_v2'))

@@ -529,16 +529,53 @@ def _build_bound_state(form):
         if key.startswith('indicadores_'):
             values = form.data.getlist(key)
             indicadores[key] = values[0] if len(values) == 1 else values
+
+    projeto_id = form.data.get('projeto', '')
+    componente_id = form.data.get('componente', '')
+    atividade_id = form.data.get('atividade', '')
+
+    from .models import Subatividade
+
+    projeto_options = form.fields['projeto'].queryset
+    componente_options = (
+        Componente.objects.filter(projeto_id=projeto_id).order_by('codigo')
+        if projeto_id and str(projeto_id).isdigit() else Componente.objects.none()
+    )
+    atividade_options = (
+        Atividade.objects.filter(componente_id=componente_id).order_by('codigo')
+        if componente_id and str(componente_id).isdigit() else Atividade.objects.none()
+    )
+    subatividade_options = (
+        Subatividade.objects.filter(atividade_id=atividade_id).order_by('id')
+        if atividade_id and str(atividade_id).isdigit() else Subatividade.objects.none()
+    )
+    equipe_projeto_options = (
+        EquipeProjeto.objects.filter(projeto_id=projeto_id)
+        if projeto_id and str(projeto_id).isdigit() else EquipeProjeto.objects.none()
+    )
+
     return {
-        'projeto': form.data.get('projeto', ''),
-        'componente': form.data.get('componente', ''),
-        'atividade': form.data.get('atividade', ''),
+        'projeto': projeto_id,
+        'componente': componente_id,
+        'atividade': atividade_id,
         'subatividade': form.data.get('subatividade', ''),
         'equipe_projeto': form.data.get('equipe_projeto', ''),
         'equipe_adicional': form.data.getlist('equipe_adicional'),
         'indicadores': indicadores,
         'step': _first_error_step(form),
+        'projeto_options': projeto_options,
+        'componente_options': componente_options,
+        'atividade_options': atividade_options,
+        'subatividade_options': subatividade_options,
+        'equipe_projeto_options': equipe_projeto_options,
     }
+
+
+def _build_bound_state_json(bound_state):
+    """Versão JSON-serializável do bound_state (sem QuerySets)."""
+    if not bound_state:
+        return {}
+    return {k: v for k, v in bound_state.items() if not k.endswith('_options')}
 
 
 def _atividade_registro_process(request, template='atividade_registro_form.html'):
@@ -1039,11 +1076,13 @@ def _atividade_registro_process(request, template='atividade_registro_form.html'
 
     produtos_options = [{'value': p.id, 'label': p.nome} for p in produtos]
 
+    bound_state = _build_bound_state(form)
     return render(request, template, {
         'form': form,
         'indicadores_config': indicadores_config,
         'produtos_options': produtos_options,
-        'bound_state': _build_bound_state(form),
+        'bound_state': bound_state,
+        'bound_state_json': _build_bound_state_json(bound_state),
     })
 
 
