@@ -1,4 +1,6 @@
 from django.contrib import admin
+from django.contrib.auth import get_user_model
+from django import forms
 from .models import *
 
 
@@ -270,7 +272,34 @@ admin.site.register(TIsIGATI)
 # REGISTROS DE ATIVIDADE E INDICADORES
 # ---------------------------------------------------------------------------
 
-admin.site.register(AtividadeRegistro)
+@admin.register(AtividadeRegistro)
+class AtividadeRegistroAdmin(admin.ModelAdmin):
+    """Garante que novos AtividadeRegistro criados via admin sempre tenham autor.
+
+    `AtividadeRegistro.usuario` permanece nullable no DB (por causa de legados),
+    mas o ModelForm usado no admin exige o campo. Quem cria via admin precisa
+    informar explicitamente o autor (geralmente o próprio request.user).
+    """
+
+    class _AtividadeRegistroAdminForm(forms.ModelForm):
+        usuario = forms.ModelChoiceField(
+            queryset=get_user_model().objects.all(),
+            required=True,
+            label='Autor (usuário)',
+        )
+
+        class Meta:
+            model = AtividadeRegistro
+            fields = '__all__'
+
+    form = _AtividadeRegistroAdminForm
+    list_display = ('data_inicio', 'projeto', 'componente', 'atividade', 'usuario')
+
+
+# Mantém o registro explícito (acima via decorator) — remove o register
+# legado que vinha da linha original.
+
+
 admin.site.register(Pessoas)
 admin.site.register(Leis)
 admin.site.register(Lei)
