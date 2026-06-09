@@ -213,11 +213,9 @@ document.addEventListener('DOMContentLoaded', function () {
 
         const compSelect  = document.getElementById('id_componente');
         const ativSelect  = document.getElementById('id_atividade');
-        const equipeSelect = document.getElementById('id_equipe_projeto');
 
         resetSelect(compSelect,   'Selecione um componente', true);
         resetSelect(ativSelect,   'Selecione uma atividade', true);
-        resetSelect(equipeSelect, 'Selecione', true);
         document.getElementById('indicadores').innerHTML = '';
         resetSelect(document.getElementById('id_subatividade'), 'Selecione uma subatividade');
         document.getElementById('subatividade-group').style.display = 'none';
@@ -232,13 +230,16 @@ document.addEventListener('DOMContentLoaded', function () {
                 compSelect.disabled = false;
             });
 
-        fetch(`${urlEquipes}?projeto=${projetoId}`)
-            .then(r => r.json())
-            .then(data => {
-                data.sort((a, b) => a.nome.localeCompare(b.nome));
-                populateSelect(equipeSelect, data);
-                equipeSelect.disabled = false;
-            });
+        const equipeSelect = document.getElementById('id_equipe_projeto');
+        if (equipeSelect) {
+            fetch(`${urlEquipes}?projeto=${projetoId}`)
+                .then(r => r.json())
+                .then(data => {
+                    data.sort((a, b) => a.nome.localeCompare(b.nome));
+                    populateSelect(equipeSelect, data);
+                    equipeSelect.disabled = false;
+                });
+        }
 
         fetch(`${urlEquipesAdicionais}?projeto=${projetoId}`)
             .then(r => r.json())

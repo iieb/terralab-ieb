@@ -94,12 +94,15 @@
                         {{ form.subatividade.errors }}
                     </div>
 
-                    <div class="field-group">
-                        <label for="id_equipe_projeto">Responsável pelo preenchimento <span class="required">*</span></label>
-                        <select id="id_equipe_projeto" name="equipe_projeto" required disabled>
-                            <option value="">Selecione</option>
-                        </select>
-                        {{ form.equipe_projeto.errors }}
+                    <div class="field-group" id="responsavel-registro-group">
+                        <label>Responsável pelo preenchimento <span class="required">*</span></label>
+                        <div class="responsavel-info">
+                            <span class="responsavel-username"><strong>{{ request.user.username }}</strong></span>
+                            {% if request.user.get_full_name %}
+                                <span class="responsavel-fullname">({{ request.user.get_full_name }})</span>
+                            {% endif %}
+                            <small class="hint">Você está registrando como este usuário logado.</small>
+                        </div>
                     </div>
 
                     <div class="field-row">
