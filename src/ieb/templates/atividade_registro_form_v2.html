@@ -26,17 +26,17 @@
 
     <!-- Barra de progresso -->
     <div class="stepper">
-        <div class="step active" data-step="1">
+        <div class="step{% if bound_state.step|default:1 == 1 %} active{% endif %}" data-step="1">
             <div class="step-circle">1</div>
             <span class="step-label">Identificação</span>
         </div>
         <div class="step-line"></div>
-        <div class="step" data-step="2">
+        <div class="step{% if bound_state.step|default:1 == 2 %} active{% endif %}" data-step="2">
             <div class="step-circle">2</div>
             <span class="step-label">Detalhamento</span>
         </div>
         <div class="step-line"></div>
-        <div class="step" data-step="3">
+        <div class="step{% if bound_state.step|default:1 == 3 %} active{% endif %}" data-step="3">
             <div class="step-circle">3</div>
             <span class="step-label">Indicadores</span>
         </div>
@@ -49,7 +49,7 @@
         <!-- ================================================================
              ETAPA 1 — IDENTIFICAÇÃO
         ================================================================ -->
-        <div class="form-step active" id="step-1">
+        <div class="form-step{% if bound_state.step|default:1 == 1 %} active{% endif %}" id="step-1">
             <div class="card">
                 <div class="card-header">
                     <span class="card-icon">&#128196;</span>
@@ -71,25 +71,34 @@
                     <div class="field-row">
                         <div class="field-group">
                             <label for="id_componente">Componente <span class="required">*</span></label>
-                            <select id="id_componente" name="componente" required disabled>
+                            <select id="id_componente" name="componente" required{% if not bound_state.componente_options %} disabled{% endif %}>
                                 <option value="">Selecione um componente</option>
+                                {% for c in bound_state.componente_options %}
+                                    <option value="{{ c.id }}"{% if bound_state.componente|stringformat:'s' == c.id|stringformat:'s' %} selected{% endif %}>{{ c.nome }}</option>
+                                {% endfor %}
                             </select>
                             {{ form.componente.errors }}
                         </div>
 
                         <div class="field-group">
                             <label for="id_atividade">Atividade <span class="required">*</span></label>
-                            <select id="id_atividade" name="atividade" required disabled>
+                            <select id="id_atividade" name="atividade" required{% if not bound_state.atividade_options %} disabled{% endif %}>
                                 <option value="">Selecione uma atividade</option>
+                                {% for a in bound_state.atividade_options %}
+                                    <option value="{{ a.id }}"{% if bound_state.atividade|stringformat:'s' == a.id|stringformat:'s' %} selected{% endif %}>{{ a.nome }}</option>
+                                {% endfor %}
                             </select>
                             {{ form.atividade.errors }}
                         </div>
                     </div>
 
-                    <div class="field-group" id="subatividade-group" style="display:none;">
+                    <div class="field-group" id="subatividade-group"{% if not bound_state.subatividade_options %} style="display:none;"{% endif %}>
                         <label for="id_subatividade">Subatividade</label>
                         <select id="id_subatividade" name="subatividade">
                             <option value="">Selecione uma subatividade</option>
+                            {% for s in bound_state.subatividade_options %}
+                                <option value="{{ s.id }}"{% if bound_state.subatividade|stringformat:'s' == s.id|stringformat:'s' %} selected{% endif %}>{{ s.nome }}</option>
+                            {% endfor %}
                         </select>
                         {{ form.subatividade.errors }}
                     </div>
@@ -136,7 +145,7 @@
         <!-- ================================================================
              ETAPA 2 — DETALHAMENTO
         ================================================================ -->
-        <div class="form-step" id="step-2">
+        <div class="form-step{% if bound_state.step|default:1 == 2 %} active{% endif %}" id="step-2">
             <div class="card">
                 <div class="card-header">
                     <span class="card-icon">&#128221;</span>
@@ -186,7 +195,7 @@
         <!-- ================================================================
              ETAPA 3 — INDICADORES + FINALIZAÇÃO
         ================================================================ -->
-        <div class="form-step" id="step-3">
+        <div class="form-step{% if bound_state.step|default:1 == 3 %} active{% endif %}" id="step-3">
             <div class="card">
                 <div class="card-header">
                     <span class="card-icon">&#128200;</span>
@@ -241,6 +250,6 @@
 </script>
 <script src="{% static 'ieb/js/script_v2.js' %}"></script>
 {{ produtos_options|json_script:"produtos-options-data" }}
-{{ bound_state|json_script:"form-bound-state" }}
+{{ bound_state_json|json_script:"form-bound-state" }}
 </body>
 </html>
