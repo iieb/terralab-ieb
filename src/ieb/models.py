@@ -130,6 +130,26 @@ class Equipe(models.Model):
     def __str__(self):
         return f"{self.nome} - {self.instituicao}"
 
+
+class MembroEquipe(models.Model):
+    """Vincula um User do Django a uma Equipe (pessoa física) da organização.
+
+    Um User pode estar vinculado a no máximo uma Equipe (vinculo 1:1).
+    Permite derivar equipe_projeto automaticamente no registro de atividade
+    a partir de request.user.membroequipe.equipe.
+    """
+    user = models.OneToOneField(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name='membroequipe',
+    )
+    equipe = models.ForeignKey(Equipe, on_delete=models.PROTECT)
+    criado_em = models.DateTimeField(auto_now_add=True)
+    atualizado_em = models.DateTimeField(auto_now=True)
+
+    def __str__(self):
+        return f"{self.user.username} → {self.equipe}"
+
 # GESTÃO DE PROJETOS - PROGRAMAS / PROJETOS / COMPONENTES / ATIVIDADES / EQUIPE
 
 class Programa(models.Model):
@@ -635,7 +655,7 @@ class AtividadeRegistro(models.Model):
     componente = models.ForeignKey(Componente, on_delete=models.CASCADE)
     atividade = models.ForeignKey(Atividade, on_delete=models.CASCADE)
     subatividade = models.ForeignKey(Subatividade, on_delete=models.SET_NULL, null=True, blank=True)
-    equipe_projeto = models.ForeignKey(EquipeProjeto, on_delete=models.CASCADE)
+    equipe_projeto = models.ForeignKey(EquipeProjeto, on_delete=models.CASCADE, null=True, blank=True)
     equipe_adicional = models.ManyToManyField(EquipeProjeto, related_name='atividades_registradas', blank=True)
     data_inicio = models.DateField()
     data_final = models.DateField()
@@ -647,6 +667,13 @@ class AtividadeRegistro(models.Model):
     local = models.CharField(max_length=255)
     comentarios = models.TextField(blank=True)
     email_organizacao = models.EmailField(max_length=255, blank=True, null=True)
+    usuario = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name='atividades_registradas_criadas',
+    )
 
     class Meta:
         constraints = [

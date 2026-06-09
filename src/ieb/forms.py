@@ -55,7 +55,7 @@ class AtividadeRegistroForm(forms.ModelForm):
             self.fields['subatividade'].queryset = Subatividade.objects.filter(atividade_id=self.instance.atividade_id)
         else:
             self.fields['subatividade'].queryset = Subatividade.objects.none()
-        self.fields['equipe_projeto'].required = True
+        self.fields['equipe_projeto'].required = False
         self.fields['data_inicio'].required = True
         self.fields['data_final'].required = True
         self.fields['descricao'].required = True
