@@ -9,9 +9,10 @@ class AtividadeRegistroForm(forms.ModelForm):
     )
 
     # Adicionando o campo de e-mail da organização
+    # F4 (A1 v2.1): email_organizacao nullable no modelo, não é obrigatório para rascunho
     email_organizacao = forms.EmailField(
         label='E-mail da Organização',
-        required=True,
+        required=False,
         widget=forms.EmailInput(attrs={'placeholder': 'Digite o e-mail da organização'})
     )
 
@@ -25,8 +26,8 @@ class AtividadeRegistroForm(forms.ModelForm):
             'email_organizacao'
         ]
         widgets = {
-            'data_inicio': forms.DateInput(attrs={'type': 'date'}),
-            'data_final': forms.DateInput(attrs={'type': 'date'}),
+            'data_inicio': forms.DateInput(attrs={'type': 'date'}, format='%Y-%m-%d'),
+            'data_final': forms.DateInput(attrs={'type': 'date'}, format='%Y-%m-%d'),
             'equipe_adicional': forms.CheckboxSelectMultiple,
             'desafios': forms.Textarea(attrs={'maxlength': 255}),
             'propostas': forms.Textarea(attrs={'maxlength': 255}),
@@ -42,8 +43,13 @@ class AtividadeRegistroForm(forms.ModelForm):
         self.fields['projeto'].required = True
         self.fields['projeto'].queryset = Projeto.objects.all()  # Certifique-se de que há Projetos no banco de dados
         self.fields['projeto'].widget = forms.Select()
-        self.fields['componente'].required = True
-        self.fields['atividade'].required = True
+        # F4 (A1 v2.1): campos nullable no modelo (para rascunho) não devem ser
+        # required=True aqui. A validação completa fica só no "Finalizar".
+        # Antes: componente/atividade/data_inicio/data_final/descricao/local eram required=True,
+        # o que renderizava `required` no HTML e bloqueava o "Salvar Rascunho" mesmo com
+        # `novalidate` no form em alguns navegadores.
+        self.fields['componente'].required = False
+        self.fields['atividade'].required = False
         self.fields['subatividade'].required = False
         if 'atividade' in self.data:
             try:
@@ -56,10 +62,11 @@ class AtividadeRegistroForm(forms.ModelForm):
         else:
             self.fields['subatividade'].queryset = Subatividade.objects.none()
         self.fields['equipe_projeto'].required = False
-        self.fields['data_inicio'].required = True
-        self.fields['data_final'].required = True
-        self.fields['descricao'].required = True
-        self.fields['local'].required = True
+        # F4 (A1 v2.1): datas nullable para rascunho — validação só no finalizar
+        self.fields['data_inicio'].required = False
+        self.fields['data_final'].required = False
+        self.fields['descricao'].required = False
+        self.fields['local'].required = False
 
         self.fields['descricao'].widget.attrs.update({
         'placeholder': 'Descreva a atividade realizada'
@@ -91,7 +98,7 @@ class AtividadeRegistroForm(forms.ModelForm):
                 self.fields['indicadores'].queryset = Indicador.objects.filter(meta__atividade_id=atividade_id).distinct()
             except (ValueError, TypeError):
                 pass
-        elif self.instance.pk:
+        elif self.instance.pk and self.instance.atividade_id:
             self.fields['indicadores'].queryset = self.instance.atividade.meta_set.all()
 
     def clean(self):
