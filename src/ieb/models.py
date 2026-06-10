@@ -716,7 +716,16 @@ class AtividadeRegistro(models.Model):
     # finalizar fica em AtividadeRegistroForm.clean().
 
     def __str__(self):
-        return f"{self.data_inicio} - {self.projeto.nome}/COMP-{self.componente.codigo}/ATIV-{self.atividade.codigo} - {self.atividade.nome}"
+        parts = []
+        if self.data_inicio:
+            parts.append(str(self.data_inicio))
+        if self.projeto:
+            parts.append(self.projeto.nome)
+        if self.componente:
+            parts.append(f"COMP-{self.componente.codigo}")
+        if self.atividade:
+            parts.append(f"ATIV-{self.atividade.codigo} - {self.atividade.nome}")
+        return " / ".join(parts) if parts else f"AtividadeRegistro #{self.pk or '?'}"
 
     @property
     def is_rascunho(self):

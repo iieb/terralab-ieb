@@ -1727,9 +1727,12 @@ def atividade_registro_editar_view(request, pk):
                 try:
                     instance = form.save(commit=False)
                 except ValueError:
-                    instance = _build_instance_from_form_data(form, request.user)
-                # F3 (A1 v2.1): garantir usuario (defesa em profundidade)
-                instance.usuario = request.user
+                    instance = _build_instance_from_form_data(form, registro.usuario or request.user)
+                # F3 (A1 v2.1): garantir usuario apenas se NULL (registro legado).
+                # NÃO sobrescreve autor original — admin pode editar drafts
+                # de outros sem se tornar o novo autor.
+                if instance.usuario_id is None:
+                    instance.usuario = request.user
                 if not instance.pk:
                     instance.status = AtividadeRegistro.STATUS_RASCUNHO
                 instance.pk = registro.pk  # garantir que é atualização, não novo
@@ -1830,10 +1833,36 @@ def _render_form_v2_para_edicao(request, form, registro, bound_state=None):
 @login_required
 @require_POST
 def atividade_registro_finalizar_view(request, pk):
-    """POST-only: finaliza um rascunho do usuário logado."""
+    """POST-only: finaliza um rascunho do usuário logado.
+
+    Review PR #8: valida campos obrigatórios antes de finalizar,
+    pois rascunhos podem ter campos nullable vazios.
+    """
     registro = get_object_or_404(AtividadeRegistro, pk=pk)
     if not pode_finalizar(registro, request.user):
         return HttpResponseForbidden('Você não tem permissão para finalizar este registro.')
+
+    # Validar campos obrigatórios antes de finalizar
+    missing = []
+    required = {
+        'componente': 'Componente',
+        'atividade': 'Atividade',
+        'data_inicio': 'Data de início',
+        'data_final': 'Data de encerramento',
+        'descricao': 'Descrição',
+        'local': 'Local de realização',
+        'email_organizacao': 'E-mail para notificação',
+    }
+    if not registro.projeto:
+        missing.append('Projeto')
+    for field, label in required.items():
+        val = getattr(registro, field, None)
+        if not val:
+            missing.append(label)
+    if missing:
+        messages.error(request, f'Não é possível finalizar. Campos obrigatórios pendentes: {", ".join(missing)}')
+        return redirect('atividade_registro_detalhe', pk=registro.pk)
+
     registro.finalizar()
     messages.success(request, 'Registro finalizado.')
     return redirect('atividade_registro_detalhe', pk=registro.pk)

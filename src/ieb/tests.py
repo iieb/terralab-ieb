@@ -1587,11 +1587,13 @@ class A1ViewsTransicoesTest(TestCase):
             projeto=self.projeto, componente=self.comp, atividade=self.atv,
             data_inicio='2026-01-01', data_final='2026-01-10',
             descricao='rasc', local='L', usuario=self.autor,
+            email_organizacao='test@example.com',
         )
         self.finalizado = AtividadeRegistro.objects.create(
             projeto=self.projeto, componente=self.comp, atividade=self.atv,
             data_inicio='2026-01-01', data_final='2026-01-10',
             descricao='fin', local='L', usuario=self.autor,
+            email_organizacao='test@example.com',
         )
         self.finalizado.finalizar()
 
@@ -1638,6 +1640,19 @@ class A1ViewsTransicoesTest(TestCase):
             HTTP_HOST='localhost',
         )
         self.assertEqual(r.status_code, 403)
+
+    def test_finalizar_rascunho_vazio_bloqueia(self):
+        """PR #8 review: finalizar via view com campos obrigatórios vazios deve falhar."""
+        vazio = AtividadeRegistro.objects.create(
+            projeto=self.projeto, usuario=self.autor,
+        )
+        self.client.force_login(self.autor)
+        r = self.client.post(
+            reverse('atividade_registro_finalizar', kwargs={'pk': vazio.pk}),
+            HTTP_HOST='localhost', follow=True,
+        )
+        vazio.refresh_from_db()
+        self.assertEqual(vazio.status, AtividadeRegistro.STATUS_RASCUNHO)
 
     def test_reabrir_finalizado_pelo_autor(self):
         self.client.force_login(self.autor)
