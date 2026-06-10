@@ -63,7 +63,11 @@ def backfill_atividaderegistro_usuario():
     from ieb.models import AtividadeRegistro
 
     system_user = get_or_create_system_user()
-    qs = AtividadeRegistro.objects.filter(usuario__isnull=True)
+    # Usar `all_objects` para que esta função também seja segura em
+    # estados intermediários de migration (a coluna `deleted_at` foi
+    # adicionada na 0043, então em migrations anteriores o manager
+    # filtrado `objects` ainda não funciona).
+    qs = AtividadeRegistro.all_objects.filter(usuario__isnull=True)
     return qs.update(usuario=system_user)
 
 
