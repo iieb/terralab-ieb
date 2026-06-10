@@ -279,6 +279,9 @@ class AtividadeRegistroAdmin(admin.ModelAdmin):
     `AtividadeRegistro.usuario` permanece nullable no DB (por causa de legados),
     mas o ModelForm usado no admin exige o campo. Quem cria via admin precisa
     informar explicitamente o autor (geralmente o próprio request.user).
+
+    A1: vê deletados (usa `all_objects`), tem filtro de deletado, action de
+    restore, e mostra `status` / `finalizado_em` / `deleted_at` em list_display.
     """
 
     class _AtividadeRegistroAdminForm(forms.ModelForm):
@@ -293,7 +296,24 @@ class AtividadeRegistroAdmin(admin.ModelAdmin):
             fields = '__all__'
 
     form = _AtividadeRegistroAdminForm
-    list_display = ('data_inicio', 'projeto', 'componente', 'atividade', 'usuario')
+    list_display = ('data_inicio', 'projeto', 'componente', 'atividade',
+                    'status', 'usuario', 'finalizado_em', 'deleted_at')
+    list_filter = ('status', 'deleted_at', 'usuario')
+    actions = ['restore_selected']
+
+    def get_queryset(self, request):
+        # A1: admin vê deletados também
+        return AtividadeRegistro.all_objects.all()
+
+    @admin.action(description='Restaurar registros deletados')
+    def restore_selected(self, request, queryset):
+        count = 0
+        for reg in queryset:
+            if reg.deleted_at is not None:
+                reg.restore()
+                count += 1
+        if count:
+            self.message_user(request, f'{count} registro(s) restaurado(s).')
 
 
 # Mantém o registro explícito (acima via decorator) — remove o register

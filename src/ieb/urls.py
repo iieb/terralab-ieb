@@ -1,13 +1,36 @@
 from django.conf import settings
 from django.conf.urls.static import static
 from django.urls import path
-from .views import atividade_registro_view, atividade_registro_view_v2, load_componentes, load_atividades, load_subatividades, load_equipes, load_equipes_adicionais,load_indicadores, atividade_registro_detalhe_view, teste_parcerias_view,adicionar_parceria, adicionar_plano,atualizar_situacao_plano, adicionar_produto, adicionar_contrato, atualizar_estado_contrato, adicionar_lei, atualizar_situacao_lei, adicionar_modelo, apresentacao_moore, monitoramento_registros_view, monitoramento_metas_view, dash_danida_view
-from . import views 
+from .views import (
+    atividade_registro_view, atividade_registro_view_v2,
+    atividade_registro_editar_view,
+    atividade_registro_finalizar_view,
+    atividade_registro_reabrir_view,
+    atividade_registro_descartar_view,
+    load_componentes, load_atividades, load_subatividades, load_equipes,
+    load_equipes_adicionais, load_indicadores,
+    atividade_registro_detalhe_view,
+    teste_parcerias_view, adicionar_parceria, adicionar_plano,
+    atualizar_situacao_plano, adicionar_produto, adicionar_contrato,
+    atualizar_estado_contrato, adicionar_lei, atualizar_situacao_lei,
+    adicionar_modelo, apresentacao_moore, monitoramento_registros_view,
+    monitoramento_metas_view, dash_danida_view,
+    meus_rascunhos_view,
+)
+from . import views
+
 
 urlpatterns = [
     path('', views.ieb_index_view, name='ieb_index'),
     path('atividade_registro/', atividade_registro_view, name='atividade_registro'),
     path('atividade_registro/v2/', atividade_registro_view_v2, name='atividade_registro_v2'),
+    # A1 v2: página dedicada de "Meus Rascunhos"
+    path('meus-rascunhos/', meus_rascunhos_view, name='meus_rascunhos'),
+    # A1 — editar / finalizar / reabrir / descartar
+    path('atividade/<int:pk>/editar/', atividade_registro_editar_view, name='atividade_registro_editar'),
+    path('atividade/<int:pk>/finalizar/', atividade_registro_finalizar_view, name='atividade_registro_finalizar'),
+    path('atividade/<int:pk>/reabrir/', atividade_registro_reabrir_view, name='atividade_registro_reabrir'),
+    path('atividade/<int:pk>/descartar/', atividade_registro_descartar_view, name='atividade_registro_descartar'),
     path('ajax/load-componentes/', load_componentes, name='load_componentes'),
     path('ajax/load-atividades/', load_atividades, name='load_atividades'),
     path('ajax/load-subatividades/', load_subatividades, name='load_subatividades'),
@@ -15,8 +38,8 @@ urlpatterns = [
     path('ajax/load-equipes-adicionais/', load_equipes_adicionais, name='load_equipes_adicionais'),
     path('load_indicadores/', load_indicadores, name='load_indicadores'),
     path('atividade/<int:pk>/', atividade_registro_detalhe_view, name='atividade_registro_detalhe'),
-    path('teste_parcerias/', teste_parcerias_view, name='teste_parcerias'),  # Nova rota para o template de teste
-    path('adicionar_parceria/', adicionar_parceria, name='adicionar_parceria'),  # Adicione esta linha
+    path('teste_parcerias/', teste_parcerias_view, name='teste_parcerias'),
+    path('adicionar_parceria/', adicionar_parceria, name='adicionar_parceria'),
     path('adicionar-plano/', adicionar_plano, name='adicionar_plano'),
     path('atualizar_situacao_plano/', atualizar_situacao_plano, name='atualizar_situacao_plano'),
     path('adicionar_produto/', adicionar_produto, name='adicionar_produto'),
@@ -31,6 +54,4 @@ urlpatterns = [
     path('monitoramento/danida/', dash_danida_view, name='dash_danida'),
     path('monitoramento/registros/', monitoramento_registros_view, name='monitoramento_registros'),
     path('monitoramento/metas/', monitoramento_metas_view, name='monitoramento_metas'),
-
-
 ]
