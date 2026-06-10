@@ -42,6 +42,28 @@
         </p>
       </article>
 
+      <article class="ieb-portal-card" id="meus-rascunhos">
+        <h2>Meus rascunhos</h2>
+        <p class="ieb-portal-muted">
+          <a href="{% url 'meus_rascunhos' %}">Ver todos os meus rascunhos &rarr;</a>
+        </p>
+        {% if meus_rascunhos %}
+        <ul>
+          {% for r in meus_rascunhos %}
+          <li>
+            <a href="{% url 'atividade_registro_editar' r.pk %}">
+              {{ r.atividade.nome|default:"(sem atividade)" }}
+              {% if r.data_inicio %}({{ r.data_inicio|date:"d/m/Y" }}){% endif %}
+            </a>
+            — {{ r.descricao|truncatechars:60 }}
+          </li>
+          {% endfor %}
+        </ul>
+        {% else %}
+        <p class="ieb-portal-muted">Nenhum rascunho ativo.</p>
+        {% endif %}
+      </article>
+
       <article class="ieb-portal-card">
         <h2>Dashboard</h2>
         <p>Visualize indicadores, metas e registros do projeto.</p>

@@ -59,7 +59,7 @@
 
                     <div class="field-group">
                         <label for="id_projeto">Projeto <span class="required">*</span></label>
-                        <select id="id_projeto" name="projeto" required>
+                        <select id="id_projeto" name="projeto">
                             <option value="">Selecione um projeto</option>
                             {% for projeto in form.fields.projeto.queryset %}
                                 <option value="{{ projeto.id }}"{% if form.projeto.value|stringformat:'s' == projeto.id|stringformat:'s' %} selected{% endif %}>{{ projeto.nome }}</option>
@@ -71,7 +71,7 @@
                     <div class="field-row">
                         <div class="field-group">
                             <label for="id_componente">Componente <span class="required">*</span></label>
-                            <select id="id_componente" name="componente" required{% if not bound_state.componente_options %} disabled{% endif %}>
+                            <select id="id_componente" name="componente"{% if not bound_state.componente_options %} disabled{% endif %}>
                                 <option value="">Selecione um componente</option>
                                 {% for c in bound_state.componente_options %}
                                     <option value="{{ c.id }}"{% if bound_state.componente|stringformat:'s' == c.id|stringformat:'s' %} selected{% endif %}>{{ c.nome }}</option>
@@ -82,7 +82,7 @@
 
                         <div class="field-group">
                             <label for="id_atividade">Atividade <span class="required">*</span></label>
-                            <select id="id_atividade" name="atividade" required{% if not bound_state.atividade_options %} disabled{% endif %}>
+                            <select id="id_atividade" name="atividade"{% if not bound_state.atividade_options %} disabled{% endif %}>
                                 <option value="">Selecione uma atividade</option>
                                 {% for a in bound_state.atividade_options %}
                                     <option value="{{ a.id }}"{% if bound_state.atividade|stringformat:'s' == a.id|stringformat:'s' %} selected{% endif %}>{{ a.nome }}</option>
@@ -137,7 +137,11 @@
                 </div>
             </div>
 
-            <div class="step-nav right">
+            <div class="step-nav">
+                <button type="submit" name="submit_action" value="salvar_rascunho"
+                        class="btn btn-secondary" formnovalidate>
+                    &#128190; Salvar Rascunho
+                </button>
                 <button type="button" class="btn btn-primary" id="btn-to-step2">Próximo &rarr;</button>
             </div>
         </div>
@@ -188,6 +192,10 @@
 
             <div class="step-nav">
                 <button type="button" class="btn btn-secondary" id="btn-back-to-step1">&larr; Anterior</button>
+                <button type="submit" name="submit_action" value="salvar_rascunho"
+                        class="btn btn-secondary" formnovalidate>
+                    &#128190; Salvar Rascunho
+                </button>
                 <button type="button" class="btn btn-primary" id="btn-to-step3">Próximo &rarr;</button>
             </div>
         </div>
@@ -217,7 +225,7 @@
                 <div class="card-body">
                     <div class="field-group">
                         <label for="id_email_organizacao">E-mail para notificação <span class="required">*</span></label>
-                        <input type="email" id="id_email_organizacao" name="email_organizacao" required
+                        <input type="email" id="id_email_organizacao" name="email_organizacao"
                                value="{{ form.email_organizacao.value|default_if_none:'' }}"
                                placeholder="email@organizacao.org.br">
                         {{ form.email_organizacao.errors }}
@@ -227,7 +235,14 @@
 
             <div class="step-nav">
                 <button type="button" class="btn btn-secondary" id="btn-back-to-step2">&larr; Anterior</button>
-                <button type="submit" class="btn btn-success">&#10003; Salvar registro</button>
+                <button type="submit" name="submit_action" value="salvar_rascunho"
+                        class="btn btn-secondary" formnovalidate>
+                    &#128190; Salvar Rascunho
+                </button>
+                <button type="submit" name="submit_action" value="finalizar"
+                        class="btn btn-success">
+                    &#10003; Finalizar e Enviar
+                </button>
             </div>
         </div>
 
