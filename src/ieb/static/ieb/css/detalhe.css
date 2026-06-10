@@ -343,3 +343,52 @@ body {
     border: 1.5px solid #d26b16;
 }
 .btn-secondary:hover { background: #fde8d0; }
+
+/* ── A1 Ações: success / danger / warning + tag status ─────── */
+.btn-success {
+    background: #28a745;
+    color: #fff;
+    border: 1.5px solid #28a745;
+}
+.btn-success:hover { background: #1e7e34; }
+.btn-danger {
+    background: #dc3545;
+    color: #fff;
+    border: 1.5px solid #dc3545;
+}
+.btn-danger:hover { background: #a71d2a; }
+.btn-warning {
+    background: #ffc107;
+    color: #333;
+    border: 1.5px solid #ffc107;
+}
+.btn-warning:hover { background: #d39e00; }
+
+.action-row {
+    display: flex;
+    gap: 0.75rem;
+    flex-wrap: wrap;
+    align-items: center;
+}
+.action-row form { display: inline; }
+
+.tag {
+    display: inline-block;
+    padding: 2px 10px;
+    border-radius: 12px;
+    font-size: 0.8rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+}
+.tag-rascunho {
+    background: #fff3cd;
+    color: #856404;
+    border: 1px solid #ffeaa7;
+}
+.tag-finalizado {
+    background: #d4edda;
+    color: #155724;
+    border: 1px solid #c3e6cb;
+}
+.muted { color: #777; font-style: italic; }

@@ -19,6 +19,22 @@ document.addEventListener('DOMContentLoaded', function () {
     let currentStep = 1;
     const totalSteps = 3;
 
+    // A1 v2 (2026-06-10): flag de dados não salvos para alerta beforeunload
+    let formDirty = false;
+    document.getElementById('main-form').addEventListener('input', () => {
+        formDirty = true;
+    });
+    document.getElementById('main-form').addEventListener('submit', () => {
+        formDirty = false;  // submit limpa o flag (sucesso do POST)
+    });
+    window.addEventListener('beforeunload', (e) => {
+        if (formDirty) {
+            e.preventDefault();
+            e.returnValue = '';  // dispara diálogo nativo
+            return '';
+        }
+    });
+
     function goToStep(step) {
         document.querySelectorAll('.form-step').forEach(el => el.classList.remove('active'));
         document.getElementById(`step-${step}`).classList.add('active');
@@ -468,9 +484,19 @@ document.addEventListener('DOMContentLoaded', function () {
     });
 
     // ----------------------------------------------------------------
-    // Validação no submit
+    // Validação no submit (A1 v2: bypass para salvar_rascunho)
     // ----------------------------------------------------------------
     document.getElementById('main-form').addEventListener('submit', function (e) {
+        // A1 v2 (2026-06-10): se o botão clicado foi "Salvar Rascunho",
+        // pula a validação client-side. O servidor também não valida.
+        const submitter = e.submitter;
+        const submitAction = (submitter && submitter.name === 'submit_action')
+            ? submitter.value : '';
+        if (submitAction === 'salvar_rascunho') {
+            formDirty = false;  // impede alerta de saída
+            return;  // deixa o form submeter sem validateStep
+        }
+
         let valid = true;
         for (let s = 1; s <= totalSteps; s++) {
             if (!validateStep(s)) {
