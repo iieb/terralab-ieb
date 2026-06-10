@@ -486,6 +486,83 @@ document.addEventListener('DOMContentLoaded', function () {
     // ----------------------------------------------------------------
     // Validação no submit (A1 v2: bypass para salvar_rascunho)
     // ----------------------------------------------------------------
+
+    // Mapeamento campo → step + rótulo amigável
+    const FIELD_STEP_MAP = {
+        'projeto':           { step: 1, label: 'Projeto' },
+        'componente':        { step: 1, label: 'Componente' },
+        'atividade':         { step: 1, label: 'Atividade' },
+        'data_inicio':       { step: 1, label: 'Data de início' },
+        'data_final':        { step: 1, label: 'Data de encerramento' },
+        'local':             { step: 1, label: 'Local de realização' },
+        'descricao':         { step: 2, label: 'Descrição da atividade' },
+        'email_organizacao': { step: 3, label: 'E-mail para notificação' },
+    };
+
+    function showValidationModal(errors) {
+        // Remover modal anterior se existir
+        const old = document.getElementById('validation-error-modal');
+        if (old) old.remove();
+
+        const overlay = document.createElement('div');
+        overlay.id = 'validation-error-modal';
+        overlay.style.cssText = 'position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,.5);z-index:10000;display:flex;align-items:center;justify-content:center;';
+
+        const box = document.createElement('div');
+        box.style.cssText = 'background:#fff;border-radius:12px;padding:28px 32px;max-width:440px;width:90%;box-shadow:0 8px 32px rgba(0,0,0,.25);font-family:inherit;';
+
+        const title = document.createElement('h3');
+        title.style.cssText = 'margin:0 0 16px;color:#b71c1c;font-size:1.15rem;';
+        title.textContent = '⚠️ Campos obrigatórios pendentes';
+        box.appendChild(title);
+
+        const list = document.createElement('ul');
+        list.style.cssText = 'margin:0 0 20px;padding:0 0 0 20px;color:#333;line-height:1.8;';
+        errors.forEach(err => {
+            const li = document.createElement('li');
+            li.textContent = err.label + ' (Etapa ' + err.step + ')';
+            li.style.cursor = 'pointer';
+            li.style.transition = 'color .15s';
+            li.addEventListener('mouseenter', () => li.style.color = '#b71c1c');
+            li.addEventListener('mouseleave', () => li.style.color = '#333');
+            li.addEventListener('click', () => {
+                overlay.remove();
+                goToStep(err.step);
+                setTimeout(() => {
+                    const el = document.getElementById('id_' + err.field);
+                    if (el) { el.focus(); el.scrollIntoView({ behavior: 'smooth', block: 'center' }); }
+                }, 150);
+            });
+            list.appendChild(li);
+        });
+        box.appendChild(list);
+
+        const hint = document.createElement('p');
+        hint.style.cssText = 'margin:0 0 16px;font-size:.85rem;color:#666;';
+        hint.textContent = 'Clique em um item para ir direto ao campo.';
+        box.appendChild(hint);
+
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'btn btn-primary';
+        btn.style.cssText = 'width:100%;padding:10px;';
+        btn.textContent = 'Ir para o primeiro campo pendente';
+        btn.addEventListener('click', () => {
+            overlay.remove();
+            const first = errors[0];
+            goToStep(first.step);
+            setTimeout(() => {
+                const el = document.getElementById('id_' + first.field);
+                if (el) { el.focus(); el.scrollIntoView({ behavior: 'smooth', block: 'center' }); }
+            }, 150);
+        });
+        box.appendChild(btn);
+
+        overlay.appendChild(box);
+        document.body.appendChild(overlay);
+        overlay.addEventListener('click', (e) => { if (e.target === overlay) overlay.remove(); });
+    }
+
     document.getElementById('main-form').addEventListener('submit', function (e) {
         // A1 v2 (2026-06-10): se o botão clicado foi "Salvar Rascunho",
         // pula a validação client-side. O servidor também não valida.
@@ -497,17 +574,37 @@ document.addEventListener('DOMContentLoaded', function () {
             return;  // deixa o form submeter sem validateStep
         }
 
-        let valid = true;
-        for (let s = 1; s <= totalSteps; s++) {
-            if (!validateStep(s)) {
-                valid = false;
-                if (currentStep !== s) goToStep(s);
-                break;
+        // Coletar TODOS os erros de TODAS as etapas
+        const errors = [];
+        let firstErrorStep = null;
+        for (const [field, info] of Object.entries(FIELD_STEP_MAP)) {
+            const el = document.getElementById('id_' + field);
+            if (!el) continue;
+            // Para selects, verificar se tem valor
+            const val = (el.value || '').trim();
+            if (!val) {
+                errors.push({ field, step: info.step, label: info.label });
+                if (firstErrorStep === null) firstErrorStep = info.step;
             }
         }
-        if (!valid) {
+
+        // Checar datas invertidas
+        const di = document.getElementById('id_data_inicio');
+        const df = document.getElementById('id_data_final');
+        if (di && df && di.value && df.value && df.value < di.value) {
+            if (!errors.find(e => e.field === 'data_final')) {
+                errors.push({ field: 'data_final', step: 1, label: 'Data final anterior à data de início' });
+                if (firstErrorStep === null) firstErrorStep = 1;
+            }
+        }
+
+        if (errors.length > 0) {
             e.preventDefault();
-            alert('Por favor, preencha todos os campos obrigatórios.');
+            showValidationModal(errors);
+            // Navegar para a etapa do primeiro erro
+            if (firstErrorStep !== null && currentStep !== firstErrorStep) {
+                goToStep(firstErrorStep);
+            }
         }
     });
 
