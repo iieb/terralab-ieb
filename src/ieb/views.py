@@ -32,6 +32,8 @@ from .utils.permissoes import (
     pode_reabrir,
     pode_descartar,
 )
+from .utils.identidade import get_equipe_usuario
+from django.db import models as django_models
 from django.views.decorators.csrf import csrf_exempt
 import unicodedata
 import re
@@ -798,6 +800,13 @@ def _build_bound_state_from_instance(registro):
 
 
 def _atividade_registro_process(request, template='atividade_registro_form.html'):
+    # D2 G1: bloquear formulário para usuário sem equipe
+    from ieb.utils.permissoes import user_pode_acessar_formulario
+    if not user_pode_acessar_formulario(request.user):
+        return render(request, 'ieb_sem_equipe.html', {
+            'usuario': request.user,
+        }, status=403)
+
     if request.method == 'POST':
         form = AtividadeRegistroForm(request.POST, request.FILES)
         submit_action = request.POST.get('submit_action', '')
@@ -1666,19 +1675,44 @@ def meus_rascunhos_view(request):
 
     Lista todos os rascunhos ativos do usuário logado (não 5, como era na seção
     do portal). Admin vê seção extra com rascunhos de outros usuários.
+
+    D2 G1: filtrar por equipe (não apenas por usuario).
     """
     is_admin_user = bool(
         request.user and (request.user.is_staff or request.user.is_superuser)
     )
-    meus_rascunhos = (
-        AtividadeRegistro.objects
-        .filter(
-            usuario=request.user,
-            status=AtividadeRegistro.STATUS_RASCUNHO,
+    user_equipe = get_equipe_usuario(request.user)
+
+    # D2 G1: se user tem equipe, filtrar rascunhos por equipe_projeto.equipe;
+    # fallback legado para rascunhos sem equipe_projeto onde usuario=request.user
+    if user_equipe:
+        meus_rascunhos = (
+            AtividadeRegistro.objects
+            .filter(
+                status=AtividadeRegistro.STATUS_RASCUNHO,
+            )
+            .filter(
+                django_models.Q(equipe_projeto__equipe=user_equipe)
+                | django_models.Q(equipe_projeto__isnull=True, usuario=request.user)
+            )
+            .select_related(
+                'projeto', 'componente', 'atividade', 'usuario',
+                'equipe_projeto__equipe__instituicao',
+            )
+            .order_by('-id')
         )
-        .select_related('projeto', 'componente', 'atividade', 'usuario')
-        .order_by('-id')
-    )
+    else:
+        # User sem equipe: mostrar apenas rascunhos próprios (legado)
+        meus_rascunhos = (
+            AtividadeRegistro.objects
+            .filter(
+                usuario=request.user,
+                status=AtividadeRegistro.STATUS_RASCUNHO,
+            )
+            .select_related('projeto', 'componente', 'atividade', 'usuario')
+            .order_by('-id')
+        )
+
     outros_rascunhos = None
     if is_admin_user:
         outros_rascunhos = (
@@ -1713,6 +1747,13 @@ def atividade_registro_editar_view(request, pk):
     - Projeto é FIXO: select de projeto renderiza como disabled na edição.
     Verifica `pode_editar_rascunho` antes de qualquer ação (T2b: admin também).
     """
+    # D2 G1: bloquear formulário para usuário sem equipe
+    from ieb.utils.permissoes import user_pode_acessar_formulario
+    if not user_pode_acessar_formulario(request.user):
+        return render(request, 'ieb_sem_equipe.html', {
+            'usuario': request.user,
+        }, status=403)
+
     registro = get_object_or_404(AtividadeRegistro, pk=pk)
     if not pode_editar_rascunho(registro, request.user):
         return HttpResponseForbidden('Você não tem permissão para editar este registro.')
@@ -1838,6 +1879,13 @@ def atividade_registro_finalizar_view(request, pk):
     Review PR #8: valida campos obrigatórios antes de finalizar,
     pois rascunhos podem ter campos nullable vazios.
     """
+    # D2 G1: bloquear para usuário sem equipe
+    from ieb.utils.permissoes import user_pode_acessar_formulario
+    if not user_pode_acessar_formulario(request.user):
+        return HttpResponseForbidden(
+            'Seu usuário ainda não está vinculado a uma equipe/organização.'
+        )
+
     registro = get_object_or_404(AtividadeRegistro, pk=pk)
     if not pode_finalizar(registro, request.user):
         return HttpResponseForbidden('Você não tem permissão para finalizar este registro.')
