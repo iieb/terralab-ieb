@@ -2278,6 +2278,24 @@ class A1AdminRestoreActionTest(TestCase):
         self.assertIn(ativo, qs)
         self.assertIn(deletado, qs)
 
+    def test_admin_get_queryset_select_related_usuario_organizacao(self):
+        from django.contrib.admin.sites import AdminSite
+        from django.test import RequestFactory
+        from ieb.admin import AtividadeRegistroAdmin
+
+        User = get_user_model()
+        user = User.objects.create_user(username='admin-select-related', is_active=True, is_staff=True, password='x')
+        request = RequestFactory().get('/admin/')
+        request.user = user
+        admin_inst = AtividadeRegistroAdmin(AtividadeRegistro, AdminSite())
+
+        qs = admin_inst.get_queryset(request)
+        select_related = qs.query.select_related
+        self.assertIn('usuario', select_related)
+        self.assertIn('membroequipe', select_related['usuario'])
+        self.assertIn('equipe', select_related['usuario']['membroequipe'])
+        self.assertIn('instituicao', select_related['usuario']['membroequipe']['equipe'])
+
 
 # ─────────────────────────────────────────────────────────────────────────────
 # A1 v2.1 — Testes de regressão dos 3 bugs do smoke do usuário

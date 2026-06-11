@@ -307,8 +307,10 @@ class AtividadeRegistroAdmin(admin.ModelAdmin):
         return display_usuario_com_organizacao(obj.usuario)
 
     def get_queryset(self, request):
-        # A1: admin vê deletados também
-        return AtividadeRegistro.all_objects.all()
+        # A1: admin vê deletados também; G1: evita N+1 em usuario_display.
+        return AtividadeRegistro.all_objects.select_related(
+            'usuario__membroequipe__equipe__instituicao',
+        ).all()
 
     @admin.action(description='Restaurar registros deletados')
     def restore_selected(self, request, queryset):
