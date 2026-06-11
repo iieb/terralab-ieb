@@ -101,6 +101,11 @@ def load_equipes_adicionais(request):
 @login_required
 def load_projeto_organizacoes(request):
     projeto_id = request.GET.get('projeto')
+
+    # Validate parameter early
+    if not projeto_id or not str(projeto_id).isdigit():
+        return JsonResponse([], safe=False)
+
     organizacoes = (
         Instituicao.objects
         .filter(equipe__equipeprojeto__projeto_id=projeto_id)
@@ -124,6 +129,13 @@ def load_projeto_organizacoes(request):
 def load_projeto_usuarios(request):
     projeto_id = request.GET.get('projeto')
     instituicao_id = request.GET.get('instituicao')
+
+    # Validate parameters early
+    if not projeto_id or not str(projeto_id).isdigit():
+        return JsonResponse([], safe=False)
+    if not instituicao_id or not str(instituicao_id).isdigit():
+        return JsonResponse([], safe=False)
+
     User = get_user_model()
     usuarios = (
         User.objects
@@ -135,17 +147,25 @@ def load_projeto_usuarios(request):
         .distinct()
         .order_by('first_name', 'last_name', 'username')
     )
+    # Single query: pre-fetch EquipeProjeto IDs to avoid N+1
+    ep_map = dict(
+        EquipeProjeto.objects
+        .filter(projeto_id=projeto_id, equipe__membroequipe__user__in=usuarios)
+        .values_list('equipe__membroequipe__user_id', 'id')
+    )
     data = []
     for user in usuarios:
         equipe = user.membroequipe.equipe
-        equipe_projeto = EquipeProjeto.objects.get(projeto_id=projeto_id, equipe=equipe)
+        ep_id = ep_map.get(user.id)
+        if ep_id is None:
+            continue  # skip if no EquipeProjeto found (shouldn't happen, but safe)
         nome = user.get_full_name() or user.username
         org_label = equipe.instituicao.sigla or equipe.instituicao.nome
         cargo = equipe.cargo or ''
         label = f'{nome} — {cargo} ({org_label})' if cargo else f'{nome} ({org_label})'
         data.append({
             'user_id': user.id,
-            'equipe_projeto_id': equipe_projeto.id,
+            'equipe_projeto_id': ep_id,
             'nome': nome,
             'username': user.username,
             'email': user.email,

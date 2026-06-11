@@ -213,8 +213,16 @@ document.addEventListener('DOMContentLoaded', function () {
         }
         data.forEach(item => {
             const label = document.createElement('label');
-            const checked = usuariosAdicionaisSelecionados.has(String(item.user_id)) ? ' checked' : '';
-            label.innerHTML = `<input type="checkbox" class="usuario-adicional-opcao" value="${item.user_id}" data-label="${item.label}"${checked}> ${item.label}`;
+            const cb = document.createElement('input');
+            cb.type = 'checkbox';
+            cb.className = 'usuario-adicional-opcao';
+            cb.value = item.user_id;
+            cb.setAttribute('data-label', item.label);
+            if (usuariosAdicionaisSelecionados.has(String(item.user_id))) {
+                cb.checked = true;
+            }
+            label.appendChild(cb);
+            label.appendChild(document.createTextNode(' ' + item.label));
             container.appendChild(label);
         });
     }
@@ -240,6 +248,11 @@ document.addEventListener('DOMContentLoaded', function () {
     }
 
     function confirmarUsuariosEquipeAdicional() {
+        // Remove all users that appear in the current modal's checkboxes
+        // (both checked and unchecked) before re-adding the checked ones.
+        document.querySelectorAll('.usuario-adicional-opcao').forEach(input => {
+            usuariosAdicionaisSelecionados.delete(String(input.value));
+        });
         document.querySelectorAll('.usuario-adicional-opcao:checked').forEach(input => {
             usuariosAdicionaisSelecionados.set(String(input.value), {
                 label: input.dataset.label || input.value,
