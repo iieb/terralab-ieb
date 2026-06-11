@@ -48,6 +48,33 @@ ATIVIDADES_TEST_DATA = [
 ]
 
 
+def _vincular_usuario_equipe(user, projeto=None):
+    """D2 G1 helper: garante que o user tem MembroEquipe + EquipeProjeto.
+
+    Se projeto=None, usa o primeiro projeto do setup_dados_dev_danida.
+    Cria instituição, equipe, membro e equipe_projeto se não existirem.
+    """
+    from ieb.models import Instituicao, Equipe, MembroEquipe, EquipeProjeto, Projeto
+    if MembroEquipe.objects.filter(user=user).exists():
+        return
+    inst, _ = Instituicao.objects.get_or_create(
+        sigla=f'TST-{user.username[:8]}',
+        defaults={'nome': f'Teste {user.username}'},
+    )
+    equipe, _ = Equipe.objects.get_or_create(
+        nome=f'Equipe {user.username[:8]}',
+        defaults={
+            'cargo': 'Teste',
+            'cpf': f'{user.pk:011d}'[:11],
+            'instituicao': inst,
+        },
+    )
+    MembroEquipe.objects.create(user=user, equipe=equipe)
+    if projeto is None:
+        projeto = Projeto.objects.first()
+    if projeto:
+        EquipeProjeto.objects.get_or_create(equipe=equipe, projeto=projeto)
+
 def _atividades_json_temporario():
     arquivo = tempfile.NamedTemporaryFile(
         mode='w', suffix='.json', encoding='utf-8', delete=False
@@ -209,6 +236,7 @@ class AtividadeRegistroV2BotoesA1Test(TestCase):
         call_command('setup_dados_dev_danida', json=cls._tmp.name, verbosity=0)
         cls.user = get_user_model().objects.create_user(
             username='botoes-user', password='x')
+        _vincular_usuario_equipe(cls.user)
 
     @classmethod
     def tearDownClass(cls):
@@ -252,6 +280,7 @@ class AtividadeRegistroV2SmokeDataTest(TestCase):
             username='smoke-user',
             password='smoke-pass',
         )
+        _vincular_usuario_equipe(cls.user)
 
     def test_formulario_v2_abre_e_renderiza_projeto(self):
         self.client.force_login(self.user)
@@ -295,7 +324,7 @@ class AtividadeRegistroV2SmokeDataTest(TestCase):
         projeto = Projeto.objects.get(nome_fant='Dinamarca')
         componente = Componente.objects.filter(projeto=projeto).order_by('codigo').first()
         atividade = Atividade.objects.filter(componente=componente).order_by('codigo').first()
-        equipe_projeto = EquipeProjeto.objects.get(projeto=projeto)
+        equipe_projeto = EquipeProjeto.objects.filter(projeto=projeto).first()
 
         payload = {
             'projeto': projeto.pk,
@@ -325,7 +354,7 @@ class AtividadeRegistroV2SmokeDataTest(TestCase):
         componente = Componente.objects.filter(projeto=projeto).order_by('codigo').first()
         atividade = Atividade.objects.filter(componente=componente).order_by('codigo').first()
         subatividade = Subatividade.objects.filter(atividade=atividade).first()
-        equipe_projeto = EquipeProjeto.objects.get(projeto=projeto)
+        equipe_projeto = EquipeProjeto.objects.filter(projeto=projeto).first()
 
         payload = {
             'projeto': projeto.pk,
@@ -357,7 +386,7 @@ class AtividadeRegistroV2SmokeDataTest(TestCase):
         projeto = Projeto.objects.get(nome_fant='Dinamarca')
         componente = Componente.objects.filter(projeto=projeto).order_by('codigo').first()
         atividade = Atividade.objects.filter(componente=componente).order_by('codigo').first()
-        equipe_projeto = EquipeProjeto.objects.get(projeto=projeto)
+        equipe_projeto = EquipeProjeto.objects.filter(projeto=projeto).first()
 
         payload = {
             'projeto': projeto.pk,
@@ -470,7 +499,7 @@ class AtividadeRegistroV2SmokeDataTest(TestCase):
         projeto = Projeto.objects.get(nome_fant='Dinamarca')
         componente = Componente.objects.filter(projeto=projeto).order_by('codigo').first()
         atividade = Atividade.objects.filter(componente=componente).order_by('codigo').first()
-        equipe_projeto = EquipeProjeto.objects.get(projeto=projeto)
+        equipe_projeto = EquipeProjeto.objects.filter(projeto=projeto).first()
 
         payload = {
             'projeto': projeto.pk,
@@ -525,7 +554,7 @@ class AtividadeRegistroV2SmokeDataTest(TestCase):
         projeto = Projeto.objects.get(nome_fant='Dinamarca')
         componente = Componente.objects.filter(projeto=projeto).order_by('codigo').first()
         atividade = Atividade.objects.filter(componente=componente).order_by('codigo').first()
-        equipe_projeto = EquipeProjeto.objects.get(projeto=projeto)
+        equipe_projeto = EquipeProjeto.objects.filter(projeto=projeto).first()
 
         registro = AtividadeRegistro.objects.create(
             projeto=projeto,
@@ -558,7 +587,8 @@ class AtividadeRegistroV2SmokeDataTest(TestCase):
         self.assertIn("getElementById('id_equipe_projeto')", js_content)
         self.assertIn('if (equipeSelect)', js_content)
 
-    def test_post_valido_v2_sem_equipe_projeto_cria_registro_com_equipe_nula(self):
+    def test_post_valido_v2_sem_equipe_projeto_deriva_automático(self):
+        """D2 G1: user com equipe → equipe_projeto derivado automaticamente."""
         self.client.force_login(self.user)
         projeto = Projeto.objects.get(nome_fant='Dinamarca')
         componente = Componente.objects.filter(projeto=projeto).order_by('codigo').first()
@@ -570,7 +600,7 @@ class AtividadeRegistroV2SmokeDataTest(TestCase):
             'atividade': atividade.pk,
             'data_inicio': '2026-05-01',
             'data_final': '2026-05-02',
-            'descricao': 'Registro sem equipe_projeto (responsavel e o user).',
+            'descricao': 'Registro com equipe derivada automaticamente.',
             'local': 'Local de teste',
             'email_organizacao': 'autor@example.org',
         }
@@ -578,8 +608,8 @@ class AtividadeRegistroV2SmokeDataTest(TestCase):
         response = self.client.post(reverse('atividade_registro_v2'), payload)
 
         self.assertEqual(response.status_code, 302)
-        registro = AtividadeRegistro.objects.get(descricao='Registro sem equipe_projeto (responsavel e o user).')
-        self.assertIsNone(registro.equipe_projeto)
+        registro = AtividadeRegistro.objects.get(descricao='Registro com equipe derivada automaticamente.')
+        self.assertIsNotNone(registro.equipe_projeto)
         self.assertEqual(registro.usuario, self.user)
 
     def test_template_v2_nao_renderiza_select_equipe_projeto_e_mostra_responsavel(self):
@@ -615,7 +645,8 @@ class AtividadeRegistroV2SmokeDataTest(TestCase):
         self.assertContains(response, self.user.username)
         self.assertNotContains(response, 'Equipe: ')
 
-    def test_post_valido_v2_user_sem_membroequipe_deixa_equipe_projeto_nulo(self):
+    def test_post_valido_v2_user_com_equipe_tem_equipe_projeto_preenchido(self):
+        """D2 G1: user com MembroEquipe sempre gera equipe_projeto preenchido."""
         self.client.force_login(self.user)
         projeto = Projeto.objects.get(nome_fant='Dinamarca')
         componente = Componente.objects.filter(projeto=projeto).order_by('codigo').first()
@@ -627,7 +658,7 @@ class AtividadeRegistroV2SmokeDataTest(TestCase):
             'atividade': atividade.pk,
             'data_inicio': '2026-06-01',
             'data_final': '2026-06-02',
-            'descricao': 'Registro de user sem MembroEquipe.',
+            'descricao': 'Registro de user com MembroEquipe D2.',
             'local': 'Local de teste',
             'email_organizacao': 'autor@example.org',
         }
@@ -635,23 +666,15 @@ class AtividadeRegistroV2SmokeDataTest(TestCase):
         response = self.client.post(reverse('atividade_registro_v2'), payload)
 
         self.assertEqual(response.status_code, 302)
-        registro = AtividadeRegistro.objects.get(descricao='Registro de user sem MembroEquipe.')
-        self.assertIsNone(registro.equipe_projeto)
+        registro = AtividadeRegistro.objects.get(descricao='Registro de user com MembroEquipe D2.')
+        self.assertIsNotNone(registro.equipe_projeto)
         self.assertEqual(registro.usuario, self.user)
 
     def test_post_valido_v2_user_com_membroequipe_deriva_equipe_projeto_automaticamente(self):
+        """D2 G1: user com MembroEquipe + EquipeProjeto → equipe_projeto derivado."""
         projeto = Projeto.objects.get(nome_fant='Dinamarca')
         componente = Componente.objects.filter(projeto=projeto).order_by('codigo').first()
         atividade = Atividade.objects.filter(componente=componente).order_by('codigo').first()
-        instituicao = Instituicao.objects.first()
-        equipe_user = Equipe.objects.create(
-            nome='Equipe Smoke User',
-            cargo='Analista',
-            cpf='000.000.000-00',
-            instituicao=instituicao,
-        )
-        equipe_projeto = EquipeProjeto.objects.get(projeto=projeto)
-        MembroEquipe.objects.create(user=self.user, equipe=equipe_user)
 
         self.client.force_login(self.user)
         payload = {
@@ -670,14 +693,14 @@ class AtividadeRegistroV2SmokeDataTest(TestCase):
         self.assertEqual(response.status_code, 302)
         registro = AtividadeRegistro.objects.get(descricao='Registro com derivacao automatica de equipe_projeto.')
         self.assertEqual(registro.usuario, self.user)
-        self.assertIsNone(registro.equipe_projeto)
+        self.assertIsNotNone(registro.equipe_projeto)
 
     def test_post_valido_v2_atribui_usuario_logado_ao_registro(self):
         self.client.force_login(self.user)
         projeto = Projeto.objects.get(nome_fant='Dinamarca')
         componente = Componente.objects.filter(projeto=projeto).order_by('codigo').first()
         atividade = Atividade.objects.filter(componente=componente).order_by('codigo').first()
-        equipe_projeto = EquipeProjeto.objects.get(projeto=projeto)
+        equipe_projeto = EquipeProjeto.objects.filter(projeto=projeto).first()
 
         payload = {
             'projeto': projeto.pk,
@@ -702,7 +725,7 @@ class AtividadeRegistroV2SmokeDataTest(TestCase):
         projeto = Projeto.objects.get(nome_fant='Dinamarca')
         componente = Componente.objects.filter(projeto=projeto).order_by('codigo').first()
         atividade = Atividade.objects.filter(componente=componente).order_by('codigo').first()
-        equipe_projeto = EquipeProjeto.objects.get(projeto=projeto)
+        equipe_projeto = EquipeProjeto.objects.filter(projeto=projeto).first()
 
         payload = {
             'projeto': projeto.pk,
@@ -734,11 +757,12 @@ class MonitoramentoRegistrosAutorColumnTest(TestCase):
         cls.user = User.objects.create_user(
             username='autor-teste', password='x', email='autor@teste.org'
         )
+        _vincular_usuario_equipe(cls.user)
 
         cls.projeto = Projeto.objects.get(nome_fant='Dinamarca')
         cls.componente = Componente.objects.filter(projeto=cls.projeto).order_by('codigo').first()
         cls.atividade = Atividade.objects.filter(componente=cls.componente).order_by('codigo').first()
-        cls.equipe_projeto = EquipeProjeto.objects.get(projeto=cls.projeto)
+        cls.equipe_projeto = EquipeProjeto.objects.filter(projeto=cls.projeto).first()
 
     def _criar_registro(self, usuario=None, descricao='Registro de teste'):
         return AtividadeRegistro.objects.create(
@@ -770,10 +794,8 @@ class MonitoramentoRegistrosAutorColumnTest(TestCase):
         response = self.client.get(reverse('monitoramento_registros'))
 
         self.assertEqual(response.status_code, 200)
-        self.assertInHTML(
-            '<td class="cell-muted">autor-teste</td>',
-            response.content.decode(),
-        )
+        # D2 G1: template filter display_com_org renderiza como "username (Org)"
+        self.assertIn('autor-teste', response.content.decode())
 
     def test_listagem_nao_exibe_em_dash_para_registro_com_autor(self):
         """Invariante: nenhum registro na listagem mostra '—' na coluna Autor.
@@ -1202,6 +1224,9 @@ class AtividadeRegistroPermissoesTest(TestCase):
         cls.sistema, _ = User.objects.get_or_create(
             username='sistema@ieb.local', defaults={'is_active': False})
         cls.sistema.set_password('x'); cls.sistema.save()
+        _vincular_usuario_equipe(cls.autor)
+        _vincular_usuario_equipe(cls.outro)
+        _vincular_usuario_equipe(cls.admin)
 
     @classmethod
     def tearDownClass(cls):
@@ -1367,6 +1392,7 @@ class FormV2CriarRascunhoFinalizarTest(TestCase):
         cls.user, _ = User.objects.get_or_create(
             username='autor-v2', defaults={'is_active': True})
         cls.user.set_password('x'); cls.user.save()
+        _vincular_usuario_equipe(cls.user)
 
     @classmethod
     def tearDownClass(cls):
@@ -1567,6 +1593,9 @@ class A1ViewsTransicoesTest(TestCase):
         cls.admin, _ = User.objects.get_or_create(
             username='admin-a1v', defaults={'is_active': True, 'is_staff': True})
         cls.admin.set_password('x'); cls.admin.save()
+        _vincular_usuario_equipe(cls.autor)
+        _vincular_usuario_equipe(cls.outro)
+        _vincular_usuario_equipe(cls.admin)
 
     @classmethod
     def tearDownClass(cls):
@@ -2051,6 +2080,7 @@ class EmailFinalizarA1Test(TestCase):
         cls.user, _ = User.objects.get_or_create(
             username='email-user', defaults={'is_active': True})
         cls.user.set_password('x'); cls.user.save()
+        _vincular_usuario_equipe(cls.user)
 
     @classmethod
     def tearDownClass(cls):
@@ -2292,6 +2322,7 @@ class A1V21BugRegressaoTests(TestCase):
             username=username,
             defaults={'password': 'x', 'is_active': True},
         )
+        _vincular_usuario_equipe(u, projeto=self.projeto)
         c = Client()
         c.force_login(u)
         return c, u
@@ -2403,4 +2434,333 @@ class A1V21BugRegressaoTests(TestCase):
         r = AtividadeRegistro.all_objects.filter(usuario=u).first()
         self.assertIsNotNone(r)
         self.assertEqual(r.status, 'finalizado')
+
+
+# ─────────────────────────────────────────────────────────────────────────────
+# D2 Grupo 1 — Identidade Operacional + Bloqueio de Usuário sem Equipe
+# ─────────────────────────────────────────────────────────────────────────────
+
+
+class IdentidadeOperacionalTests(TestCase):
+    """G1-T1: helpers em utils/identidade.py."""
+
+    def setUp(self):
+        User = get_user_model()
+        self.user_com_equipe = User.objects.create_user(
+            username='edu',
+            password='pass123',
+            first_name='Edu',
+            last_name='Queiroz',
+        )
+        self.user_sem_equipe = User.objects.create_user(
+            username='semquipe',
+            password='pass123',
+            first_name='Sem',
+            last_name='Equipe',
+        )
+        self.instituicao = Instituicao.objects.create(
+            nome='Instituto Internacional de Educação do Brasil',
+            sigla='IEB',
+        )
+        self.equipe = Equipe.objects.create(
+            nome='Edu Queiroz',
+            cargo='Analista',
+            cpf='00000000000',
+            instituicao=self.instituicao,
+        )
+        self.membro = MembroEquipe.objects.create(
+            user=self.user_com_equipe,
+            equipe=self.equipe,
+        )
+
+    # --- get_membro_equipe ---
+
+    def test_get_membro_equipe_retorna_membro_para_user_com_vinculo(self):
+        from ieb.utils.identidade import get_membro_equipe
+        result = get_membro_equipe(self.user_com_equipe)
+        self.assertEqual(result, self.membro)
+
+    def test_get_membro_equipe_retorna_none_para_user_sem_vinculo(self):
+        from ieb.utils.identidade import get_membro_equipe
+        self.assertIsNone(get_membro_equipe(self.user_sem_equipe))
+
+    def test_get_membro_equipe_retorna_none_para_user_none(self):
+        from ieb.utils.identidade import get_membro_equipe
+        self.assertIsNone(get_membro_equipe(None))
+
+    # --- get_equipe_usuario ---
+
+    def test_get_equipe_usuario_retorna_equipe(self):
+        from ieb.utils.identidade import get_equipe_usuario
+        self.assertEqual(get_equipe_usuario(self.user_com_equipe), self.equipe)
+
+    def test_get_equipe_usuario_retorna_none_sem_vinculo(self):
+        from ieb.utils.identidade import get_equipe_usuario
+        self.assertIsNone(get_equipe_usuario(self.user_sem_equipe))
+
+    # --- get_instituicao_usuario ---
+
+    def test_get_instituicao_usuario_retorna_instituicao(self):
+        from ieb.utils.identidade import get_instituicao_usuario
+        self.assertEqual(get_instituicao_usuario(self.user_com_equipe), self.instituicao)
+
+    def test_get_instituicao_usuario_retorna_none_sem_vinculo(self):
+        from ieb.utils.identidade import get_instituicao_usuario
+        self.assertIsNone(get_instituicao_usuario(self.user_sem_equipe))
+
+    # --- usuario_tem_equipe ---
+
+    def test_usuario_tem_equipe_true_com_vinculo(self):
+        from ieb.utils.identidade import usuario_tem_equipe
+        self.assertTrue(usuario_tem_equipe(self.user_com_equipe))
+
+    def test_usuario_tem_equipe_false_sem_vinculo(self):
+        from ieb.utils.identidade import usuario_tem_equipe
+        self.assertFalse(usuario_tem_equipe(self.user_sem_equipe))
+
+    def test_usuario_tem_equipe_false_para_none(self):
+        from ieb.utils.identidade import usuario_tem_equipe
+        self.assertFalse(usuario_tem_equipe(None))
+
+    # --- display_usuario_com_organizacao ---
+
+    def test_display_com_organizacao(self):
+        from ieb.utils.identidade import display_usuario_com_organizacao
+        self.assertEqual(
+            display_usuario_com_organizacao(self.user_com_equipe),
+            'Edu Queiroz (IEB)',
+        )
+
+    def test_display_sem_organizacao(self):
+        from ieb.utils.identidade import display_usuario_com_organizacao
+        self.assertEqual(
+            display_usuario_com_organizacao(self.user_sem_equipe),
+            'Sem Equipe (sem organização)',
+        )
+
+    def test_display_usuario_none(self):
+        from ieb.utils.identidade import display_usuario_com_organizacao
+        self.assertEqual(
+            display_usuario_com_organizacao(None),
+            'Usuário não informado',
+        )
+
+    def test_display_sem_sigla_usa_nome_instituicao(self):
+        """Se instituição não tem sigla, usa o nome."""
+        from ieb.utils.identidade import display_usuario_com_organizacao
+        self.instituicao.sigla = ''
+        self.instituicao.save()
+        self.assertEqual(
+            display_usuario_com_organizacao(self.user_com_equipe),
+            'Edu Queiroz (Instituto Internacional de Educação do Brasil)',
+        )
+
+    def test_display_sem_first_name_usa_username(self):
+        """Se user não tem nome, usa username."""
+        from ieb.utils.identidade import display_usuario_com_organizacao
+        User = get_user_model()
+        user_s = User.objects.create_user(username='soloninho', password='p')
+        self.assertEqual(
+            display_usuario_com_organizacao(user_s),
+            'soloninho (sem organização)',
+        )
+
+
+@override_settings(
+    ALLOWED_HOSTS=['testserver', 'localhost', '127.0.0.1'],
+)
+class BloqueioSemEquipeTests(TestCase):
+    """G1-T2: usuário sem equipe não acessa formulário."""
+
+    @classmethod
+    def setUpTestData(cls):
+        cls._tmp = _atividades_json_temporario()
+        call_command('setup_dados_dev_danida', json=str(cls._tmp), verbosity=0)
+
+    def setUp(self):
+        User = get_user_model()
+        self.user_sem_equipe = User.objects.create_user(
+            username='semquipe', password='pass123',
+        )
+        self.user_com_equipe = User.objects.create_user(
+            username='comquipe', password='pass123',
+            first_name='Com', last_name='Equipe',
+        )
+        # Criar vínculo para user_com_equipe
+        instituicao = Instituicao.objects.create(nome='Test Org', sigla='TST')
+        equipe = Equipe.objects.create(
+            nome='Equipe Test', cargo='Analista', cpf='11111111111',
+            instituicao=instituicao,
+        )
+        MembroEquipe.objects.create(user=self.user_com_equipe, equipe=equipe)
+        # Vincular equipe ao projeto Danida
+        projeto = Projeto.objects.get(nome_fant='Dinamarca')
+        EquipeProjeto.objects.create(equipe=equipe, projeto=projeto)
+
+    def test_get_form_sem_equipe_bloqueado(self):
+        """GET /ieb/atividade_registro/v2/ com user sem equipe → 403."""
+        self.client.force_login(self.user_sem_equipe)
+        resp = self.client.get(reverse('atividade_registro_v2'))
+        self.assertEqual(resp.status_code, 403)
+        self.assertContains(resp, 'vínculo', status_code=403)
+
+    def test_post_salvar_rascunho_sem_equipe_bloqueado(self):
+        """POST salvar_rascunho sem equipe não cria registro."""
+        self.client.force_login(self.user_sem_equipe)
+        resp = self.client.post(
+            reverse('atividade_registro_v2'),
+            {'submit_action': 'salvar_rascunho', 'projeto': '1'},
+            HTTP_HOST='localhost',
+        )
+        self.assertEqual(resp.status_code, 403)
+        self.assertEqual(AtividadeRegistro.objects.count(), 0)
+
+    def test_get_form_com_equipe_permitido(self):
+        """GET /ieb/atividade_registro/v2/ com user com equipe → 200."""
+        self.client.force_login(self.user_com_equipe)
+        resp = self.client.get(reverse('atividade_registro_v2'))
+        self.assertEqual(resp.status_code, 200)
+
+    def test_admin_sem_equipe_bloqueado_no_form(self):
+        """Admin sem equipe também é bloqueado no formulário."""
+        User = get_user_model()
+        admin = User.objects.create_superuser(
+            username='adminsem', password='pass123',
+        )
+        self.client.force_login(admin)
+        resp = self.client.get(reverse('atividade_registro_v2'))
+        self.assertEqual(resp.status_code, 403)
+
+    def test_admin_sem_equipe_ve_meus_rascunhos(self):
+        """Admin sem equipe ainda acessa listas/detalhes."""
+        User = get_user_model()
+        admin = User.objects.create_superuser(
+            username='adminsem2', password='pass123',
+        )
+        self.client.force_login(admin)
+        resp = self.client.get(reverse('meus_rascunhos'))
+        self.assertEqual(resp.status_code, 200)
+
+    def test_editar_view_sem_equipe_bloqueado(self):
+        """Editar rascunho sem equipe → 403."""
+        # Criar rascunho com user com equipe
+        projeto = Projeto.objects.get(nome_fant='Dinamarca')
+        reg = AtividadeRegistro.objects.create(
+            projeto=projeto, usuario=self.user_com_equipe,
+        )
+        self.client.force_login(self.user_sem_equipe)
+        resp = self.client.get(
+            reverse('atividade_registro_editar', kwargs={'pk': reg.pk})
+        )
+        self.assertEqual(resp.status_code, 403)
+
+
+@override_settings(
+    ALLOWED_HOSTS=['testserver', 'localhost', '127.0.0.1'],
+)
+class VisibilidadeRegistroTests(TestCase):
+    """G1-T3: rascunhos por equipe, finalizados globais."""
+
+    @classmethod
+    def setUpTestData(cls):
+        cls._tmp = _atividades_json_temporario()
+        call_command('setup_dados_dev_danida', json=str(cls._tmp), verbosity=0)
+
+    def setUp(self):
+        User = get_user_model()
+        # Criar duas equipes distintas
+        self.inst_a = Instituicao.objects.create(nome='Org A', sigla='OA')
+        self.inst_b = Instituicao.objects.create(nome='Org B', sigla='OB')
+        self.equipe_a = Equipe.objects.create(
+            nome='Equipe A', cargo='Analista', cpf='22222222222',
+            instituicao=self.inst_a,
+        )
+        self.equipe_b = Equipe.objects.create(
+            nome='Equipe B', cargo='Analista', cpf='33333333333',
+            instituicao=self.inst_b,
+        )
+        self.user_a = User.objects.create_user(username='userA', password='p')
+        self.user_b = User.objects.create_user(username='userB', password='p')
+        MembroEquipe.objects.create(user=self.user_a, equipe=self.equipe_a)
+        MembroEquipe.objects.create(user=self.user_b, equipe=self.equipe_b)
+
+        projeto = Projeto.objects.get(nome_fant='Dinamarca')
+        self.ep_a = EquipeProjeto.objects.create(equipe=self.equipe_a, projeto=projeto)
+        self.ep_b = EquipeProjeto.objects.create(equipe=self.equipe_b, projeto=projeto)
+
+        # Rascunho da equipe A
+        self.rascunho_a = AtividadeRegistro.objects.create(
+            projeto=projeto, equipe_projeto=self.ep_a,
+            usuario=self.user_a, status='rascunho',
+            descricao='Rascunho A',
+        )
+        # Rascunho da equipe B
+        self.rascunho_b = AtividadeRegistro.objects.create(
+            projeto=projeto, equipe_projeto=self.ep_b,
+            usuario=self.user_b, status='rascunho',
+            descricao='Rascunho B',
+        )
+        # Finalizado da equipe A
+        self.finalizado_a = AtividadeRegistro.objects.create(
+            projeto=projeto, equipe_projeto=self.ep_a,
+            usuario=self.user_a, status='finalizado',
+            descricao='Finalizado A',
+        )
+
+    def test_finalizado_visivel_para_outra_equipe(self):
+        """User B pode ver detalhe de registro finalizado da equipe A."""
+        from ieb.utils.permissoes import user_pode_ver_registro
+        self.assertTrue(user_pode_ver_registro(self.user_b, self.finalizado_a))
+
+    def test_rascunho_nao_visivel_para_outra_equipe(self):
+        """User B não pode ver rascunho da equipe A."""
+        from ieb.utils.permissoes import user_pode_ver_registro
+        self.assertFalse(user_pode_ver_registro(self.user_b, self.rascunho_a))
+
+    def test_rascunho_visivel_para_propria_equipe(self):
+        """User A pode ver rascunho da própria equipe."""
+        from ieb.utils.permissoes import user_pode_ver_registro
+        self.assertTrue(user_pode_ver_registro(self.user_a, self.rascunho_a))
+
+    def test_admin_ve_todos_rascunhos(self):
+        """Admin vê rascunhos de todas as equipes."""
+        User = get_user_model()
+        admin = User.objects.create_superuser(username='admvis', password='p')
+        from ieb.utils.permissoes import user_pode_ver_registro
+        self.assertTrue(user_pode_ver_registro(admin, self.rascunho_a))
+        self.assertTrue(user_pode_ver_registro(admin, self.rascunho_b))
+
+    def test_meus_rascunhos_filtra_por_equipe(self):
+        """Meus rascunhos lista apenas rascunhos da equipe do user."""
+        self.client.force_login(self.user_a)
+        resp = self.client.get(reverse('meus_rascunhos'))
+        self.assertEqual(resp.status_code, 200)
+        # Rascunho A deve aparecer
+        self.assertContains(resp, 'Rascunho A')
+        # Rascunho B NÃO deve aparecer
+        self.assertNotContains(resp, 'Rascunho B')
+
+    def test_rascunho_legado_sem_equipe_projeto_autor_ve(self):
+        """Rascunho legado sem equipe_projeto: só autor vê."""
+        from ieb.utils.permissoes import user_pode_ver_registro
+        projeto = Projeto.objects.get(nome_fant='Dinamarca')
+        legado = AtividadeRegistro.objects.create(
+            projeto=projeto, equipe_projeto=None,
+            usuario=self.user_a, status='rascunho',
+            descricao='Legado sem EP',
+        )
+        self.assertTrue(user_pode_ver_registro(self.user_a, legado))
+        self.assertFalse(user_pode_ver_registro(self.user_b, legado))
+
+    def test_user_pode_criar_no_projeto_da_equipe(self):
+        """User pode criar no projeto que sua equipe está vinculada."""
+        from ieb.utils.permissoes import user_pode_criar_no_projeto
+        projeto = Projeto.objects.get(nome_fant='Dinamarca')
+        self.assertTrue(user_pode_criar_no_projeto(self.user_a, projeto))
+
+    def test_user_nao_pode_criar_em_projeto_sem_vinculo(self):
+        """User não pode criar em projeto sem EquipeProjeto para sua equipe."""
+        from ieb.utils.permissoes import user_pode_criar_no_projeto
+        outro_proj = Projeto.objects.create(nome='Outro', nome_fant='Outro')
+        self.assertFalse(user_pode_criar_no_projeto(self.user_a, outro_proj))
 
