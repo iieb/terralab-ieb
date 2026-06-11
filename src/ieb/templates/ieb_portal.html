@@ -1,4 +1,4 @@
-{% load static %}
+{% load static %}{% load ieb_tags %}
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
@@ -24,7 +24,7 @@
   <header class="ieb-portal-header">
     <h1>Portal IEB</h1>
     <div class="ieb-portal-user">
-      <span>Olá, {{ user.get_full_name|default:user.username }}</span>
+      <span>Olá, {{ user|display_com_org }}</span>
       <form method="post" action="{% url 'account_logout' %}">
         {% csrf_token %}
         <button type="submit">Sair</button>

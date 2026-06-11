@@ -1,4 +1,4 @@
-{% load static %}
+{% load static %}{% load ieb_tags %}
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
@@ -72,7 +72,7 @@
                         <div class="info">
                             <h3>{{ rascunho.atividade.nome|default:"(sem atividade)" }}</h3>
                             <div class="meta">
-                                Autor: <strong>{{ rascunho.usuario.username }}</strong>
+                                Autor: <strong>{{ rascunho.usuario|display_com_org }}</strong>
                                 {% if rascunho.projeto %}
                                     | Projeto: {{ rascunho.projeto.nome }}
                                 {% endif %}

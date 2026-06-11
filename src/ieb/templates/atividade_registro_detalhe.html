@@ -1,4 +1,4 @@
-{% load static %}
+{% load static %}{% load ieb_tags %}
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
@@ -33,7 +33,7 @@
             {% endif %}
             <span class="chip chip-place">{{ atividade_registro.local }}</span>
             {% if atividade_registro.usuario %}
-            <span class="chip chip-author">Responsável pelo preenchimento: <strong>{{ atividade_registro.usuario.username }}</strong>{% if atividade_registro.usuario.get_full_name %} ({{ atividade_registro.usuario.get_full_name }}){% endif %}</span>
+            <span class="chip chip-author">Responsável pelo preenchimento: <strong>{{ atividade_registro.usuario|display_com_org }}</strong></span>
             {% endif %}
         </div>
     </header>
