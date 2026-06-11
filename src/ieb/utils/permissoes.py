@@ -74,7 +74,8 @@ def pode_reabrir(registro, user):
     if registro.status != registro.STATUS_FINALIZADO:
         return False
     if is_admin(user):
-        return True
+        # D2 G1: admin precisa de equipe para reabrir
+        return usuario_tem_equipe(user)
     return registro.usuario_id == user.id and autor_ativo(registro)
 
 
@@ -109,14 +110,16 @@ def user_pode_ver_registro(user, registro):
     # Rascunhos: admin vê tudo
     if is_admin(user):
         return True
+    # Autor sempre vê o próprio rascunho
+    if registro.usuario_id == user.id:
+        return True
     # Rascunhos de outros: verificar se pertence à mesma equipe
     ep = getattr(registro, 'equipe_projeto', None)
     if ep is not None:
         user_equipe = get_equipe_usuario(user)
         if user_equipe is not None:
             return ep.equipe_id == user_equipe.pk
-    # Fallback legado: sem equipe_projeto, verificar se é o autor
-    return registro.usuario_id == user.id
+    return False
 
 
 def user_pode_criar_no_projeto(user, projeto):

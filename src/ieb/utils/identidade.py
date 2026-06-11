@@ -3,6 +3,7 @@
 Centraliza resolução de equipe/organização do usuário.
 Usa o modelo existente MembroEquipe (OneToOneField User → FK Equipe).
 """
+from django.core.exceptions import ObjectDoesNotExist
 
 
 def get_membro_equipe(user):
@@ -11,7 +12,7 @@ def get_membro_equipe(user):
         return None
     try:
         return user.membroequipe
-    except Exception:
+    except ObjectDoesNotExist:
         return None
 
 

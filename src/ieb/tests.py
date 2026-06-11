@@ -757,12 +757,18 @@ class MonitoramentoRegistrosAutorColumnTest(TestCase):
         cls.user = User.objects.create_user(
             username='autor-teste', password='x', email='autor@teste.org'
         )
-        _vincular_usuario_equipe(cls.user)
 
         cls.projeto = Projeto.objects.get(nome_fant='Dinamarca')
         cls.componente = Componente.objects.filter(projeto=cls.projeto).order_by('codigo').first()
         cls.atividade = Atividade.objects.filter(componente=cls.componente).order_by('codigo').first()
-        cls.equipe_projeto = EquipeProjeto.objects.filter(projeto=cls.projeto).first()
+
+        # Vincular ao projeto Dinamarca para que os rascunhos criados
+        # com cls.equipe_projeto sejam visíveis ao usuário no monitoramento.
+        _vincular_usuario_equipe(cls.user, projeto=cls.projeto)
+        cls.equipe_projeto = EquipeProjeto.objects.get(
+            equipe=MembroEquipe.objects.get(user=cls.user).equipe,
+            projeto=cls.projeto,
+        )
 
     def _criar_registro(self, usuario=None, descricao='Registro de teste'):
         return AtividadeRegistro.objects.create(
@@ -2763,4 +2769,141 @@ class VisibilidadeRegistroTests(TestCase):
         from ieb.utils.permissoes import user_pode_criar_no_projeto
         outro_proj = Projeto.objects.create(nome='Outro', nome_fant='Outro')
         self.assertFalse(user_pode_criar_no_projeto(self.user_a, outro_proj))
+
+
+@override_settings(
+    ALLOWED_HOSTS=['testserver', 'localhost', '127.0.0.1'],
+)
+class ReviewPR9RegressionTests(TestCase):
+    """Testes de regressão para fixes do review PR #9."""
+
+    @classmethod
+    def setUpTestData(cls):
+        cls._tmp = _atividades_json_temporario()
+        call_command('setup_dados_dev_danida', json=str(cls._tmp), verbosity=0)
+
+    def setUp(self):
+        User = get_user_model()
+        # Criar duas equipes distintas
+        self.inst_a = Instituicao.objects.create(nome='Org A', sigla='OA')
+        self.inst_b = Instituicao.objects.create(nome='Org B', sigla='OB')
+        self.equipe_a = Equipe.objects.create(
+            nome='Equipe A', cargo='Analista', cpf='44444444444',
+            instituicao=self.inst_a,
+        )
+        self.equipe_b = Equipe.objects.create(
+            nome='Equipe B', cargo='Analista', cpf='55555555555',
+            instituicao=self.inst_b,
+        )
+        self.user_a = User.objects.create_user(username='reviewA', password='p')
+        self.user_b = User.objects.create_user(username='reviewB', password='p')
+        MembroEquipe.objects.create(user=self.user_a, equipe=self.equipe_a)
+        MembroEquipe.objects.create(user=self.user_b, equipe=self.equipe_b)
+
+        projeto = Projeto.objects.get(nome_fant='Dinamarca')
+        self.ep_a = EquipeProjeto.objects.create(equipe=self.equipe_a, projeto=projeto)
+        self.ep_b = EquipeProjeto.objects.create(equipe=self.equipe_b, projeto=projeto)
+
+        # Rascunho da equipe A
+        self.rascunho_a = AtividadeRegistro.objects.create(
+            projeto=projeto, equipe_projeto=self.ep_a,
+            usuario=self.user_a, status='rascunho',
+            descricao='Rascunho Review A',
+        )
+        # Finalizado da equipe A
+        self.finalizado_a = AtividadeRegistro.objects.create(
+            projeto=projeto, equipe_projeto=self.ep_a,
+            usuario=self.user_a, status='finalizado',
+            descricao='Finalizado Review A',
+        )
+
+    # --- P1: visibilidade no detalhe ---
+
+    def test_detalhe_rascunho_outra_equipe_bloqueado(self):
+        """PR #9 review: user B não vê detalhe de rascunho da equipe A."""
+        self.client.force_login(self.user_b)
+        resp = self.client.get(
+            reverse('atividade_registro_detalhe', kwargs={'pk': self.rascunho_a.pk})
+        )
+        self.assertEqual(resp.status_code, 403)
+
+    def test_detalhe_finalizado_outra_equipe_permitido(self):
+        """PR #9 review: user B vê detalhe de finalizado da equipe A."""
+        self.client.force_login(self.user_b)
+        resp = self.client.get(
+            reverse('atividade_registro_detalhe', kwargs={'pk': self.finalizado_a.pk})
+        )
+        self.assertEqual(resp.status_code, 200)
+
+    def test_detalhe_rascunho_propria_equipe_permitido(self):
+        """PR #9 review: user A vê detalhe de rascunho da própria equipe."""
+        self.client.force_login(self.user_a)
+        resp = self.client.get(
+            reverse('atividade_registro_detalhe', kwargs={'pk': self.rascunho_a.pk})
+        )
+        self.assertEqual(resp.status_code, 200)
+
+    # --- P1: visibilidade no monitoramento ---
+
+    def test_monitoramento_nao_admin_nao_ve_rascunho_outra_equipe(self):
+        """PR #9 review: monitoramento não mostra rascunho de outra equipe."""
+        self.client.force_login(self.user_b)
+        resp = self.client.get(reverse('monitoramento_registros'))
+        self.assertEqual(resp.status_code, 200)
+        self.assertNotContains(resp, 'Rascunho Review A')
+
+    def test_monitoramento_nao_admin_ve_finalizado_outra_equipe(self):
+        """PR #9 review: monitoramento mostra finalizado de outra equipe."""
+        self.client.force_login(self.user_b)
+        resp = self.client.get(reverse('monitoramento_registros'))
+        self.assertEqual(resp.status_code, 200)
+        pks = [r.pk for r in resp.context['registros']]
+        self.assertIn(self.finalizado_a.pk, pks)
+
+    def test_monitoramento_admin_ve_tudo(self):
+        """PR #9 review: admin vê rascunhos e finalizados de todas as equipes."""
+        User = get_user_model()
+        admin = User.objects.create_superuser(username='revadm', password='p')
+        self.client.force_login(admin)
+        resp = self.client.get(reverse('monitoramento_registros'))
+        self.assertEqual(resp.status_code, 200)
+        pks = [r.pk for r in resp.context['registros']]
+        self.assertIn(self.rascunho_a.pk, pks)
+        self.assertIn(self.finalizado_a.pk, pks)
+
+    # --- P1: reabrir gate ---
+
+    def test_reabrir_admin_sem_equipe_bloqueado(self):
+        """PR #9 review: admin sem equipe não pode reabrir."""
+        User = get_user_model()
+        admin = User.objects.create_superuser(username='revadm2', password='p')
+        self.client.force_login(admin)
+        resp = self.client.post(
+            reverse('atividade_registro_reabrir', kwargs={'pk': self.finalizado_a.pk})
+        )
+        self.assertEqual(resp.status_code, 403)
+
+    # --- P2: criar em projeto sem vínculo ---
+
+    def test_post_projeto_sem_vinculo_bloqueado(self):
+        """PR #9 review: POST com projeto sem vínculo não cria registro."""
+        self.client.force_login(self.user_a)
+        outro_proj = Projeto.objects.create(nome='ReviewProj', nome_fant='ReviewProj')
+        before = AtividadeRegistro.objects.filter(projeto=outro_proj).count()
+        payload = {
+            'projeto': outro_proj.pk,
+            'descricao': 'NAO DEVE CRIAR REVIEW PR9',
+            'submit_action': 'salvar_rascunho',
+        }
+        resp = self.client.post(
+            reverse('atividade_registro_v2'), payload, HTTP_HOST='localhost',
+        )
+        self.assertEqual(resp.status_code, 200)
+        after = AtividadeRegistro.objects.filter(projeto=outro_proj).count()
+        self.assertEqual(before, after)
+        self.assertFalse(
+            AtividadeRegistro.objects.filter(
+                descricao='NAO DEVE CRIAR REVIEW PR9'
+            ).exists()
+        )
 

@@ -95,7 +95,7 @@
                     <td class="cell-muted">{{ r.componente.codigo }}</td>
                     <td>{{ r.atividade.nome }}</td>
                     <td class="cell-muted">{{ r.equipe_projeto.equipe.nome }}</td>
-                    <td class="cell-muted">{{ r.usuario|display_com_org|default:'—' }}</td>
+                    <td class="cell-muted">{{ r.usuario|display_com_org }}</td>
                     <td class="cell-muted">{{ r.local }}</td>
                     <td>
                         {% if r.status == 'rascunho' %}
