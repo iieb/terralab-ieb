@@ -90,8 +90,6 @@ def _build_indicadores_config():
         ],
     }
 
-    return config
-
 
 def _salvar_indicadores(atividade_registro, post_data):
     """Persiste indicadores (IEB + Financiador) a partir do POST.
@@ -2257,6 +2255,7 @@ def atividade_registro_editar_view(request, pk):
                     instance.status = AtividadeRegistro.STATUS_RASCUNHO
                 instance.pk = registro.pk  # garantir que é atualização, não novo
                 instance.save()
+                _salvar_indicadores(instance, request.POST)
             _aplicar_usuarios_adicionais(instance, request.POST)
             messages.success(request, 'Rascunho atualizado com sucesso.')
             form = AtividadeRegistroForm(instance=instance)

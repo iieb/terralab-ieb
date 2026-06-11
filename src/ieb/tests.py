@@ -1644,6 +1644,49 @@ class A1ViewsTransicoesTest(TestCase):
         self.assertEqual(r.status_code, 200)
         self.assertIn(b'rasc', r.content)
 
+    def test_editar_rascunho_salvar_rascunho_atualiza_indicadores(self):
+        """G2 PR #12: re-salvar rascunho editado não pode descartar indicadores."""
+        ind = Indicador.objects.filter(tipo='pessoas').first()
+        self.assertIsNotNone(ind, 'Necessita indicador tipo=pessoas no DB')
+        Meta.objects.create(
+            atividade=self.atv, indicador=ind,
+            base=0, meta=100, data=date.today(),
+        )
+        Pessoas.objects.create(
+            atividade_registro=self.rascunho,
+            indicador=ind,
+            total_pessoas=10,
+            homens=4,
+            mulheres=6,
+        )
+
+        self.client.force_login(self.autor)
+        r = self.client.post(
+            reverse('atividade_registro_editar', kwargs={'pk': self.rascunho.pk}),
+            data={
+                'submit_action': 'salvar_rascunho',
+                'projeto': str(self.projeto.pk),
+                'componente': str(self.comp.pk),
+                'atividade': str(self.atv.pk),
+                'data_inicio': '2026-01-01',
+                'data_final': '2026-01-10',
+                'descricao': 'rasc editado',
+                'local': 'L',
+                'email_organizacao': 'test@example.com',
+                f'indicadores_{ind.pk}_total_pessoas': '25',
+                f'indicadores_{ind.pk}_homens': '12',
+                f'indicadores_{ind.pk}_mulheres': '13',
+            },
+            HTTP_HOST='localhost',
+        )
+
+        self.assertEqual(r.status_code, 200)
+        self.assertEqual(Pessoas.objects.filter(atividade_registro=self.rascunho).count(), 1)
+        pessoas = Pessoas.objects.get(atividade_registro=self.rascunho)
+        self.assertEqual(pessoas.total_pessoas, 25)
+        self.assertEqual(pessoas.homens, 12)
+        self.assertEqual(pessoas.mulheres, 13)
+
     def test_editar_rascunho_por_outro_retorna_403(self):
         self.client.force_login(self.outro)
         r = self.client.get(
