@@ -181,7 +181,14 @@
 
                     <div class="field-group">
                         <label>Equipe adicional</label>
-                        <div class="checkbox-group" id="id_equipe_adicional"></div>
+                        <p class="hint">Adicione usuários de organizações vinculadas ao projeto que participaram da atividade.</p>
+                        <button type="button" class="btn btn-secondary" id="btn-adicionar-equipe-adicional">
+                            Adicionar equipe
+                        </button>
+                        <div id="equipe-adicional-selecionados" class="selected-items" aria-live="polite"></div>
+                        <div id="usuarios-adicionais-inputs" hidden>
+                            <input type="hidden" name="usuarios_adicionais" value="">
+                        </div>
                     </div>
 
                 </div>
@@ -244,12 +251,41 @@
         </div>
 
     </form>
+
+    <div id="modal-equipe-adicional" class="modal" hidden aria-hidden="true" role="dialog" aria-labelledby="modal-equipe-adicional-title">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 id="modal-equipe-adicional-title">Adicionar equipe adicional</h3>
+                <button type="button" class="modal-close" id="btn-fechar-equipe-adicional" aria-label="Fechar">&times;</button>
+            </div>
+            <div class="modal-body">
+                <div class="field-group">
+                    <label for="id_organizacao_equipe_adicional">Organização</label>
+                    <select id="id_organizacao_equipe_adicional">
+                        <option value="">Selecione uma organização</option>
+                    </select>
+                </div>
+                <div class="field-group">
+                    <label>Usuários vinculados à organização</label>
+                    <div id="usuarios-equipe-adicional" class="checkbox-group">
+                        <p class="hint">Selecione uma organização para carregar os usuários.</p>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" id="btn-cancelar-equipe-adicional">Cancelar</button>
+                <button type="button" class="btn btn-primary" id="btn-confirmar-equipe-adicional">Adicionar selecionados</button>
+            </div>
+        </div>
+    </div>
 </div>
 
 <div id="url-container"
      data-url-componentes="{% url 'load_componentes' %}"
      data-url-equipes="{% url 'load_equipes' %}"
      data-url-equipes-adicionais="{% url 'load_equipes_adicionais' %}"
+     data-url-projeto-organizacoes="{% url 'load_projeto_organizacoes' %}"
+     data-url-projeto-usuarios="{% url 'load_projeto_usuarios' %}"
      data-url-atividades="{% url 'load_atividades' %}"
      data-url-indicadores="{% url 'load_indicadores' %}"
      data-url-subatividades="{% url 'load_subatividades' %}"
@@ -260,7 +296,7 @@
 <script>
     const indicadoresConfig = {{ indicadores_config|safe }};
 </script>
-<script src="{% static 'ieb/js/script_v2.js' %}"></script>
+<script src="{% static 'ieb/js/script_v2.js' %}?v={{ STATIC_VERSION|default:'2' }}"></script>
 {{ produtos_options|json_script:"produtos-options-data" }}
 {{ bound_state_json|json_script:"form-bound-state" }}
 </body>

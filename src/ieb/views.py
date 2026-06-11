@@ -9,6 +9,7 @@ from django.db.models import Count, Q
 from django.db.models.functions import TruncMonth
 from django.http import HttpResponseForbidden, JsonResponse
 from django.contrib import messages
+from django.contrib.auth import get_user_model
 from django.contrib.auth.decorators import login_required
 from django.views.decorators.http import require_POST
 
@@ -17,6 +18,7 @@ from .models import (
     Programa, Projeto, Componente, Atividade, EquipeProjeto,
     Indicador, IndicadorFinanciador, Meta, MetaFinanciador,
     AtividadeRegistro, AtividadeRegistroFoto, AtividadeRegistroListaPresenca,
+    MembroEquipe, Instituicao,
     Pessoas, Organizacoes, Area, AreasProtegidas, Evento, Rede, PequenoProjeto, Fundo,
     Leis, Planos, Parceria, Parcerias, Plano, PlanoHistorico,
     TIs, UC, PA, TUC,
@@ -94,6 +96,64 @@ def load_equipes_adicionais(request):
     projeto_id = request.GET.get('projeto')
     equipes = EquipeProjeto.objects.filter(projeto_id=projeto_id).all()
     return JsonResponse(list(equipes.values('id', 'equipe__nome')), safe=False)
+
+
+@login_required
+def load_projeto_organizacoes(request):
+    projeto_id = request.GET.get('projeto')
+    organizacoes = (
+        Instituicao.objects
+        .filter(equipe__equipeprojeto__projeto_id=projeto_id)
+        .filter(equipe__membroequipe__user__isnull=False)
+        .distinct()
+        .order_by('sigla', 'nome')
+    )
+    data = [
+        {
+            'id': org.id,
+            'nome': org.nome,
+            'sigla': org.sigla,
+            'label': org.sigla or org.nome,
+        }
+        for org in organizacoes
+    ]
+    return JsonResponse(data, safe=False)
+
+
+@login_required
+def load_projeto_usuarios(request):
+    projeto_id = request.GET.get('projeto')
+    instituicao_id = request.GET.get('instituicao')
+    User = get_user_model()
+    usuarios = (
+        User.objects
+        .select_related('membroequipe__equipe', 'membroequipe__equipe__instituicao')
+        .filter(
+            membroequipe__equipe__equipeprojeto__projeto_id=projeto_id,
+            membroequipe__equipe__instituicao_id=instituicao_id,
+        )
+        .distinct()
+        .order_by('first_name', 'last_name', 'username')
+    )
+    data = []
+    for user in usuarios:
+        equipe = user.membroequipe.equipe
+        equipe_projeto = EquipeProjeto.objects.get(projeto_id=projeto_id, equipe=equipe)
+        nome = user.get_full_name() or user.username
+        org_label = equipe.instituicao.sigla or equipe.instituicao.nome
+        cargo = equipe.cargo or ''
+        label = f'{nome} — {cargo} ({org_label})' if cargo else f'{nome} ({org_label})'
+        data.append({
+            'user_id': user.id,
+            'equipe_projeto_id': equipe_projeto.id,
+            'nome': nome,
+            'username': user.username,
+            'email': user.email,
+            'cargo': cargo,
+            'organizacao': org_label,
+            'label': label,
+        })
+    return JsonResponse(data, safe=False)
 
 @login_required
 def load_indicadores(request):
@@ -548,6 +608,40 @@ def _first_error_step(form):
     return 1
 
 
+def _equipes_projeto_from_usuarios_adicionais(projeto_id, user_ids):
+    """Converte Django User IDs selecionados no modal para EquipeProjeto.
+
+    UI G1-T5 trabalha com User via MembroEquipe, mas o modelo persistente
+    existente armazena EquipeProjeto em AtividadeRegistro.equipe_adicional.
+    IDs de usuários fora do projeto são ignorados pela filtragem projeto+equipe.
+    """
+    ids = [uid for uid in user_ids if uid]
+    if not projeto_id or not ids:
+        return EquipeProjeto.objects.none()
+
+    return (
+        EquipeProjeto.objects
+        .select_related('equipe', 'equipe__instituicao')
+        .filter(
+            projeto_id=projeto_id,
+            equipe__membroequipe__user_id__in=ids,
+        )
+        .distinct()
+    )
+
+
+def _aplicar_usuarios_adicionais(registro, post_data):
+    """Aplica seleção nova do modal em AtividadeRegistro.equipe_adicional."""
+    usuarios_adicionais_ids = post_data.getlist('usuarios_adicionais')
+    if usuarios_adicionais_ids:
+        registro.equipe_adicional.set(
+            _equipes_projeto_from_usuarios_adicionais(
+                registro.projeto_id,
+                usuarios_adicionais_ids,
+            )
+        )
+
+
 def _salvar_rascunho(request, form, template):
     """A1 v2: persiste o registro sem nenhuma validação.
 
@@ -595,6 +689,7 @@ def _salvar_rascunho(request, form, template):
                 return _render_form_v2_para_criacao(request, form, template)
         # Bypass any model-level validation: chamar save direto sem full_clean
         instance.save()
+        _aplicar_usuarios_adicionais(instance, request.POST)
         # M2M (form.save_m2m só funciona com instance válida)
 
     messages.success(request, 'Rascunho salvo com sucesso.')
@@ -804,13 +899,36 @@ def _build_bound_state_from_instance(registro):
     dependentes. POST de rascunho também precisa (usuário fica no form,
     então selects devem aparecer com valores salvos).
     """
-    return _build_bound_state_from_ids(
+    state = _build_bound_state_from_ids(
         registro.projeto_id,
         registro.componente_id,
         registro.atividade_id,
         registro.subatividade_id,
         registro.equipe_projeto_id,
     )
+    # G1-T5: reidratar usuarios_adicionais a partir de equipe_adicional (M2M)
+    if registro.pk:
+        usuarios_info = []
+        User = get_user_model()
+        for ep in registro.equipe_adicional.select_related(
+            'equipe__instituicao'
+        ).all():
+            membro = MembroEquipe.objects.filter(
+                equipe=ep.equipe
+            ).select_related('user', 'equipe__instituicao').first()
+            if membro and membro.user:
+                user = membro.user
+                nome = user.get_full_name() or user.username
+                org = ep.equipe.instituicao.sigla or ep.equipe.instituicao.nome
+                cargo = ep.equipe.cargo or ''
+                label = f'{nome} — {cargo} ({org})' if cargo else f'{nome} ({org})'
+                usuarios_info.append({
+                    'user_id': user.id,
+                    'equipe_projeto_id': ep.id,
+                    'label': label,
+                })
+        state['usuarios_adicionais_info'] = usuarios_info
+    return state
 
 
 def _atividade_registro_process(request, template='atividade_registro_form.html'):
@@ -871,6 +989,7 @@ def _atividade_registro_process(request, template='atividade_registro_form.html'
                 # A1: ação do botão (salvar_rascunho / finalizar / vazio)
                 submit_action = request.POST.get('submit_action', '')
                 atividade_registro = form.save()
+                _aplicar_usuarios_adicionais(atividade_registro, request.POST)
                 if submit_action == 'finalizar':
                     atividade_registro.finalizar()
 
@@ -1798,6 +1917,7 @@ def atividade_registro_editar_view(request, pk):
                     instance.status = AtividadeRegistro.STATUS_RASCUNHO
                 instance.pk = registro.pk  # garantir que é atualização, não novo
                 instance.save()
+            _aplicar_usuarios_adicionais(instance, request.POST)
             messages.success(request, 'Rascunho atualizado com sucesso.')
             form = AtividadeRegistroForm(instance=instance)
             bound_state = _build_bound_state_from_instance(instance)
@@ -1827,6 +1947,7 @@ def atividade_registro_editar_view(request, pk):
         if form.is_valid():
             with transaction.atomic():
                 registro = form.save()
+                _aplicar_usuarios_adicionais(registro, request.POST)
                 if submit_action == 'finalizar':
                     registro.finalizar()
             messages.success(request, 'Registro atualizado.')
