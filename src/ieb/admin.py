@@ -2,6 +2,7 @@ from django.contrib import admin
 from django.contrib.auth import get_user_model
 from django import forms
 from .models import *
+from .utils.identidade import display_usuario_com_organizacao
 
 
 # ---------------------------------------------------------------------------
@@ -297,9 +298,13 @@ class AtividadeRegistroAdmin(admin.ModelAdmin):
 
     form = _AtividadeRegistroAdminForm
     list_display = ('data_inicio', 'projeto', 'componente', 'atividade',
-                    'status', 'usuario', 'finalizado_em', 'deleted_at')
+                    'status', 'usuario_display', 'finalizado_em', 'deleted_at')
     list_filter = ('status', 'deleted_at', 'usuario')
     actions = ['restore_selected']
+
+    @admin.display(description='Autor', ordering='usuario')
+    def usuario_display(self, obj):
+        return display_usuario_com_organizacao(obj.usuario)
 
     def get_queryset(self, request):
         # A1: admin vê deletados também
