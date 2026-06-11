@@ -1,5 +1,6 @@
 import json
 import tempfile
+from datetime import date
 from html.parser import HTMLParser
 from pathlib import Path
 from unittest.mock import patch
@@ -25,6 +26,8 @@ from ieb.models import (
     Programa,
     Projeto,
     Subatividade,
+    Pessoas, Organizacoes, Area, Fundo, Planos, Plano,
+    TIs, UC, PA, TUC,
 )
 
 
@@ -3104,4 +3107,363 @@ class EquipeAdicionalUsuariosModalTests(TestCase):
             list(registro.equipe_adicional.values_list('pk', flat=True)),
             [self.ep_alpha.pk],
         )
+
+
+# ─────────────────────────────────────────────────────────────────────────────
+# G2 — Testes para _salvar_indicadores (helper de persistência)
+# ─────────────────────────────────────────────────────────────────────────────
+
+
+@override_settings(ALLOWED_HOSTS=['*'])
+class SalvarIndicadoresTests(TestCase):
+    """Testes unitários para _salvar_indicadores."""
+
+    @classmethod
+    def setUpTestData(cls):
+        cls._tmp = _atividades_json_temporario()
+        call_command('setup_dados_dev_danida', json=str(cls._tmp), verbosity=0)
+
+        User = get_user_model()
+        cls.user = User.objects.create_user(
+            username='g2-test-user', password='g2-test-pass')
+        _vincular_usuario_equipe(cls.user)
+
+        cls.projeto = Projeto.objects.first()
+        cls.componente = Componente.objects.first()
+        cls.atividade = Atividade.objects.first()
+        cls.subatividade = Subatividade.objects.first()
+
+    @classmethod
+    def tearDownClass(cls):
+        super().tearDownClass()
+        try:
+            cls._tmp.unlink()
+        except FileNotFoundError:
+            pass
+
+    def _criar_registro(self, **kwargs):
+        """Helper: cria um AtividadeRegistro rascunho."""
+        defaults = {
+            'usuario': self.user,
+            'projeto': self.projeto,
+            'componente': self.componente,
+            'atividade': self.atividade,
+            'status': AtividadeRegistro.STATUS_RASCUNHO,
+        }
+        defaults.update(kwargs)
+        return AtividadeRegistro.objects.create(**defaults)
+
+    # ── Pessoas ──────────────────────────────────────────────────────────
+
+    def test_salvar_indicador_pessoas_ieb(self):
+        """Cria objeto Pessoas a partir do POST com indicador IEB."""
+        from ieb.views import _salvar_indicadores
+        ind = Indicador.objects.filter(tipo='pessoas').first()
+        self.assertIsNotNone(ind, 'Necessita indicador tipo=pessoas no DB')
+        Meta.objects.create(
+            atividade=self.atividade, indicador=ind,
+            base=0, meta=100, data=date.today(),
+        )
+        registro = self._criar_registro()
+
+        post = type('Post', (), {
+            '__iter__': lambda s: iter([
+                f'indicadores_{ind.pk}_total_pessoas',
+                f'indicadores_{ind.pk}_homens',
+                f'indicadores_{ind.pk}_mulheres',
+            ]),
+            '__contains__': lambda s, k: True,
+            '__getitem__': lambda s, k: {
+                f'indicadores_{ind.pk}_total_pessoas': '150',
+                f'indicadores_{ind.pk}_homens': '80',
+                f'indicadores_{ind.pk}_mulheres': '70',
+            }[k],
+            'getlist': lambda s, k: [],
+        })()
+
+        _salvar_indicadores(registro, post)
+
+        self.assertEqual(Pessoas.objects.filter(atividade_registro=registro).count(), 1)
+        p = Pessoas.objects.get(atividade_registro=registro)
+        self.assertEqual(p.total_pessoas, 150)
+        self.assertEqual(p.homens, 80)
+        self.assertEqual(p.mulheres, 70)
+        self.assertEqual(p.indicador_id, ind.pk)
+
+    # ── Organizações ─────────────────────────────────────────────────────
+
+    def test_salvar_indicador_organizacoes_ieb(self):
+        """Cria objeto Organizacoes a partir do POST com indicador IEB."""
+        from ieb.views import _salvar_indicadores
+        ind = Indicador.objects.filter(tipo='organizacoes').first()
+        self.assertIsNotNone(ind, 'Necessita indicador tipo=organizacoes no DB')
+        Meta.objects.create(
+            atividade=self.atividade, indicador=ind,
+            base=0, meta=50, data=date.today(),
+        )
+        registro = self._criar_registro()
+
+        post = type('Post', (), {
+            '__iter__': lambda s: iter([
+                f'indicadores_{ind.pk}_total_organizacoes',
+                f'indicadores_{ind.pk}_org_sociedade_civil',
+                f'indicadores_{ind.pk}_foco',
+            ]),
+            '__contains__': lambda s, k: True,
+            '__getitem__': lambda s, k: {
+                f'indicadores_{ind.pk}_total_organizacoes': '10',
+                f'indicadores_{ind.pk}_org_sociedade_civil': '7',
+                f'indicadores_{ind.pk}_foco': 'indireto',
+            }[k],
+            'getlist': lambda s, k: [],
+        })()
+
+        _salvar_indicadores(registro, post)
+
+        self.assertEqual(Organizacoes.objects.filter(atividade_registro=registro).count(), 1)
+        o = Organizacoes.objects.get(atividade_registro=registro)
+        self.assertEqual(o.total_organizacoes, 10)
+        self.assertEqual(o.org_sociedade_civil, 7)
+        self.assertEqual(o.foco, 'indireto')
+
+    # ── Fundos ───────────────────────────────────────────────────────────
+
+    def test_salvar_indicador_fundos_ieb(self):
+        """Cria objeto Fundo a partir do POST com indicador IEB."""
+        from ieb.views import _salvar_indicadores
+        ind = Indicador.objects.filter(tipo='fundos').first()
+        self.assertIsNotNone(ind, 'Necessita indicador tipo=fundos no DB')
+        Meta.objects.create(
+            atividade=self.atividade, indicador=ind,
+            base=0, meta=5, data=date.today(),
+        )
+        registro = self._criar_registro()
+
+        post = type('Post', (), {
+            '__iter__': lambda s: iter([
+                f'indicadores_{ind.pk}_quantidade',
+                f'indicadores_{ind.pk}_valor_total',
+                f'indicadores_{ind.pk}_tipo',
+            ]),
+            '__contains__': lambda s, k: True,
+            '__getitem__': lambda s, k: {
+                f'indicadores_{ind.pk}_quantidade': '3',
+                f'indicadores_{ind.pk}_valor_total': '150000.50',
+                f'indicadores_{ind.pk}_tipo': 'publico',
+            }[k],
+            'getlist': lambda s, k: [],
+        })()
+
+        _salvar_indicadores(registro, post)
+
+        self.assertEqual(Fundo.objects.filter(atividade_registro=registro).count(), 1)
+        f = Fundo.objects.get(atividade_registro=registro)
+        self.assertEqual(f.quantidade, 3)
+        self.assertEqual(f.valor_total, 150000.50)
+        self.assertEqual(f.tipo, 'publico')
+
+    # ── Área ─────────────────────────────────────────────────────────────
+
+    def test_salvar_indicador_area_ieb(self):
+        """Cria objeto Area com M2M (tis/ucs) a partir do POST."""
+        from ieb.views import _salvar_indicadores
+        ind = Indicador.objects.filter(tipo='area').first()
+        self.assertIsNotNone(ind, 'Necessita indicador tipo=area no DB')
+        Meta.objects.create(
+            atividade=self.atividade, indicador=ind,
+            base=0, meta=1000, data=date.today(),
+        )
+        registro = self._criar_registro()
+
+        # Criar TIs e UCs para M2M
+        ti = TIs.objects.create(
+            nome='TI Teste', area=123.4, fase='Regularizada', etnia='Teste',
+            municipio='Município Teste', uf='UF', modalidade='TI',
+        )
+        uc = UC.objects.create(nome='UC Teste', area=567.8)
+
+        ha_key = f'indicadores_{ind.pk}_ha_restrito'
+        ti_key = f'indicadores_{ind.pk}_tis'
+        uc_key = f'indicadores_{ind.pk}_ucs'
+
+        post_data = {
+            ha_key: '500.5',
+        }
+        m2m_data = {
+            ti_key: [str(ti.pk)],
+            uc_key: [str(uc.pk)],
+        }
+
+        post = type('Post', (), {
+            '__iter__': lambda s: iter([ha_key, ti_key, uc_key]),
+            '__contains__': lambda s, k: True,
+            '__getitem__': lambda s, k: post_data.get(k, ''),
+            'getlist': lambda s, k: m2m_data.get(k, []),
+        })()
+
+        _salvar_indicadores(registro, post)
+
+        self.assertEqual(Area.objects.filter(atividade_registro=registro).count(), 1)
+        a = Area.objects.get(atividade_registro=registro)
+        self.assertEqual(a.ha_restrito, 500.5)
+        self.assertIn(ti, a.tis.all())
+        self.assertIn(uc, a.ucs.all())
+        self.assertAlmostEqual(a.total_ha, 500.5 + 123.4 + 567.8)
+
+    # ── Planos ───────────────────────────────────────────────────────────
+
+    def test_salvar_indicador_planos_ieb(self):
+        """Cria objeto Planos a partir do POST com plano selecionado."""
+        from ieb.views import _salvar_indicadores
+        ind = Indicador.objects.filter(tipo='planos').first()
+        self.assertIsNotNone(ind, 'Necessita indicador tipo=planos no DB')
+        Meta.objects.create(
+            atividade=self.atividade, indicador=ind,
+            base=0, meta=5, data=date.today(),
+        )
+        registro = self._criar_registro()
+        plano = Plano.objects.create(nome='Plano Teste', situacao='em_elaboracao')
+
+        sit_key = f'indicadores_{ind.pk}_situacao_nova'
+        pid_key = f'indicadores_{ind.pk}_plano_id'
+
+        post = type('Post', (), {
+            '__iter__': lambda s: iter([sit_key, pid_key]),
+            '__contains__': lambda s, k: True,
+            '__getitem__': lambda s, k: {
+                sit_key: 'finalizado',
+                pid_key: str(plano.pk),
+            }[k],
+            'getlist': lambda s, k: [],
+        })()
+
+        _salvar_indicadores(registro, post)
+
+        self.assertEqual(Planos.objects.filter(atividade_registro=registro).count(), 1)
+        pr = Planos.objects.get(atividade_registro=registro)
+        self.assertEqual(pr.plano_id, plano.pk)
+        self.assertEqual(pr.situacao_nova, 'finalizado')
+
+    # ── Re-save (delete + recria) ────────────────────────────────────────
+
+    def test_salvar_indicadores_resave_substitui(self):
+        """Segundo save substitui indicadores antigos."""
+        from ieb.views import _salvar_indicadores
+        ind = Indicador.objects.filter(tipo='pessoas').first()
+        self.assertIsNotNone(ind)
+        Meta.objects.create(
+            atividade=self.atividade, indicador=ind,
+            base=0, meta=100, data=date.today(),
+        )
+        registro = self._criar_registro()
+
+        key = f'indicadores_{ind.pk}_total_pessoas'
+
+        # Primeiro save
+        post1 = type('Post', (), {
+            '__iter__': lambda s: iter([key]),
+            '__contains__': lambda s, k: True,
+            '__getitem__': lambda s, k: '100',
+            'getlist': lambda s, k: [],
+        })()
+        _salvar_indicadores(registro, post1)
+        self.assertEqual(Pessoas.objects.filter(atividade_registro=registro).count(), 1)
+
+        # Segundo save com valor diferente
+        post2 = type('Post', (), {
+            '__iter__': lambda s: iter([key]),
+            '__contains__': lambda s, k: True,
+            '__getitem__': lambda s, k: '200',
+            'getlist': lambda s, k: [],
+        })()
+        _salvar_indicadores(registro, post2)
+        self.assertEqual(Pessoas.objects.filter(atividade_registro=registro).count(), 1)
+        p = Pessoas.objects.get(atividade_registro=registro)
+        self.assertEqual(p.total_pessoas, 200)
+
+    # ── POST vazio não cria nada ─────────────────────────────────────────
+
+    def test_salvar_indicadores_post_vazio(self):
+        """POST sem chaves indicadores_* não cria nenhum objeto."""
+        from ieb.views import _salvar_indicadores
+        registro = self._criar_registro()
+
+        post = type('Post', (), {
+            '__iter__': lambda s: iter([]),
+            '__contains__': lambda s, k: False,
+            '__getitem__': lambda s, k: '',
+            'getlist': lambda s, k: [],
+        })()
+
+        _salvar_indicadores(registro, post)
+
+        self.assertEqual(Pessoas.objects.filter(atividade_registro=registro).count(), 0)
+        self.assertEqual(Organizacoes.objects.filter(atividade_registro=registro).count(), 0)
+        self.assertEqual(Area.objects.filter(atividade_registro=registro).count(), 0)
+        self.assertEqual(Fundo.objects.filter(atividade_registro=registro).count(), 0)
+        self.assertEqual(Planos.objects.filter(atividade_registro=registro).count(), 0)
+
+    # ── Fundos: quantidade=0 não cria ────────────────────────────────────
+
+    def test_salvar_fundos_quantidade_zero_nao_cria(self):
+        """Fundo com quantidade=0 não é criado."""
+        from ieb.views import _salvar_indicadores
+        ind = Indicador.objects.filter(tipo='fundos').first()
+        self.assertIsNotNone(ind)
+        Meta.objects.create(
+            atividade=self.atividade, indicador=ind,
+            base=0, meta=5, data=date.today(),
+        )
+        registro = self._criar_registro()
+
+        key = f'indicadores_{ind.pk}_quantidade'
+        post = type('Post', (), {
+            '__iter__': lambda s: iter([key]),
+            '__contains__': lambda s, k: True,
+            '__getitem__': lambda s, k: '0',
+            'getlist': lambda s, k: [],
+        })()
+
+        _salvar_indicadores(registro, post)
+        self.assertEqual(Fundo.objects.filter(atividade_registro=registro).count(), 0)
+
+    # ── Bound state / rehidratação ───────────────────────────────────────
+
+    def test_bound_state_inclui_indicadores_salvos(self):
+        """_build_bound_state_from_instance inclui valores para reidratar campos de indicadores."""
+        from ieb.views import _build_bound_state_from_instance, _salvar_indicadores
+        ind_pessoas = Indicador.objects.filter(tipo='pessoas').first()
+        ind_fundos = Indicador.objects.filter(tipo='fundos').first()
+        self.assertIsNotNone(ind_pessoas)
+        self.assertIsNotNone(ind_fundos)
+        Meta.objects.create(
+            atividade=self.atividade, indicador=ind_pessoas,
+            base=0, meta=100, data=date.today(),
+        )
+        Meta.objects.create(
+            atividade=self.atividade, indicador=ind_fundos,
+            base=0, meta=5, data=date.today(),
+        )
+        registro = self._criar_registro()
+
+        p_key = f'indicadores_{ind_pessoas.pk}_total_pessoas'
+        f_qtd_key = f'indicadores_{ind_fundos.pk}_quantidade'
+        f_tipo_key = f'indicadores_{ind_fundos.pk}_tipo'
+        post = type('Post', (), {
+            '__iter__': lambda s: iter([p_key, f_qtd_key, f_tipo_key]),
+            '__contains__': lambda s, k: True,
+            '__getitem__': lambda s, k: {
+                p_key: '123',
+                f_qtd_key: '2',
+                f_tipo_key: 'privado',
+            }[k],
+            'getlist': lambda s, k: [],
+        })()
+        _salvar_indicadores(registro, post)
+
+        state = _build_bound_state_from_instance(registro)
+        valores = state['indicadores_valores']
+        self.assertEqual(valores[p_key], 123)
+        self.assertEqual(valores[f_qtd_key], 2)
+        self.assertEqual(valores[f_tipo_key], 'privado')
 

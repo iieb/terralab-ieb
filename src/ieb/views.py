@@ -38,6 +38,276 @@ from .utils.permissoes import (
 )
 from .utils.identidade import get_equipe_usuario
 from django.db import models as django_models
+
+
+def _build_indicadores_config():
+    """Retorna o dict completo de indicadores_config para o form v2.
+
+    Chamado por _render_form_v2_para_criacao, edição v1 e edição v2.
+    Fonte única para evitar divergência entre views.
+    """
+    _foco_options = [{"value": v, "label": l} for v, l in FOCO_CHOICES]
+    _fundo_tipo_options = [{"value": v, "label": l} for v, l in [
+        ('publico', 'Público'), ('privado', 'Privado'),
+        ('internacional', 'Internacional'), ('misto', 'Misto'),
+    ]]
+    tis_list = list(TIs.objects.values('id', 'nome'))
+    ucs_list = list(UC.objects.values('id', 'nome'))
+    pas_list = list(PA.objects.values('id', 'nome'))
+    tucs_list = list(TUC.objects.values('id', 'nome'))
+
+    return {
+        "pessoas": [
+            {"name": "total_pessoas", "type": "number", "label": "Total de Pessoas"},
+            {"name": "homens", "type": "number", "label": "Homens", "desag_key": "desag_homens"},
+            {"name": "mulheres", "type": "number", "label": "Mulheres", "desag_key": "desag_mulheres"},
+            {"name": "jovens", "type": "number", "label": "Jovens", "desag_key": "desag_jovens"},
+            {"name": "pct_indigenas", "type": "number", "label": "Indígenas", "desag_key": "desag_pct_indigenas"},
+            {"name": "pct_extrativistas", "type": "number", "label": "Extrativistas", "desag_key": "desag_pct_extrativistas"},
+            {"name": "pct_quilombolas", "type": "number", "label": "Quilombolas", "desag_key": "desag_pct_quilombolas"},
+            {"name": "servidor_publico", "type": "number", "label": "Servidor Público", "desag_key": "desag_servidor_publico"},
+            {"name": "foco", "type": "select", "label": "Foco", "options": _foco_options, "desag_key": "tem_foco"},
+        ],
+        "organizacoes": [
+            {"name": "total_organizacoes", "type": "number", "label": "Total de Organizações"},
+            {"name": "org_sociedade_civil", "type": "number", "label": "Sociedade Civil", "desag_key": "desag_org_sc"},
+            {"name": "org_indigenas", "type": "number", "label": "Org. Indígenas", "desag_key": "desag_org_indigenas"},
+            {"name": "org_extrativistas", "type": "number", "label": "Extrativistas", "desag_key": "desag_org_ext"},
+            {"name": "org_governo", "type": "number", "label": "Governo", "desag_key": "desag_org_governo"},
+            {"name": "foco", "type": "select", "label": "Foco", "options": _foco_options, "desag_key": "tem_foco"},
+        ],
+        "area": [
+            {"name": "ha_restrito", "type": "number", "label": "Área restrita (ha)", "step": "0.01", "desag_key": "desag_restrito"},
+            {"name": "tis", "type": "checkbox", "label": "TIs", "options": [{'value': t['id'], 'label': t['nome']} for t in tis_list], "desag_key": "desag_ti"},
+            {"name": "ucs", "type": "checkbox", "label": "UCs", "options": [{'value': u['id'], 'label': u['nome']} for u in ucs_list], "desag_key": "desag_uc"},
+            {"name": "pas", "type": "checkbox", "label": "PAs", "options": [{'value': p['id'], 'label': p['nome']} for p in pas_list], "desag_key": "desag_pa"},
+            {"name": "tucs", "type": "checkbox", "label": "TUCs", "options": [{'value': t['id'], 'label': t['nome']} for t in tucs_list], "desag_key": "desag_tuc"},
+        ],
+        "fundos": [
+            {"name": "quantidade", "type": "number", "label": "Quantidade"},
+            {"name": "valor_total", "type": "number", "label": "Valor Total (R$)", "step": "0.01"},
+            {"name": "tipo", "type": "select", "label": "Tipo do Fundo", "options": _fundo_tipo_options},
+        ],
+    }
+
+    return config
+
+
+def _salvar_indicadores(atividade_registro, post_data):
+    """Persiste indicadores (IEB + Financiador) a partir do POST.
+
+    Deleta indicadores antigos do registro e recria a partir dos dados POST.
+    Suporta os tipos: pessoas, organizacoes, area, fundos, planos.
+    Chamado por _salvar_rascunho e _atividade_registro_process (finalizar).
+    """
+    from django.db import transaction as _tx
+
+    # ── Helpers de parsing ──────────────────────────────────────────────
+    def _int(v):
+        try:
+            return int(v)
+        except (ValueError, TypeError):
+            return None
+
+    def _float(v):
+        try:
+            return float(str(v).replace(',', '.'))
+        except (ValueError, TypeError):
+            return None
+
+    # ── M2M helper (Area com tis/ucs/pas/tucs) ─────────────────────────
+    def _create_m2m_area(ar, ind_or_fin, data, is_fin=False):
+        has_restrito = data.get('ha_restrito') is not None
+        has_m2m = any(data.get(f) for f in ('tis', 'ucs', 'pas', 'tucs'))
+        if not (has_restrito or has_m2m):
+            return
+        kw = {'atividade_registro': ar}
+        if is_fin:
+            kw['indicador_financiador'] = ind_or_fin
+        else:
+            kw['indicador'] = ind_or_fin
+        if 'ha_restrito' in data:
+            kw['ha_restrito'] = data['ha_restrito']
+        inst = Area(**kw)
+        inst.save()
+        for field in ('tis', 'ucs', 'pas', 'tucs'):
+            if data.get(field):
+                getattr(inst, field).set(data[field])
+
+        total_ha = float(inst.ha_restrito or 0)
+        total_ha += sum(float(x or 0) for x in inst.tis.values_list('area', flat=True))
+        total_ha += sum(float(x or 0) for x in inst.ucs.values_list('area', flat=True))
+        total_ha += sum(float(x or 0) for x in inst.pas.values_list('area', flat=True))
+        total_ha += sum(float(x or 0) for x in inst.tucs.values_list('area', flat=True))
+        # Area.save() legado não recalcula total_ha depois do M2M; update evita depender dele.
+        Area.objects.filter(pk=inst.pk).update(total_ha=total_ha)
+
+    # ── Deletar indicadores antigos ─────────────────────────────────────
+    ar = atividade_registro
+    Pessoas.objects.filter(atividade_registro=ar).delete()
+    Organizacoes.objects.filter(atividade_registro=ar).delete()
+    Area.objects.filter(atividade_registro=ar).delete()
+    Fundo.objects.filter(atividade_registro=ar).delete()
+    Planos.objects.filter(atividade_registro=ar).delete()
+
+    # ── Parsing do POST ─────────────────────────────────────────────────
+    # Maps: {indicador_id: {field: value}}
+    pessoas_map = {}
+    organizacoes_map = {}
+    area_map = {}
+    fundos_map = {}
+    planos_map = {}
+    # Maps para IndicadorFinanciador: {fin_id: {field: value}}
+    fin_pessoas_map = {}
+    fin_organizacoes_map = {}
+    fin_area_map = {}
+    fin_fundos_map = {}
+
+    indicadores_por_id = {}
+    indicadores_fin_por_id = {}
+
+    for key in post_data:
+        if not key.startswith('indicadores_'):
+            continue
+
+        is_fin = key.startswith('indicadores_fin_')
+        ind_id = None
+        fin_id = None
+        try:
+            if is_fin:
+                parts = key.split('_', 3)  # ['indicadores', 'fin', '{id}', '{field}']
+                fin_id = int(parts[2])
+                field_name = parts[3]
+                if fin_id not in indicadores_fin_por_id:
+                    indicadores_fin_por_id[fin_id] = IndicadorFinanciador.objects.get(id=fin_id)
+                tipo = indicadores_fin_por_id[fin_id].tipo
+            else:
+                parts = key.split('_', 2)  # ['indicadores', '{id}', '{field}']
+                ind_id = int(parts[1])
+                field_name = parts[2]
+                if ind_id not in indicadores_por_id:
+                    indicadores_por_id[ind_id] = Indicador.objects.get(id=ind_id)
+                tipo = indicadores_por_id[ind_id].tipo
+        except (ValueError, IndexError, Indicador.DoesNotExist, IndicadorFinanciador.DoesNotExist) as e:
+            logger.warning("Indicador inválido no POST — chave=%s erro=%s", key, e)
+            continue
+
+        value = post_data[key]
+
+        if tipo == 'pessoas':
+            _m = fin_pessoas_map if is_fin else pessoas_map
+            d = _m.setdefault(fin_id if is_fin else ind_id, {})
+            if field_name == 'total_pessoas':
+                d['total_pessoas'] = _int(value) or 0
+            elif field_name == 'homens':
+                d['homens'] = _int(value)
+            elif field_name == 'mulheres':
+                d['mulheres'] = _int(value)
+            elif field_name == 'jovens':
+                d['jovens'] = _int(value)
+            elif field_name == 'pct_indigenas':
+                d['pct_indigenas'] = _int(value)
+            elif field_name == 'pct_extrativistas':
+                d['pct_extrativistas'] = _int(value)
+            elif field_name == 'pct_quilombolas':
+                d['pct_quilombolas'] = _int(value)
+            elif field_name == 'servidor_publico':
+                d['servidor_publico'] = _int(value)
+            elif field_name == 'foco':
+                d['foco'] = value
+
+        elif tipo == 'organizacoes':
+            _m = fin_organizacoes_map if is_fin else organizacoes_map
+            d = _m.setdefault(fin_id if is_fin else ind_id, {})
+            if field_name == 'total_organizacoes':
+                d['total_organizacoes'] = _int(value) or 0
+            elif field_name == 'org_sociedade_civil':
+                d['org_sociedade_civil'] = _int(value)
+            elif field_name == 'org_indigenas':
+                d['org_indigenas'] = _int(value)
+            elif field_name == 'org_extrativistas':
+                d['org_extrativistas'] = _int(value)
+            elif field_name == 'org_governo':
+                d['org_governo'] = _int(value)
+            elif field_name == 'foco':
+                d['foco'] = value
+
+        elif tipo == 'area':
+            _m = fin_area_map if is_fin else area_map
+            d = _m.setdefault(fin_id if is_fin else ind_id,
+                              {'tis': [], 'ucs': [], 'pas': [], 'tucs': []})
+            if field_name == 'ha_restrito':
+                d['ha_restrito'] = _float(value)
+            elif field_name in ('tis', 'ucs', 'pas', 'tucs'):
+                d[field_name].extend(post_data.getlist(key))
+
+        elif tipo == 'fundos':
+            _m = fin_fundos_map if is_fin else fundos_map
+            d = _m.setdefault(fin_id if is_fin else ind_id, {})
+            if field_name == 'quantidade':
+                d['quantidade'] = _int(value) or 0
+            elif field_name == 'valor_total':
+                d['valor_total'] = _float(value)
+            elif field_name == 'tipo':
+                d['tipo'] = value
+
+        elif tipo == 'planos' and not is_fin:
+            d = planos_map.setdefault(ind_id, {})
+            if field_name == 'situacao_nova':
+                d['situacao_nova'] = value
+            elif field_name == 'plano_id':
+                d['plano_id'] = _int(value)
+
+    # ── Criação dos objetos ─────────────────────────────────────────────
+    # Indicadores IEB
+    for ind_id, data in pessoas_map.items():
+        ind = indicadores_por_id.get(ind_id)
+        Pessoas.objects.create(atividade_registro=ar, indicador=ind, **data)
+
+    for ind_id, data in organizacoes_map.items():
+        ind = indicadores_por_id.get(ind_id)
+        Organizacoes.objects.create(atividade_registro=ar, indicador=ind, **data)
+
+    for ind_id, data in area_map.items():
+        ind = indicadores_por_id.get(ind_id)
+        _create_m2m_area(ar, ind, data, is_fin=False)
+
+    for ind_id, data in fundos_map.items():
+        ind = indicadores_por_id.get(ind_id)
+        if data.get('quantidade'):
+            Fundo.objects.create(atividade_registro=ar, indicador=ind, **data)
+
+    for ind_id, data in planos_map.items():
+        ind = indicadores_por_id.get(ind_id)
+        plano_id = data.get('plano_id')
+        plano = Plano.objects.filter(pk=plano_id).first() if plano_id else None
+        if data.get('situacao_nova') and plano:
+            Planos.objects.create(
+                atividade_registro=ar,
+                indicador=ind,
+                plano=plano,
+                situacao_nova=data['situacao_nova'],
+            )
+
+    # IndicadoresFinanciador
+    for fin_id, data in fin_pessoas_map.items():
+        ind_fin = indicadores_fin_por_id.get(fin_id)
+        Pessoas.objects.create(atividade_registro=ar, indicador_financiador=ind_fin, **data)
+
+    for fin_id, data in fin_organizacoes_map.items():
+        ind_fin = indicadores_fin_por_id.get(fin_id)
+        Organizacoes.objects.create(atividade_registro=ar, indicador_financiador=ind_fin, **data)
+
+    for fin_id, data in fin_area_map.items():
+        ind_fin = indicadores_fin_por_id.get(fin_id)
+        _create_m2m_area(ar, ind_fin, data, is_fin=True)
+
+    for fin_id, data in fin_fundos_map.items():
+        ind_fin = indicadores_fin_por_id.get(fin_id)
+        if data.get('quantidade'):
+            Fundo.objects.create(atividade_registro=ar, indicador_financiador=ind_fin, **data)
+
+
 from django.views.decorators.csrf import csrf_exempt
 import unicodedata
 import re
@@ -710,6 +980,7 @@ def _salvar_rascunho(request, form, template):
         # Bypass any model-level validation: chamar save direto sem full_clean
         instance.save()
         _aplicar_usuarios_adicionais(instance, request.POST)
+        _salvar_indicadores(instance, request.POST)
         # M2M (form.save_m2m só funciona com instance válida)
 
     messages.success(request, 'Rascunho salvo com sucesso.')
@@ -775,28 +1046,7 @@ def _render_form_v2_para_criacao(request, form, template, bound_state=None):
     contratos    = Contrato.objects.all()
     leis         = Lei.objects.all()
     modelos_existentes = Modelo.objects.all()
-    _foco_options = [{"value": v, "label": l} for v, l in FOCO_CHOICES]
-    indicadores_config = {
-        "pessoas": [
-            {"name": "total_pessoas", "type": "number", "label": "Total de Pessoas"},
-            {"name": "homens", "type": "number", "label": "Homens", "desag_key": "desag_homens"},
-            {"name": "mulheres", "type": "number", "label": "Mulheres", "desag_key": "desag_mulheres"},
-            {"name": "jovens", "type": "number", "label": "Jovens", "desag_key": "desag_jovens"},
-            {"name": "pct_indigenas", "type": "number", "label": "Indígenas", "desag_key": "desag_pct_indigenas"},
-            {"name": "pct_extrativistas", "type": "number", "label": "Extrativistas", "desag_key": "desag_pct_extrativistas"},
-            {"name": "pct_quilombolas", "type": "number", "label": "Quilombolas", "desag_key": "desag_pct_quilombolas"},
-            {"name": "servidor_publico", "type": "number", "label": "Servidor Público", "desag_key": "desag_servidor_publico"},
-            {"name": "foco", "type": "select", "label": "Foco", "options": _foco_options, "desag_key": "tem_foco"},
-        ],
-        "organizacoes": [
-            {"name": "total_organizacoes", "type": "number", "label": "Total de Organizações"},
-            {"name": "org_sociedade_civil", "type": "number", "label": "Sociedade Civil", "desag_key": "desag_org_sc"},
-            {"name": "org_indigenas", "type": "number", "label": "Org. Indígenas", "desag_key": "desag_org_indigenas"},
-            {"name": "org_extrativistas", "type": "number", "label": "Extrativistas", "desag_key": "desag_org_ext"},
-            {"name": "org_governo", "type": "number", "label": "Governo", "desag_key": "desag_org_governo"},
-            {"name": "foco", "type": "select", "label": "Foco", "options": _foco_options, "desag_key": "tem_foco"},
-        ],
-    }
+    indicadores_config = _build_indicadores_config()
     return render(request, template, {
         'form': form,
         'indicadores_config': indicadores_config,
@@ -948,6 +1198,67 @@ def _build_bound_state_from_instance(registro):
                     'label': label,
                 })
         state['usuarios_adicionais_info'] = usuarios_info
+
+        indicadores_valores = {}
+
+        def _prefix(obj):
+            if obj.indicador_financiador_id:
+                return f'indicadores_fin_{obj.indicador_financiador_id}'
+            return f'indicadores_{obj.indicador_id}'
+
+        for p in Pessoas.objects.filter(atividade_registro=registro):
+            prefix = _prefix(p)
+            for field in (
+                'total_pessoas', 'homens', 'mulheres', 'jovens',
+                'pct_indigenas', 'pct_extrativistas', 'pct_quilombolas',
+                'servidor_publico', 'foco',
+            ):
+                value = getattr(p, field)
+                if value not in (None, ''):
+                    indicadores_valores[f'{prefix}_{field}'] = value
+
+        for o in Organizacoes.objects.filter(atividade_registro=registro):
+            prefix = _prefix(o)
+            for field in (
+                'total_organizacoes', 'org_sociedade_civil', 'org_indigenas',
+                'org_extrativistas', 'org_governo', 'foco',
+            ):
+                value = getattr(o, field)
+                if value not in (None, ''):
+                    indicadores_valores[f'{prefix}_{field}'] = value
+
+        for a in Area.objects.filter(atividade_registro=registro):
+            prefix = _prefix(a)
+            if a.ha_restrito is not None:
+                indicadores_valores[f'{prefix}_ha_restrito'] = a.ha_restrito
+            tis = list(a.tis.values_list('id', flat=True))
+            ucs = list(a.ucs.values_list('id', flat=True))
+            pas = list(a.pas.values_list('id', flat=True))
+            tucs = list(a.tucs.values_list('id', flat=True))
+            if tis:
+                indicadores_valores[f'{prefix}_tis'] = tis
+            if ucs:
+                indicadores_valores[f'{prefix}_ucs'] = ucs
+            if pas:
+                indicadores_valores[f'{prefix}_pas'] = pas
+            if tucs:
+                indicadores_valores[f'{prefix}_tucs'] = tucs
+
+        for f in Fundo.objects.filter(atividade_registro=registro):
+            prefix = _prefix(f)
+            for field in ('quantidade', 'valor_total', 'tipo'):
+                value = getattr(f, field)
+                if value not in (None, ''):
+                    indicadores_valores[f'{prefix}_{field}'] = value
+
+        for pl in Planos.objects.filter(atividade_registro=registro):
+            prefix = _prefix(pl)
+            if pl.plano_id:
+                indicadores_valores[f'{prefix}_plano_id'] = pl.plano_id
+            if pl.situacao_nova:
+                indicadores_valores[f'{prefix}_situacao_nova'] = pl.situacao_nova
+
+        state['indicadores_valores'] = indicadores_valores
     return state
 
 
@@ -1202,14 +1513,23 @@ def _atividade_registro_process(request, template='atividade_registro_form.html'
                         kw['indicador_financiador'] = ind_or_fin
                     else:
                         kw['indicador'] = ind_or_fin
-                    if 'ha_restrito' in data:
+                    if 'ha_restrito' in data and hasattr(Model, 'ha_restrito'):
                         kw['ha_restrito'] = data['ha_restrito']
                     inst = Model(**kw)
                     inst.save()
                     for field in ('tis', 'ucs', 'pas', 'tucs'):
                         if data.get(field):
                             getattr(inst, field).set(data[field])
-                    inst.save()  # recalcula total_ha / totals
+
+                    if Model is Area:
+                        total_ha = float(getattr(inst, 'ha_restrito', None) or 0)
+                        total_ha += sum(float(x or 0) for x in inst.tis.values_list('area', flat=True))
+                        total_ha += sum(float(x or 0) for x in inst.ucs.values_list('area', flat=True))
+                        total_ha += sum(float(x or 0) for x in inst.pas.values_list('area', flat=True))
+                        total_ha += sum(float(x or 0) for x in inst.tucs.values_list('area', flat=True))
+                        Area.objects.filter(pk=inst.pk).update(total_ha=total_ha)
+                    else:
+                        inst.save()  # recalcula totais do model legado, quando houver
 
                 # ── Indicador base — criação dos objetos ────────────────────────
                 for ind_id, data in pessoas_map.items():
@@ -1998,28 +2318,7 @@ def _render_form_v2_para_edicao(request, form, registro, bound_state=None):
     contratos    = Contrato.objects.all()
     leis         = Lei.objects.all()
     modelos_existentes = Modelo.objects.all()
-    _foco_options = [{"value": v, "label": l} for v, l in FOCO_CHOICES]
-    indicadores_config = {
-        "pessoas": [
-            {"name": "total_pessoas", "type": "number", "label": "Total de Pessoas"},
-            {"name": "homens", "type": "number", "label": "Homens", "desag_key": "desag_homens"},
-            {"name": "mulheres", "type": "number", "label": "Mulheres", "desag_key": "desag_mulheres"},
-            {"name": "jovens", "type": "number", "label": "Jovens", "desag_key": "desag_jovens"},
-            {"name": "pct_indigenas", "type": "number", "label": "Indígenas", "desag_key": "desag_pct_indigenas"},
-            {"name": "pct_extrativistas", "type": "number", "label": "Extrativistas", "desag_key": "desag_pct_extrativistas"},
-            {"name": "pct_quilombolas", "type": "number", "label": "Quilombolas", "desag_key": "desag_pct_quilombolas"},
-            {"name": "servidor_publico", "type": "number", "label": "Servidor Público", "desag_key": "desag_servidor_publico"},
-            {"name": "foco", "type": "select", "label": "Foco", "options": _foco_options, "desag_key": "tem_foco"},
-        ],
-        "organizacoes": [
-            {"name": "total_organizacoes", "type": "number", "label": "Total de Organizações"},
-            {"name": "org_sociedade_civil", "type": "number", "label": "Sociedade Civil", "desag_key": "desag_org_sc"},
-            {"name": "org_indigenas", "type": "number", "label": "Org. Indígenas", "desag_key": "desag_org_indigenas"},
-            {"name": "org_extrativistas", "type": "number", "label": "Extrativistas", "desag_key": "desag_org_ext"},
-            {"name": "org_governo", "type": "number", "label": "Governo", "desag_key": "desag_org_governo"},
-            {"name": "foco", "type": "select", "label": "Foco", "options": _foco_options, "desag_key": "tem_foco"},
-        ],
-    }
+    indicadores_config = _build_indicadores_config()
     context = {
         'form': form,
         'indicadores_config': indicadores_config,

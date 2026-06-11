@@ -289,6 +289,25 @@ document.addEventListener('DOMContentLoaded', function () {
         });
     }
 
+    function applyIndicadoresValores(valores) {
+        if (!valores) return;
+        Object.entries(valores).forEach(([name, value]) => {
+            const inputs = document.querySelectorAll(`[name="${CSS.escape(name)}"]`);
+            if (!inputs || inputs.length === 0) return;
+
+            inputs.forEach(input => {
+                if (input.type === 'checkbox') {
+                    const list = Array.isArray(value) ? value.map(String) : [String(value)];
+                    input.checked = list.includes(String(input.value));
+                } else if (input.type === 'radio') {
+                    input.checked = String(input.value) === String(value);
+                } else {
+                    input.value = value ?? '';
+                }
+            });
+        });
+    }
+
     async function hydrateBoundState() {
         const state = readBoundState();
         if (!state || !state.projeto) return;
@@ -328,6 +347,7 @@ document.addEventListener('DOMContentLoaded', function () {
             if (state.atividade) {
                 await loadAndSelectSubatividade(state.atividade, state.subatividade);
                 await loadAndRenderIndicadores(state.projeto, state.atividade);
+                applyIndicadoresValores(state.indicadores_valores);
             }
 
             const targetStep = Number(state.step || 1);
