@@ -31,13 +31,18 @@ from .utils.permissoes import (
     pode_finalizar,
     pode_reabrir,
     pode_descartar,
+    user_pode_ver_registro,
+    user_pode_criar_no_projeto,
 )
+from .utils.identidade import get_equipe_usuario
+from django.db import models as django_models
 from django.views.decorators.csrf import csrf_exempt
 import unicodedata
 import re
 from decimal import Decimal, InvalidOperation
 from django.db import transaction
 from django.core.mail import send_mail
+from django.core.exceptions import ObjectDoesNotExist
 from django.conf import settings
 from django.template.loader import render_to_string
 from xhtml2pdf import pisa
@@ -147,6 +152,12 @@ def load_indicadores(request):
 @login_required
 def atividade_registro_detalhe_view(request, pk):
     atividade_registro = get_object_or_404(AtividadeRegistro, pk=pk)
+
+    # D2 G1: verificar visibilidade por equipe
+    if not user_pode_ver_registro(request.user, atividade_registro):
+        return HttpResponseForbidden(
+            'Você não tem permissão para visualizar este registro.'
+        )
 
     return render(request, 'atividade_registro_detalhe.html', {
         'atividade_registro': atividade_registro,
@@ -512,7 +523,7 @@ def _derivar_equipe_projeto_do_usuario(user, projeto):
         return None
     try:
         membro = user.membroequipe
-    except Exception:
+    except ObjectDoesNotExist:
         return None
     return membro.equipe.equipeprojeto_set.filter(projeto=projeto).first()
 
@@ -577,6 +588,11 @@ def _salvar_rascunho(request, form, template):
             instance.equipe_projeto = _derivar_equipe_projeto_do_usuario(
                 request.user, instance.projeto
             )
+        # D2 G1: bloquear rascunho em projeto sem vínculo de equipe
+        if getattr(instance, 'projeto_id', None):
+            if not user_pode_criar_no_projeto(request.user, instance.projeto):
+                messages.error(request, 'Sua equipe não está vinculada a este projeto.')
+                return _render_form_v2_para_criacao(request, form, template)
         # Bypass any model-level validation: chamar save direto sem full_clean
         instance.save()
         # M2M (form.save_m2m só funciona com instance válida)
@@ -798,6 +814,13 @@ def _build_bound_state_from_instance(registro):
 
 
 def _atividade_registro_process(request, template='atividade_registro_form.html'):
+    # D2 G1: bloquear formulário para usuário sem equipe
+    from ieb.utils.permissoes import user_pode_acessar_formulario
+    if not user_pode_acessar_formulario(request.user):
+        return render(request, 'ieb_sem_equipe.html', {
+            'usuario': request.user,
+        }, status=403)
+
     if request.method == 'POST':
         form = AtividadeRegistroForm(request.POST, request.FILES)
         submit_action = request.POST.get('submit_action', '')
@@ -830,6 +853,12 @@ def _atividade_registro_process(request, template='atividade_registro_form.html'
                 value = form.data.get(field_name, '').strip() if hasattr(form.data, 'get') else ''
                 if not value:
                     form.add_error(field_name, error_msg)
+
+        if form.is_valid():
+            # D2 G1: verificar se user pode criar no projeto selecionado
+            if form.instance.projeto_id:
+                if not user_pode_criar_no_projeto(request.user, form.instance.projeto):
+                    form.add_error('projeto', 'Sua equipe não está vinculada a este projeto.')
 
         if form.is_valid():
             # Bug A fix: only one form.save(); all DB writes inside atomic block
@@ -1666,19 +1695,44 @@ def meus_rascunhos_view(request):
 
     Lista todos os rascunhos ativos do usuário logado (não 5, como era na seção
     do portal). Admin vê seção extra com rascunhos de outros usuários.
+
+    D2 G1: filtrar por equipe (não apenas por usuario).
     """
     is_admin_user = bool(
         request.user and (request.user.is_staff or request.user.is_superuser)
     )
-    meus_rascunhos = (
-        AtividadeRegistro.objects
-        .filter(
-            usuario=request.user,
-            status=AtividadeRegistro.STATUS_RASCUNHO,
+    user_equipe = get_equipe_usuario(request.user)
+
+    # D2 G1: se user tem equipe, filtrar rascunhos por equipe_projeto.equipe;
+    # fallback legado para rascunhos sem equipe_projeto onde usuario=request.user
+    if user_equipe:
+        meus_rascunhos = (
+            AtividadeRegistro.objects
+            .filter(
+                status=AtividadeRegistro.STATUS_RASCUNHO,
+            )
+            .filter(
+                django_models.Q(equipe_projeto__equipe=user_equipe)
+                | django_models.Q(equipe_projeto__isnull=True, usuario=request.user)
+            )
+            .select_related(
+                'projeto', 'componente', 'atividade', 'usuario',
+                'equipe_projeto__equipe__instituicao',
+            )
+            .order_by('-id')
         )
-        .select_related('projeto', 'componente', 'atividade', 'usuario')
-        .order_by('-id')
-    )
+    else:
+        # User sem equipe: mostrar apenas rascunhos próprios (legado)
+        meus_rascunhos = (
+            AtividadeRegistro.objects
+            .filter(
+                usuario=request.user,
+                status=AtividadeRegistro.STATUS_RASCUNHO,
+            )
+            .select_related('projeto', 'componente', 'atividade', 'usuario')
+            .order_by('-id')
+        )
+
     outros_rascunhos = None
     if is_admin_user:
         outros_rascunhos = (
@@ -1713,6 +1767,13 @@ def atividade_registro_editar_view(request, pk):
     - Projeto é FIXO: select de projeto renderiza como disabled na edição.
     Verifica `pode_editar_rascunho` antes de qualquer ação (T2b: admin também).
     """
+    # D2 G1: bloquear formulário para usuário sem equipe
+    from ieb.utils.permissoes import user_pode_acessar_formulario
+    if not user_pode_acessar_formulario(request.user):
+        return render(request, 'ieb_sem_equipe.html', {
+            'usuario': request.user,
+        }, status=403)
+
     registro = get_object_or_404(AtividadeRegistro, pk=pk)
     if not pode_editar_rascunho(registro, request.user):
         return HttpResponseForbidden('Você não tem permissão para editar este registro.')
@@ -1838,6 +1899,13 @@ def atividade_registro_finalizar_view(request, pk):
     Review PR #8: valida campos obrigatórios antes de finalizar,
     pois rascunhos podem ter campos nullable vazios.
     """
+    # D2 G1: bloquear para usuário sem equipe
+    from ieb.utils.permissoes import user_pode_acessar_formulario
+    if not user_pode_acessar_formulario(request.user):
+        return HttpResponseForbidden(
+            'Seu usuário ainda não está vinculado a uma equipe/organização.'
+        )
+
     registro = get_object_or_404(AtividadeRegistro, pk=pk)
     if not pode_finalizar(registro, request.user):
         return HttpResponseForbidden('Você não tem permissão para finalizar este registro.')
@@ -1894,11 +1962,35 @@ def atividade_registro_descartar_view(request, pk):
 
 @login_required
 def monitoramento_registros_view(request):
-    """Listagem de AtividadeRegistro com filtros por programa, projeto, atividade e data."""
+    """Listagem de AtividadeRegistro com filtros por programa, projeto, atividade e data.
+
+    D2 G1: rascunhos de outras equipes não aparecem para não-admin.
+    Finalizados visíveis para todos. Admin vê tudo.
+    """
+    is_admin_user = bool(
+        request.user and (request.user.is_staff or request.user.is_superuser)
+    )
+
     qs = AtividadeRegistro.objects.select_related(
         'projeto', 'componente', 'atividade', 'subatividade',
         'equipe_projeto__equipe', 'usuario',
     ).order_by('-data_inicio')
+
+    # D2 G1: filtrar rascunhos por equipe para não-admin
+    if not is_admin_user:
+        user_equipe = get_equipe_usuario(request.user)
+        if user_equipe:
+            qs = qs.filter(
+                django_models.Q(equipe_projeto__equipe=user_equipe)
+                | django_models.Q(usuario=request.user)
+                | django_models.Q(status=AtividadeRegistro.STATUS_FINALIZADO)
+            )
+        else:
+            # User sem equipe: só vê finalizados + próprios rascunhos
+            qs = qs.filter(
+                django_models.Q(status=AtividadeRegistro.STATUS_FINALIZADO)
+                | django_models.Q(usuario=request.user)
+            )
 
     programa_id = request.GET.get('programa')
     projeto_id = request.GET.get('projeto')

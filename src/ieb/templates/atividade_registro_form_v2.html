@@ -1,4 +1,4 @@
-{% load static %}
+{% load static %}{% load ieb_tags %}
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
@@ -106,10 +106,7 @@
                     <div class="field-group" id="responsavel-registro-group">
                         <label>Responsável pelo preenchimento <span class="required">*</span></label>
                         <div class="responsavel-info">
-                            <span class="responsavel-username"><strong>{{ request.user.username }}</strong></span>
-                            {% if request.user.get_full_name %}
-                                <span class="responsavel-fullname">({{ request.user.get_full_name }})</span>
-                            {% endif %}
+                            <span class="responsavel-username"><strong>{{ request.user|display_com_org }}</strong></span>
                             <small class="hint">Você está registrando como este usuário logado.</small>
                         </div>
                     </div>
