@@ -9,7 +9,16 @@ produto fechada no plano A1 v2 (2026-06-10):
 - Rascunho: SÓ o autor ativo descarta. (Admin não descarta por outro.)
 - Finalizado: ninguém edita diretamente; autor OU admin podem reabrir.
 - Deletado: ninguém interage pela UI comum.
+
+D2 Grupo 1 (2026-06-12): adicionados helpers de visibilidade por equipe
+e gate de formulário para usuário sem equipe vinculada.
 """
+
+from ieb.utils.identidade import (
+    get_membro_equipe,
+    get_equipe_usuario,
+    usuario_tem_equipe,
+)
 
 
 def is_admin(user):
@@ -30,16 +39,16 @@ def pode_editar_rascunho(registro, user):
         return False
     if not registro.is_rascunho:
         return False
-    # A1 v2: admin pode editar rascunho de qualquer usuário
+    # D2 G1: admin precisa de equipe para editar
     if is_admin(user):
-        return True
+        return usuario_tem_equipe(user)
     if not autor_ativo(registro):
         return False
     return registro.usuario_id == user.id
 
 
 def pode_finalizar(registro, user):
-    # A1 v2: admin pode finalizar rascunho de qualquer usuário
+    # D2 G1: admin precisa de equipe para finalizar
     return pode_editar_rascunho(registro, user)
 
 
@@ -67,3 +76,64 @@ def pode_reabrir(registro, user):
     if is_admin(user):
         return True
     return registro.usuario_id == user.id and autor_ativo(registro)
+
+
+# ─── D2 Grupo 1 — Gates de acesso e visibilidade ───
+
+
+def user_pode_acessar_formulario(user):
+    """True se o user pode criar/editar/finalizar via formulário.
+
+    Regras (D2 questionário 2026-06-12):
+    - Usuário comum: precisa ter MembroEquipe vinculado.
+    - Admin: também precisa ter MembroEquipe para criar/editar/finalizar.
+    """
+    if not (user and user.is_authenticated):
+        return False
+    return usuario_tem_equipe(user)
+
+
+def user_pode_ver_registro(user, registro):
+    """True se o user pode ver o registro no detalhe/listagem.
+
+    Regras:
+    - Finalizados: qualquer usuário autenticado pode ver.
+    - Rascunhos: admin vê todos; usuário comum só vê da própria equipe.
+    - Legados sem equipe_projeto: fallback por usuario=request.user.
+    """
+    if not (user and user.is_authenticated):
+        return False
+    # Finalizados: visíveis para todos autenticados
+    if registro.is_finalizado:
+        return True
+    # Rascunhos: admin vê tudo
+    if is_admin(user):
+        return True
+    # Rascunhos de outros: verificar se pertence à mesma equipe
+    ep = getattr(registro, 'equipe_projeto', None)
+    if ep is not None:
+        user_equipe = get_equipe_usuario(user)
+        if user_equipe is not None:
+            return ep.equipe_id == user_equipe.pk
+    # Fallback legado: sem equipe_projeto, verificar se é o autor
+    return registro.usuario_id == user.id
+
+
+def user_pode_criar_no_projeto(user, projeto):
+    """True se o user pode criar registros no projeto.
+
+    Regra: precisa existir EquipeProjeto(equipe=user.equipe, projeto=projeto).
+    Admin com equipe pode criar em qualquer projeto.
+    """
+    if not user_pode_acessar_formulario(user):
+        return False
+    if is_admin(user):
+        # Admin com equipe pode criar em qualquer projeto
+        return True
+    user_equipe = get_equipe_usuario(user)
+    if user_equipe is None:
+        return False
+    from ieb.models import EquipeProjeto
+    return EquipeProjeto.objects.filter(
+        equipe=user_equipe, projeto=projeto
+    ).exists()
