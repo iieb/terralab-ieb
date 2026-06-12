@@ -29,7 +29,7 @@ body {
   color: #fff;
   background:
     linear-gradient(180deg, rgba(68, 34, 14, 0.25), rgba(68, 34, 14, 0.72)),
-    url('https://iieb.org.br/wp-content/uploads/2024/08/020824Lancamento_Protocolos_de_Consulta_BSB101-2.jpg') center/cover no-repeat;
+    url('../images/020824Lancamento_Protocolos_de_consulta_BSB101-2.jpg') center/cover no-repeat;
   overflow: hidden;
 }
 
@@ -48,7 +48,7 @@ body {
   left: 0;
   right: 0;
   height: 28px;
-  background: url('https://iieb.org.br/wp-content/uploads/2023/10/diversidade-textura.svg') repeat-x bottom / auto 28px;
+  background: url('../images/diversidade-textura.svg') repeat-x bottom / auto 28px;
   pointer-events: none;
 }
 
