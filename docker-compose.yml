@@ -56,7 +56,7 @@ services:
       NGINX_SERVER_NAME: ${NGINX_SERVER_NAME:-}
       NGINX_CLIENT_MAX_BODY_SIZE: ${NGINX_CLIENT_MAX_BODY_SIZE:-50M}
       NGINX_PROXY_READ_TIMEOUT: ${NGINX_PROXY_READ_TIMEOUT:-120s}
-      USE_HTTPS: ${USE_HTTPS:-False}
+      TLS_DEV_MODE: ${TLS_DEV_MODE:-true}
     ports:
       - "80:80"
     volumes:

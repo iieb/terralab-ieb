@@ -42,14 +42,17 @@ docker compose exec django python src/manage.py createsuperuser
 
 ## HTTPS em produção
 
-O fluxo de HTTPS agora usa um container `certbot` clássico, com volumes Docker compartilhados para os certificados e para o desafio HTTP-01.
+O fluxo simplificado usa uma única variável pública: `TLS_DEV_MODE`.
+
+- `TLS_DEV_MODE=true` → HTTP only, nunca tenta emitir certificado
+- `TLS_DEV_MODE=false` → HTTPS, reusa certificado existente ou emite um novo no bootstrap
 
 ### O que fica no servidor
 
 - o Nginx continua no container `nginx`
 - os certificados ficam no volume Docker `letsencrypt`
-- os arquivos do desafio HTTP-01 ficam no volume Docker `certbot-www`
-- o container `certbot` faz a renovação automática dos certificados e recarrega o Nginx após renovar, sem expor o socket Docker
+- o bootstrap/renewal de certificado roda no container `certbot` e mantém a renovação a cada 12h
+- enquanto o certificado ainda não existe, o Nginx sobe em HTTP-only para servir o desafio ACME
 
 ### Sequência recomendada para `terra.iieb.org.br`
 
@@ -61,36 +64,25 @@ cp .env.example .env
 # ALLOWED_HOSTS=terra.iieb.org.br,localhost,127.0.0.1
 # CSRF_TRUSTED_ORIGINS=https://terra.iieb.org.br
 # LETSENCRYPT_EMAIL=seu-email@iieb.org.br
-# USE_HTTPS=False
+# TLS_DEV_MODE=false
 #
-# Ao ligar HTTPS, não mantenha SECURE_SSL_REDIRECT/SESSION_COOKIE_SECURE/
-# CSRF_COOKIE_SECURE fixados como False no .env; o settings.py já ativa
-# esses defaults quando USE_HTTPS=True.
+# Para desenvolvimento local, mantenha TLS_DEV_MODE=true.
 
-docker compose -f docker-compose.yml up -d --build
+# dev/local: sobe só o stack HTTP
+# docker compose up -d --build
 
-# emitir o primeiro certificado usando o desafio HTTP-01
-set -a
-. ./.env
-set +a
-docker compose -f docker-compose.yml -f docker-compose.https.yml run --rm certbot \
-  certonly --webroot -w /var/www/certbot \
-  -d terra.iieb.org.br \
-  --email "$LETSENCRYPT_EMAIL" \
-  --agree-tos --no-eff-email --non-interactive
-
-# depois de emitir o certificado, editar o .env e trocar USE_HTTPS=True
-docker compose -f docker-compose.yml -f docker-compose.https.yml up -d --build
+# produção: bootstrap de cert + nginx HTTPS
+# docker compose -f docker-compose.yml -f docker-compose.https.yml up -d --build
 ```
 
 Esse fluxo faz o Nginx:
 
 - responder em HTTP no `/.well-known/acme-challenge/` para o Let’s Encrypt
-- redirecionar o restante do HTTP para HTTPS quando `USE_HTTPS=True`
+- redirecionar o restante do HTTP para HTTPS quando `TLS_DEV_MODE=false`
 - servir `/static/` e `/media/`
 - repassar `X-Forwarded-Proto=https` para o Django
 
-O Django, por sua vez, usa `SECURE_SSL_REDIRECT`, cookies seguros e `CSRF_TRUSTED_ORIGINS` quando `USE_HTTPS=True`.
+O Django, por sua vez, deriva `SECURE_SSL_REDIRECT`, cookies seguros e `CSRF_TRUSTED_ORIGINS` do mesmo `TLS_DEV_MODE`.
 
 ## Desenvolvimento local IEB sem GeoNode
 
@@ -103,7 +95,7 @@ cp .env.example .env
 
 # 2. Subir serviços
 # Use --build quando houver alterações no código, pois o compose não faz bind mount do repo.
-# O Nginx fica nas portas 80/443; o Django não expõe 8000 para fora.
+# O Nginx fica na porta 80 em dev; no modo TLS, use o override de HTTPS.
 docker compose up -d --build
 ```
 
