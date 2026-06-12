@@ -1,10 +1,12 @@
 import json
-from datetime import date
 from pathlib import Path
 
 from django.conf import settings
+from django.contrib.auth import get_user_model
+from django.core.management import call_command
 from django.core.management.base import BaseCommand, CommandError
 from django.db import transaction
+from django.db.models import Q
 
 from ieb.management.commands.criar_indicadores_danida import INDICADORES_DANIDA
 from ieb.models import (
@@ -15,12 +17,16 @@ from ieb.models import (
     Financiador,
     Indicador,
     Instituicao,
+    MembroEquipe,
     Meta,
     Programa,
     Projeto,
     ProjetoIndicador,
     Subatividade,
+    TIs,
+    UC,
 )
+# Meta permanece importado para uso no resumo final (Meta.objects.filter).
 
 
 DEFAULT_JSON = Path(settings.BASE_DIR).parent / 'data' / 'danida' / 'atividades.json'
@@ -34,13 +40,23 @@ def _truncar(texto, limite=255):
 
 
 class Command(BaseCommand):
-    help = 'Cria dados mínimos Danida/Dinamarca para desenvolvimento local e smoke tests.'
+    help = 'Cria dados mínimos oficiais Danida/Dinamarca para desenvolvimento local.'
 
     def add_arguments(self, parser):
         parser.add_argument(
             '--json',
             default=str(DEFAULT_JSON),
             help=f'Caminho para atividades.json (padrão: {DEFAULT_JSON})',
+        )
+        parser.add_argument(
+            '--metas-json',
+            default=None,
+            help='Caminho do metas_export.json para importar metas oficiais (opcional).',
+        )
+        parser.add_argument(
+            '--limpar-smoke-local',
+            action='store_true',
+            help='Remove artefatos locais de smoke/teste antes de recriar o seed oficial.',
         )
 
     @transaction.atomic
@@ -51,6 +67,9 @@ class Command(BaseCommand):
                 f'Arquivo não encontrado: {json_path}. '
                 'Informe --json com o caminho local para o arquivo interno da organização.'
             )
+
+        if options.get('limpar_smoke_local'):
+            self._limpar_dados_smoke_legados()
 
         data = json.loads(json_path.read_text(encoding='utf-8'))
         if not isinstance(data, list):
@@ -128,20 +147,18 @@ class Command(BaseCommand):
             ProjetoIndicador.objects.get_or_create(projeto=projeto, indicador=indicador)
             indicadores.append(indicador)
 
-        primeira_atividade = (
-            Atividade.objects.filter(componente__projeto=projeto).order_by('codigo').first()
-        )
-        if primeira_atividade:
-            for indicador in indicadores[:3]:
-                Meta.objects.update_or_create(
-                    atividade=primeira_atividade,
-                    indicador=indicador,
-                    defaults={
-                        'base': 0,
-                        'meta': 1,
-                        'data_inicio': date(2026, 1, 1),
-                        'data': date(2026, 12, 31),
-                    },
+        # --- Importar metas reais do metas_export.json (via importar_metas) ---
+        metas_json = options.get('metas_json')
+        if metas_json:
+            metas_json = Path(metas_json)
+            if metas_json.exists():
+                self.stdout.write(f'Importando metas reais de {metas_json}...')
+                call_command('importar_metas', str(metas_json), atualizar=True)
+            else:
+                self.stdout.write(
+                    self.style.WARNING(
+                        f'metas_export.json não encontrado em {metas_json} — metas não importadas'
+                    )
                 )
 
         self.stdout.write(
@@ -154,3 +171,53 @@ class Command(BaseCommand):
             f'Indicadores Danida={Indicador.objects.filter(codigo__startswith="DANIDA-").count()} | '
             f'Metas={Meta.objects.filter(atividade__componente__projeto=projeto).count()}'
         )
+
+    def _limpar_dados_smoke_legados(self):
+        """Remove artefatos locais de smoke/teste que não podem poluir o seed oficial."""
+        removidos = {}
+        User = get_user_model()
+
+        smoke_users = User.objects.filter(
+            Q(username__icontains='smoke') | Q(username='semquipe-test')
+        )
+        removidos['usuarios'] = smoke_users.count()
+        smoke_users.delete()
+
+        smoke_instituicoes = Instituicao.objects.filter(
+            Q(sigla__icontains='smk') |
+            Q(nome__icontains='smoke')
+        )
+        removidos['instituicoes'] = smoke_instituicoes.count()
+
+        smoke_equipes = Equipe.objects.filter(
+            Q(nome__icontains='smoke') |
+            Q(cpf='00000000000') |
+            Q(instituicao__in=smoke_instituicoes)
+        )
+        removidos['equipes'] = smoke_equipes.count()
+        smoke_equipes_ids = list(smoke_equipes.values_list('id', flat=True))
+        if smoke_equipes_ids:
+            MembroEquipe.objects.filter(equipe_id__in=smoke_equipes_ids).delete()
+        smoke_equipes.delete()
+
+        smoke_instituicoes.delete()
+
+        smoke_projetos = Projeto.objects.filter(
+            Q(nome__icontains='smoke') |
+            Q(nome_fant__icontains='smoke')
+        )
+        removidos['projetos'] = smoke_projetos.count()
+        smoke_projetos.delete()
+
+        for model in (TIs, UC):
+            qs = model.objects.filter(Q(nome__icontains='smoke'))
+            removidos[model.__name__] = qs.count()
+            qs.delete()
+
+        if any(removidos.values()):
+            self.stdout.write(
+                self.style.WARNING(
+                    'Limpando artefatos smoke locais: '
+                    + ', '.join(f'{k}={v}' for k, v in removidos.items())
+                )
+            )
