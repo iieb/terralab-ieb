@@ -6,8 +6,6 @@ services:
              python src/manage.py collectstatic --noinput &&
              uwsgi --ini docker/uwsgi.ini"
     env_file: .env
-    ports:
-      - "8000:8000"   # acesso direto para debug; remover em produção
     volumes:
       - media:/app/media
       - static:/app/staticfiles
@@ -53,7 +51,12 @@ services:
 
   nginx:
     image: nginx:alpine
-    env_file: .env
+    environment:
+      DOMAIN: ${DOMAIN:-}
+      NGINX_SERVER_NAME: ${NGINX_SERVER_NAME:-}
+      NGINX_CLIENT_MAX_BODY_SIZE: ${NGINX_CLIENT_MAX_BODY_SIZE:-50M}
+      NGINX_PROXY_READ_TIMEOUT: ${NGINX_PROXY_READ_TIMEOUT:-120s}
+      USE_HTTPS: ${USE_HTTPS:-False}
     ports:
       - "80:80"
     volumes:

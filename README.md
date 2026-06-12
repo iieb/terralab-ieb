@@ -29,6 +29,7 @@ cp .env.example .env
 # Editar .env: SECRET_KEY, DOMAIN, ALLOWED_HOSTS, POSTGRES_PASSWORD, EMAIL_*
 
 # 2. Subir
+# O Nginx fica nas portas 80/443; o Django não expõe 8000 para fora.
 docker compose up -d --build
 
 # 3. Criar superuser
@@ -81,6 +82,7 @@ cp .env.example .env
 
 # 2. Subir serviços
 # Use --build quando houver alterações no código, pois o compose não faz bind mount do repo.
+# O Nginx fica nas portas 80/443; o Django não expõe 8000 para fora.
 docker compose up -d --build
 ```
 
