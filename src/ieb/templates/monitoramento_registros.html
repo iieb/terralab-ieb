@@ -1,4 +1,4 @@
-{% load static %}
+{% load static %}{% load ieb_tags %}
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
@@ -51,6 +51,15 @@
                 <label for="data_fim">Até</label>
                 <input type="date" id="data_fim" name="data_fim" value="{{ filtros.data_fim }}">
             </div>
+            <div class="filter-group">
+                <label for="status">Status</label>
+                <select id="status" name="status">
+                    <option value="">Todos</option>
+                    {% for val, label in status_choices %}
+                    <option value="{{ val }}" {% if filtros.status == val %}selected{% endif %}>{{ label }}</option>
+                    {% endfor %}
+                </select>
+            </div>
             <button type="submit" class="btn-filtrar">Filtrar</button>
             {% if filtros %}
             <a href="{% url 'monitoramento_registros' %}" class="btn-limpar">Limpar</a>
@@ -72,7 +81,9 @@
                     <th>Componente</th>
                     <th>Atividade</th>
                     <th>Responsável</th>
+                    <th>Autor</th>
                     <th>Local</th>
+                    <th>Status</th>
                     <th></th>
                 </tr>
             </thead>
@@ -84,7 +95,15 @@
                     <td class="cell-muted">{{ r.componente.codigo }}</td>
                     <td>{{ r.atividade.nome }}</td>
                     <td class="cell-muted">{{ r.equipe_projeto.equipe.nome }}</td>
+                    <td class="cell-muted">{{ r.usuario|display_com_org }}</td>
                     <td class="cell-muted">{{ r.local }}</td>
+                    <td>
+                        {% if r.status == 'rascunho' %}
+                            <span class="tag tag-rascunho">Rascunho</span>
+                        {% else %}
+                            <span class="tag tag-finalizado">Finalizado</span>
+                        {% endif %}
+                    </td>
                     <td>
                         <a href="{% url 'atividade_registro_detalhe' r.pk %}" class="link-detalhe">Ver →</a>
                     </td>

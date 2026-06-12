@@ -1,0 +1,104 @@
+{% load static %}{% load ieb_tags %}
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Meus Rascunhos — IEB</title>
+    <link rel="stylesheet" href="{% static 'ieb/css/portal.css' %}">
+    <style>
+        .rascunho-list { max-width: 900px; margin: 0 auto; padding: 1.5rem; }
+        .rascunho-card {
+            background: #fff; border: 1px solid #e0e0e0; border-radius: 6px;
+            padding: 1rem 1.25rem; margin-bottom: 1rem;
+            display: flex; justify-content: space-between; align-items: center;
+        }
+        .rascunho-card .info { flex: 1; }
+        .rascunho-card h3 { margin: 0 0 0.25rem 0; font-size: 1.1rem; }
+        .rascunho-card .meta { color: #666; font-size: 0.85rem; }
+        .rascunho-card .actions a { margin-left: 0.5rem; }
+        .empty-state {
+            text-align: center; padding: 3rem 1rem; color: #777;
+        }
+        .admin-section { margin-top: 3rem; padding-top: 2rem; border-top: 2px solid #ddd; }
+        .admin-section h2 { color: #b00; }
+        .badge-admin { background: #b00; color: #fff; padding: 0.15rem 0.5rem; border-radius: 3px; font-size: 0.75rem; }
+    </style>
+</head>
+<body>
+<div class="rascunho-list">
+    <header>
+        <h1>📝 Meus Rascunhos</h1>
+        <p><a href="{% url 'ieb_index' %}">← Voltar ao portal</a></p>
+    </header>
+
+    {% if meus_rascunhos %}
+        {% for rascunho in meus_rascunhos %}
+            <div class="rascunho-card">
+                <div class="info">
+                    <h3>{{ rascunho.atividade.nome|default:"(sem atividade)" }}</h3>
+                    <div class="meta">
+                        {% if rascunho.projeto %}
+                            Projeto: <strong>{{ rascunho.projeto.nome }}</strong>
+                        {% endif %}
+                        {% if rascunho.data_inicio %}
+                            | {{ rascunho.data_inicio|date:"d/m/Y" }}
+                            {% if rascunho.data_final %} → {{ rascunho.data_final|date:"d/m/Y" }}{% endif %}
+                        {% endif %}
+                    </div>
+                    {% if rascunho.descricao %}
+                        <p>{{ rascunho.descricao|truncatechars:120 }}</p>
+                    {% endif %}
+                </div>
+                <div class="actions">
+                    <a href="{% url 'atividade_registro_editar' pk=rascunho.pk %}"
+                       class="btn btn-primary">Continuar editando</a>
+                </div>
+            </div>
+        {% endfor %}
+    {% else %}
+        <div class="empty-state">
+            <p>📭 Nenhum rascunho ativo.</p>
+            <p><a href="{% url 'atividade_registro_v2' %}" class="btn btn-primary">Criar novo registro</a></p>
+        </div>
+    {% endif %}
+
+    {% if is_admin_viewer %}
+        <section class="admin-section">
+            <h2>🔒 Rascunhos de outros usuários <span class="badge-admin">Admin</span></h2>
+            {% if outros_rascunhos %}
+                {% for rascunho in outros_rascunhos %}
+                    <div class="rascunho-card">
+                        <div class="info">
+                            <h3>{{ rascunho.atividade.nome|default:"(sem atividade)" }}</h3>
+                            <div class="meta">
+                                Autor: <strong>{{ rascunho.usuario|display_com_org }}</strong>
+                                {% if rascunho.projeto %}
+                                    | Projeto: {{ rascunho.projeto.nome }}
+                                {% endif %}
+                                {% if rascunho.data_inicio %}
+                                    | {{ rascunho.data_inicio|date:"d/m/Y" }}
+                                {% endif %}
+                            </div>
+                            {% if rascunho.descricao %}
+                                <p>{{ rascunho.descricao|truncatechars:120 }}</p>
+                            {% endif %}
+                        </div>
+                        <div class="actions">
+                            <a href="{% url 'atividade_registro_editar' pk=rascunho.pk %}"
+                               class="btn btn-secondary">Editar como admin</a>
+                            <a href="{% url 'atividade_registro_detalhe' pk=rascunho.pk %}"
+                               class="btn btn-secondary">Ver detalhe</a>
+                        </div>
+                    </div>
+                {% endfor %}
+            {% else %}
+                <div class="empty-state">
+                    <p>Não há rascunhos de outros usuários.</p>
+                </div>
+            {% endif %}
+        </section>
+    {% endif %}
+</div>
+</body>
+</html>

@@ -9,6 +9,8 @@ document.addEventListener('DOMContentLoaded', function () {
     const urlComponentes       = urlContainer.dataset.urlComponentes;
     const urlEquipes           = urlContainer.dataset.urlEquipes;
     const urlEquipesAdicionais = urlContainer.dataset.urlEquipesAdicionais;
+    const urlProjetoOrganizacoes = urlContainer.dataset.urlProjetoOrganizacoes;
+    const urlProjetoUsuarios = urlContainer.dataset.urlProjetoUsuarios;
     const urlAtividades        = urlContainer.dataset.urlAtividades;
     const urlIndicadores       = urlContainer.dataset.urlIndicadores;
     const urlSubatividades     = urlContainer.dataset.urlSubatividades;
@@ -18,6 +20,22 @@ document.addEventListener('DOMContentLoaded', function () {
     // ----------------------------------------------------------------
     let currentStep = 1;
     const totalSteps = 3;
+
+    // A1 v2 (2026-06-10): flag de dados não salvos para alerta beforeunload
+    let formDirty = false;
+    document.getElementById('main-form').addEventListener('input', () => {
+        formDirty = true;
+    });
+    document.getElementById('main-form').addEventListener('submit', () => {
+        formDirty = false;  // submit limpa o flag (sucesso do POST)
+    });
+    window.addEventListener('beforeunload', (e) => {
+        if (formDirty) {
+            e.preventDefault();
+            e.returnValue = '';  // dispara diálogo nativo
+            return '';
+        }
+    });
 
     function goToStep(step) {
         document.querySelectorAll('.form-step').forEach(el => el.classList.remove('active'));
@@ -85,18 +103,271 @@ document.addEventListener('DOMContentLoaded', function () {
     function markInvalid(el) { el.classList.add('invalid'); el.classList.remove('valid');   }
 
     // ----------------------------------------------------------------
-    // Cascata: Projeto → Componente + Equipe
+    // Reidratação após POST inválido
     // ----------------------------------------------------------------
+    async function fetchJson(url) {
+        const r = await fetch(url);
+        if (!r.ok) {
+            const text = await r.text();
+            throw new Error(`HTTP ${r.status}: ${text.substring(0, 300)}`);
+        }
+        return r.json();
+    }
+
+    function readBoundState() {
+        const el = document.getElementById('form-bound-state');
+        if (!el) return {};
+        try { return JSON.parse(el.textContent || '{}'); } catch (e) { return {}; }
+    }
+
+    async function loadAndSelectComponente(projetoId, selectedId) {
+        const select = document.getElementById('id_componente');
+        if (!projetoId) return;
+        const data = await fetchJson(`${urlComponentes}?projeto=${projetoId}`);
+        data.sort((a, b) => a.nome.localeCompare(b.nome));
+        populateSelect(select, data);
+        select.disabled = false;
+        if (selectedId) select.value = String(selectedId);
+    }
+
+    async function loadAndSelectAtividade(componenteId, selectedId) {
+        const select = document.getElementById('id_atividade');
+        if (!componenteId) return;
+        const data = await fetchJson(`${urlAtividades}?componente=${componenteId}`);
+        data.sort((a, b) => a.nome.localeCompare(b.nome));
+        populateSelect(select, data);
+        select.disabled = false;
+        if (selectedId) select.value = String(selectedId);
+    }
+
+    async function loadAndSelectSubatividade(atividadeId, selectedId) {
+        const select = document.getElementById('id_subatividade');
+        const group = document.getElementById('subatividade-group');
+        if (!atividadeId) return;
+        const data = await fetchJson(`${urlSubatividades}?atividade=${atividadeId}`);
+        if (data.length > 0) {
+            populateSelect(select, data);
+            group.style.display = '';
+            if (selectedId) select.value = String(selectedId);
+        }
+    }
+
+    async function loadAndSelectEquipe(projetoId, selectedId) {
+        const select = document.getElementById('id_equipe_projeto');
+        if (!projetoId) return;
+        const data = await fetchJson(`${urlEquipes}?projeto=${projetoId}`);
+        data.sort((a, b) => a.nome.localeCompare(b.nome));
+        populateSelect(select, data);
+        select.disabled = false;
+        if (selectedId) select.value = String(selectedId);
+    }
+
+    const usuariosAdicionaisSelecionados = new Map();
+
+    function renderUsuariosAdicionaisSelecionados() {
+        const resumo = document.getElementById('equipe-adicional-selecionados');
+        const inputs = document.getElementById('usuarios-adicionais-inputs');
+        if (!resumo || !inputs) return;
+        resumo.innerHTML = '';
+        inputs.innerHTML = '';
+        if (usuariosAdicionaisSelecionados.size === 0) {
+            inputs.innerHTML = '<input type="hidden" name="usuarios_adicionais" value="">';
+            resumo.innerHTML = '<p class="hint">Nenhum usuário adicional selecionado.</p>';
+            return;
+        }
+        usuariosAdicionaisSelecionados.forEach((item, userId) => {
+            const input = document.createElement('input');
+            input.type = 'hidden';
+            input.name = 'usuarios_adicionais';
+            input.value = userId;
+            inputs.appendChild(input);
+
+            const badge = document.createElement('span');
+            badge.className = 'selected-item';
+            badge.textContent = item.label;
+            resumo.appendChild(badge);
+        });
+    }
+
+    async function loadOrganizacoesEquipeAdicional(projetoId) {
+        const select = document.getElementById('id_organizacao_equipe_adicional');
+        if (!select || !projetoId) return;
+        const data = await fetchJson(`${urlProjetoOrganizacoes}?projeto=${projetoId}`);
+        select.innerHTML = '<option value="">Selecione uma organização</option>';
+        data.forEach(item => {
+            const option = document.createElement('option');
+            option.value = item.id;
+            option.textContent = item.label || item.sigla || item.nome;
+            select.appendChild(option);
+        });
+    }
+
+    async function loadUsuariosEquipeAdicional(projetoId, instituicaoId) {
+        const container = document.getElementById('usuarios-equipe-adicional');
+        if (!container || !projetoId || !instituicaoId) return;
+        const data = await fetchJson(`${urlProjetoUsuarios}?projeto=${projetoId}&instituicao=${instituicaoId}`);
+        container.innerHTML = '';
+        if (data.length === 0) {
+            container.innerHTML = '<p class="hint">Nenhum usuário encontrado para esta organização.</p>';
+            return;
+        }
+        data.forEach(item => {
+            const label = document.createElement('label');
+            const cb = document.createElement('input');
+            cb.type = 'checkbox';
+            cb.className = 'usuario-adicional-opcao';
+            cb.value = item.user_id;
+            cb.setAttribute('data-label', item.label);
+            if (usuariosAdicionaisSelecionados.has(String(item.user_id))) {
+                cb.checked = true;
+            }
+            label.appendChild(cb);
+            label.appendChild(document.createTextNode(' ' + item.label));
+            container.appendChild(label);
+        });
+    }
+
+    function abrirModalEquipeAdicional() {
+        const projetoId = document.getElementById('id_projeto').value;
+        if (!projetoId) {
+            alert('Selecione um projeto antes de adicionar equipe adicional.');
+            return;
+        }
+        const modal = document.getElementById('modal-equipe-adicional');
+        if (!modal) return;
+        modal.hidden = false;
+        modal.setAttribute('aria-hidden', 'false');
+        loadOrganizacoesEquipeAdicional(projetoId).catch(err => console.error('Erro ao carregar organizações:', err));
+    }
+
+    function fecharModalEquipeAdicional() {
+        const modal = document.getElementById('modal-equipe-adicional');
+        if (!modal) return;
+        modal.hidden = true;
+        modal.setAttribute('aria-hidden', 'true');
+    }
+
+    function confirmarUsuariosEquipeAdicional() {
+        // Remove all users that appear in the current modal's checkboxes
+        // (both checked and unchecked) before re-adding the checked ones.
+        document.querySelectorAll('.usuario-adicional-opcao').forEach(input => {
+            usuariosAdicionaisSelecionados.delete(String(input.value));
+        });
+        document.querySelectorAll('.usuario-adicional-opcao:checked').forEach(input => {
+            usuariosAdicionaisSelecionados.set(String(input.value), {
+                label: input.dataset.label || input.value,
+            });
+        });
+        renderUsuariosAdicionaisSelecionados();
+        fecharModalEquipeAdicional();
+    }
+
+    async function loadEquipeAdicional(projetoId, selectedIds) {
+        usuariosAdicionaisSelecionados.clear();
+        renderUsuariosAdicionaisSelecionados();
+    }
+
+    async function loadAndRenderIndicadores(projetoId, atividadeId) {
+        const container = document.getElementById('indicadores');
+        const hint = document.getElementById('indicadores-hint');
+        if (!projetoId || !atividadeId) return;
+        const data = await fetchJson(`${urlIndicadores}?atividade=${atividadeId}&projeto=${projetoId}`);
+        container.innerHTML = '';
+        if (data.length === 0) {
+            hint.textContent = 'Nenhum indicador cadastrado para esta atividade.';
+            hint.style.display = 'block';
+            return;
+        }
+        hint.style.display = 'none';
+        data.forEach(item => {
+            const config = indicadoresConfig[item.tipo];
+            if (!config) {
+                console.warn(`Tipo de indicador sem configuração: "${item.tipo}"`);
+                return;
+            }
+            container.appendChild(renderIndicador(item, config));
+        });
+    }
+
+    function applyIndicadoresValores(valores) {
+        if (!valores) return;
+        Object.entries(valores).forEach(([name, value]) => {
+            const inputs = document.querySelectorAll(`[name="${CSS.escape(name)}"]`);
+            if (!inputs || inputs.length === 0) return;
+
+            inputs.forEach(input => {
+                if (input.type === 'checkbox') {
+                    const list = Array.isArray(value) ? value.map(String) : [String(value)];
+                    input.checked = list.includes(String(input.value));
+                } else if (input.type === 'radio') {
+                    input.checked = String(input.value) === String(value);
+                } else {
+                    input.value = value ?? '';
+                }
+            });
+        });
+    }
+
+    async function hydrateBoundState() {
+        const state = readBoundState();
+        if (!state || !state.projeto) return;
+
+        try {
+            await loadAndSelectComponente(state.projeto, state.componente);
+        } catch (err) {
+            console.error('Erro ao reidratar componente:', err);
+        }
+
+        try {
+            await loadAndSelectEquipe(state.projeto, state.equipe_projeto);
+        } catch (err) {
+            console.error('Erro ao reidratar equipe:', err);
+        }
+
+        try {
+            await loadEquipeAdicional(state.projeto, state.equipe_adicional || []);
+        } catch (err) {
+            console.error('Erro ao reidratar equipe adicional:', err);
+        }
+
+        // G1-T5: restaurar usuarios adicionais salvos (independente dos selects)
+        if (state.usuarios_adicionais_info && state.usuarios_adicionais_info.length > 0) {
+            state.usuarios_adicionais_info.forEach(info => {
+                usuariosAdicionaisSelecionados.set(String(info.user_id), {
+                    label: info.label,
+                });
+            });
+            renderUsuariosAdicionaisSelecionados();
+        }
+
+        try {
+            if (state.componente) {
+                await loadAndSelectAtividade(state.componente, state.atividade);
+            }
+            if (state.atividade) {
+                await loadAndSelectSubatividade(state.atividade, state.subatividade);
+                await loadAndRenderIndicadores(state.projeto, state.atividade);
+                applyIndicadoresValores(state.indicadores_valores);
+            }
+
+            const targetStep = Number(state.step || 1);
+            if (targetStep >= 1 && targetStep <= totalSteps) {
+                goToStep(targetStep);
+            }
+        } catch (err) {
+            console.error('Erro ao reidratar formulário:', err);
+        }
+    }
+
+
     document.getElementById('id_projeto').addEventListener('change', function () {
         const projetoId = this.value;
 
         const compSelect  = document.getElementById('id_componente');
         const ativSelect  = document.getElementById('id_atividade');
-        const equipeSelect = document.getElementById('id_equipe_projeto');
 
         resetSelect(compSelect,   'Selecione um componente', true);
         resetSelect(ativSelect,   'Selecione uma atividade', true);
-        resetSelect(equipeSelect, 'Selecione', true);
         document.getElementById('indicadores').innerHTML = '';
         resetSelect(document.getElementById('id_subatividade'), 'Selecione uma subatividade');
         document.getElementById('subatividade-group').style.display = 'none';
@@ -111,27 +382,40 @@ document.addEventListener('DOMContentLoaded', function () {
                 compSelect.disabled = false;
             });
 
-        fetch(`${urlEquipes}?projeto=${projetoId}`)
-            .then(r => r.json())
-            .then(data => {
-                data.sort((a, b) => a.nome.localeCompare(b.nome));
-                populateSelect(equipeSelect, data);
-                equipeSelect.disabled = false;
-            });
-
-        fetch(`${urlEquipesAdicionais}?projeto=${projetoId}`)
-            .then(r => r.json())
-            .then(data => {
-                const container = document.getElementById('id_equipe_adicional');
-                container.innerHTML = '';
-                data.sort((a, b) => (a.equipe__nome || '').localeCompare(b.equipe__nome || ''));
-                data.forEach(item => {
-                    const label = document.createElement('label');
-                    label.innerHTML = `<input type="checkbox" name="equipe_adicional" value="${item.id}"> ${item.equipe__nome || item.nome || item.id}`;
-                    container.appendChild(label);
+        const equipeSelect = document.getElementById('id_equipe_projeto');
+        if (equipeSelect) {
+            fetch(`${urlEquipes}?projeto=${projetoId}`)
+                .then(r => r.json())
+                .then(data => {
+                    data.sort((a, b) => a.nome.localeCompare(b.nome));
+                    populateSelect(equipeSelect, data);
+                    equipeSelect.disabled = false;
                 });
-            });
+        }
+
+        loadEquipeAdicional(projetoId, []);
     });
+
+    const btnAdicionarEquipeAdicional = document.getElementById('btn-adicionar-equipe-adicional');
+    if (btnAdicionarEquipeAdicional) {
+        btnAdicionarEquipeAdicional.addEventListener('click', abrirModalEquipeAdicional);
+    }
+    ['btn-fechar-equipe-adicional', 'btn-cancelar-equipe-adicional'].forEach(id => {
+        const btn = document.getElementById(id);
+        if (btn) btn.addEventListener('click', fecharModalEquipeAdicional);
+    });
+    const btnConfirmarEquipeAdicional = document.getElementById('btn-confirmar-equipe-adicional');
+    if (btnConfirmarEquipeAdicional) {
+        btnConfirmarEquipeAdicional.addEventListener('click', confirmarUsuariosEquipeAdicional);
+    }
+    const organizacaoEquipeAdicional = document.getElementById('id_organizacao_equipe_adicional');
+    if (organizacaoEquipeAdicional) {
+        organizacaoEquipeAdicional.addEventListener('change', function () {
+            const projetoId = document.getElementById('id_projeto').value;
+            loadUsuariosEquipeAdicional(projetoId, this.value)
+                .catch(err => console.error('Erro ao carregar usuários:', err));
+        });
+    }
 
     // ----------------------------------------------------------------
     // Cascata: Componente → Atividade
@@ -346,20 +630,127 @@ document.addEventListener('DOMContentLoaded', function () {
     });
 
     // ----------------------------------------------------------------
-    // Validação no submit
+    // Validação no submit (A1 v2: bypass para salvar_rascunho)
     // ----------------------------------------------------------------
+
+    // Mapeamento campo → step + rótulo amigável
+    const FIELD_STEP_MAP = {
+        'projeto':           { step: 1, label: 'Projeto' },
+        'componente':        { step: 1, label: 'Componente' },
+        'atividade':         { step: 1, label: 'Atividade' },
+        'data_inicio':       { step: 1, label: 'Data de início' },
+        'data_final':        { step: 1, label: 'Data de encerramento' },
+        'local':             { step: 1, label: 'Local de realização' },
+        'descricao':         { step: 2, label: 'Descrição da atividade' },
+        'email_organizacao': { step: 3, label: 'E-mail para notificação' },
+    };
+
+    function showValidationModal(errors) {
+        // Remover modal anterior se existir
+        const old = document.getElementById('validation-error-modal');
+        if (old) old.remove();
+
+        const overlay = document.createElement('div');
+        overlay.id = 'validation-error-modal';
+        overlay.style.cssText = 'position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,.5);z-index:10000;display:flex;align-items:center;justify-content:center;';
+
+        const box = document.createElement('div');
+        box.style.cssText = 'background:#fff;border-radius:12px;padding:28px 32px;max-width:440px;width:90%;box-shadow:0 8px 32px rgba(0,0,0,.25);font-family:inherit;';
+
+        const title = document.createElement('h3');
+        title.style.cssText = 'margin:0 0 16px;color:#b71c1c;font-size:1.15rem;';
+        title.textContent = '⚠️ Campos obrigatórios pendentes';
+        box.appendChild(title);
+
+        const list = document.createElement('ul');
+        list.style.cssText = 'margin:0 0 20px;padding:0 0 0 20px;color:#333;line-height:1.8;';
+        errors.forEach(err => {
+            const li = document.createElement('li');
+            li.textContent = err.label + ' (Etapa ' + err.step + ')';
+            li.style.cursor = 'pointer';
+            li.style.transition = 'color .15s';
+            li.addEventListener('mouseenter', () => li.style.color = '#b71c1c');
+            li.addEventListener('mouseleave', () => li.style.color = '#333');
+            li.addEventListener('click', () => {
+                overlay.remove();
+                goToStep(err.step);
+                setTimeout(() => {
+                    const el = document.getElementById('id_' + err.field);
+                    if (el) { el.focus(); el.scrollIntoView({ behavior: 'smooth', block: 'center' }); }
+                }, 150);
+            });
+            list.appendChild(li);
+        });
+        box.appendChild(list);
+
+        const hint = document.createElement('p');
+        hint.style.cssText = 'margin:0 0 16px;font-size:.85rem;color:#666;';
+        hint.textContent = 'Clique em um item para ir direto ao campo.';
+        box.appendChild(hint);
+
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'btn btn-primary';
+        btn.style.cssText = 'width:100%;padding:10px;';
+        btn.textContent = 'Ir para o primeiro campo pendente';
+        btn.addEventListener('click', () => {
+            overlay.remove();
+            const first = errors[0];
+            goToStep(first.step);
+            setTimeout(() => {
+                const el = document.getElementById('id_' + first.field);
+                if (el) { el.focus(); el.scrollIntoView({ behavior: 'smooth', block: 'center' }); }
+            }, 150);
+        });
+        box.appendChild(btn);
+
+        overlay.appendChild(box);
+        document.body.appendChild(overlay);
+        overlay.addEventListener('click', (e) => { if (e.target === overlay) overlay.remove(); });
+    }
+
     document.getElementById('main-form').addEventListener('submit', function (e) {
-        let valid = true;
-        for (let s = 1; s <= totalSteps; s++) {
-            if (!validateStep(s)) {
-                valid = false;
-                if (currentStep !== s) goToStep(s);
-                break;
+        // A1 v2 (2026-06-10): se o botão clicado foi "Salvar Rascunho",
+        // pula a validação client-side. O servidor também não valida.
+        const submitter = e.submitter;
+        const submitAction = (submitter && submitter.name === 'submit_action')
+            ? submitter.value : '';
+        if (submitAction === 'salvar_rascunho') {
+            formDirty = false;  // impede alerta de saída
+            return;  // deixa o form submeter sem validateStep
+        }
+
+        // Coletar TODOS os erros de TODAS as etapas
+        const errors = [];
+        let firstErrorStep = null;
+        for (const [field, info] of Object.entries(FIELD_STEP_MAP)) {
+            const el = document.getElementById('id_' + field);
+            if (!el) continue;
+            // Para selects, verificar se tem valor
+            const val = (el.value || '').trim();
+            if (!val) {
+                errors.push({ field, step: info.step, label: info.label });
+                if (firstErrorStep === null) firstErrorStep = info.step;
             }
         }
-        if (!valid) {
+
+        // Checar datas invertidas
+        const di = document.getElementById('id_data_inicio');
+        const df = document.getElementById('id_data_final');
+        if (di && df && di.value && df.value && df.value < di.value) {
+            if (!errors.find(e => e.field === 'data_final')) {
+                errors.push({ field: 'data_final', step: 1, label: 'Data final anterior à data de início' });
+                if (firstErrorStep === null) firstErrorStep = 1;
+            }
+        }
+
+        if (errors.length > 0) {
             e.preventDefault();
-            alert('Por favor, preencha todos os campos obrigatórios.');
+            showValidationModal(errors);
+            // Navegar para a etapa do primeiro erro
+            if (firstErrorStep !== null && currentStep !== firstErrorStep) {
+                goToStep(firstErrorStep);
+            }
         }
     });
 
@@ -424,5 +815,10 @@ document.addEventListener('DOMContentLoaded', function () {
         const label = input.closest('.file-upload-area').querySelector('.file-label');
         if (label) label.dataset.default = label.textContent;
     });
+
+    renderUsuariosAdicionaisSelecionados();
+
+    // Reidratar formulário se houver estado bound (após POST inválido)
+    hydrateBoundState();
 
 });

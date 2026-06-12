@@ -11,6 +11,9 @@ staticfiles/
 media/
 db.sqlite3
 
+# Dados internos da organização
+/data/danida/*.json
+
 # Docker
 *.sock
 

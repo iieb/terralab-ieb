@@ -1,4 +1,4 @@
-{% load static %}
+{% load static %}{% load ieb_tags %}
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
@@ -26,17 +26,17 @@
 
     <!-- Barra de progresso -->
     <div class="stepper">
-        <div class="step active" data-step="1">
+        <div class="step{% if bound_state.step|default:1 == 1 %} active{% endif %}" data-step="1">
             <div class="step-circle">1</div>
             <span class="step-label">Identificação</span>
         </div>
         <div class="step-line"></div>
-        <div class="step" data-step="2">
+        <div class="step{% if bound_state.step|default:1 == 2 %} active{% endif %}" data-step="2">
             <div class="step-circle">2</div>
             <span class="step-label">Detalhamento</span>
         </div>
         <div class="step-line"></div>
-        <div class="step" data-step="3">
+        <div class="step{% if bound_state.step|default:1 == 3 %} active{% endif %}" data-step="3">
             <div class="step-circle">3</div>
             <span class="step-label">Indicadores</span>
         </div>
@@ -49,7 +49,7 @@
         <!-- ================================================================
              ETAPA 1 — IDENTIFICAÇÃO
         ================================================================ -->
-        <div class="form-step active" id="step-1">
+        <div class="form-step{% if bound_state.step|default:1 == 1 %} active{% endif %}" id="step-1">
             <div class="card">
                 <div class="card-header">
                     <span class="card-icon">&#128196;</span>
@@ -59,10 +59,10 @@
 
                     <div class="field-group">
                         <label for="id_projeto">Projeto <span class="required">*</span></label>
-                        <select id="id_projeto" name="projeto" required>
+                        <select id="id_projeto" name="projeto">
                             <option value="">Selecione um projeto</option>
                             {% for projeto in form.fields.projeto.queryset %}
-                                <option value="{{ projeto.id }}">{{ projeto.nome }}</option>
+                                <option value="{{ projeto.id }}"{% if form.projeto.value|stringformat:'s' == projeto.id|stringformat:'s' %} selected{% endif %}>{{ projeto.nome }}</option>
                             {% endfor %}
                         </select>
                         {{ form.projeto.errors }}
@@ -71,35 +71,44 @@
                     <div class="field-row">
                         <div class="field-group">
                             <label for="id_componente">Componente <span class="required">*</span></label>
-                            <select id="id_componente" name="componente" required disabled>
+                            <select id="id_componente" name="componente"{% if not bound_state.componente_options %} disabled{% endif %}>
                                 <option value="">Selecione um componente</option>
+                                {% for c in bound_state.componente_options %}
+                                    <option value="{{ c.id }}"{% if bound_state.componente|stringformat:'s' == c.id|stringformat:'s' %} selected{% endif %}>{{ c.nome }}</option>
+                                {% endfor %}
                             </select>
                             {{ form.componente.errors }}
                         </div>
 
                         <div class="field-group">
                             <label for="id_atividade">Atividade <span class="required">*</span></label>
-                            <select id="id_atividade" name="atividade" required disabled>
+                            <select id="id_atividade" name="atividade"{% if not bound_state.atividade_options %} disabled{% endif %}>
                                 <option value="">Selecione uma atividade</option>
+                                {% for a in bound_state.atividade_options %}
+                                    <option value="{{ a.id }}"{% if bound_state.atividade|stringformat:'s' == a.id|stringformat:'s' %} selected{% endif %}>{{ a.nome }}</option>
+                                {% endfor %}
                             </select>
                             {{ form.atividade.errors }}
                         </div>
                     </div>
 
-                    <div class="field-group" id="subatividade-group" style="display:none;">
+                    <div class="field-group" id="subatividade-group"{% if not bound_state.subatividade_options %} style="display:none;"{% endif %}>
                         <label for="id_subatividade">Subatividade</label>
                         <select id="id_subatividade" name="subatividade">
                             <option value="">Selecione uma subatividade</option>
+                            {% for s in bound_state.subatividade_options %}
+                                <option value="{{ s.id }}"{% if bound_state.subatividade|stringformat:'s' == s.id|stringformat:'s' %} selected{% endif %}>{{ s.nome }}</option>
+                            {% endfor %}
                         </select>
                         {{ form.subatividade.errors }}
                     </div>
 
-                    <div class="field-group">
-                        <label for="id_equipe_projeto">Responsável pelo preenchimento <span class="required">*</span></label>
-                        <select id="id_equipe_projeto" name="equipe_projeto" required disabled>
-                            <option value="">Selecione</option>
-                        </select>
-                        {{ form.equipe_projeto.errors }}
+                    <div class="field-group" id="responsavel-registro-group">
+                        <label>Responsável pelo preenchimento <span class="required">*</span></label>
+                        <div class="responsavel-info">
+                            <span class="responsavel-username"><strong>{{ request.user|display_com_org }}</strong></span>
+                            <small class="hint">Você está registrando como este usuário logado.</small>
+                        </div>
                     </div>
 
                     <div class="field-row">
@@ -125,7 +134,11 @@
                 </div>
             </div>
 
-            <div class="step-nav right">
+            <div class="step-nav">
+                <button type="submit" name="submit_action" value="salvar_rascunho"
+                        class="btn btn-secondary" formnovalidate>
+                    &#128190; Salvar Rascunho
+                </button>
                 <button type="button" class="btn btn-primary" id="btn-to-step2">Próximo &rarr;</button>
             </div>
         </div>
@@ -133,7 +146,7 @@
         <!-- ================================================================
              ETAPA 2 — DETALHAMENTO
         ================================================================ -->
-        <div class="form-step" id="step-2">
+        <div class="form-step{% if bound_state.step|default:1 == 2 %} active{% endif %}" id="step-2">
             <div class="card">
                 <div class="card-header">
                     <span class="card-icon">&#128221;</span>
@@ -168,7 +181,14 @@
 
                     <div class="field-group">
                         <label>Equipe adicional</label>
-                        <div class="checkbox-group" id="id_equipe_adicional"></div>
+                        <p class="hint">Adicione usuários de organizações vinculadas ao projeto que participaram da atividade.</p>
+                        <button type="button" class="btn btn-secondary" id="btn-adicionar-equipe-adicional">
+                            Adicionar equipe
+                        </button>
+                        <div id="equipe-adicional-selecionados" class="selected-items" aria-live="polite"></div>
+                        <div id="usuarios-adicionais-inputs" hidden>
+                            <input type="hidden" name="usuarios_adicionais" value="">
+                        </div>
                     </div>
 
                 </div>
@@ -176,6 +196,10 @@
 
             <div class="step-nav">
                 <button type="button" class="btn btn-secondary" id="btn-back-to-step1">&larr; Anterior</button>
+                <button type="submit" name="submit_action" value="salvar_rascunho"
+                        class="btn btn-secondary" formnovalidate>
+                    &#128190; Salvar Rascunho
+                </button>
                 <button type="button" class="btn btn-primary" id="btn-to-step3">Próximo &rarr;</button>
             </div>
         </div>
@@ -183,7 +207,7 @@
         <!-- ================================================================
              ETAPA 3 — INDICADORES + FINALIZAÇÃO
         ================================================================ -->
-        <div class="form-step" id="step-3">
+        <div class="form-step{% if bound_state.step|default:1 == 3 %} active{% endif %}" id="step-3">
             <div class="card">
                 <div class="card-header">
                     <span class="card-icon">&#128200;</span>
@@ -205,7 +229,8 @@
                 <div class="card-body">
                     <div class="field-group">
                         <label for="id_email_organizacao">E-mail para notificação <span class="required">*</span></label>
-                        <input type="email" id="id_email_organizacao" name="email_organizacao" required
+                        <input type="email" id="id_email_organizacao" name="email_organizacao"
+                               value="{{ form.email_organizacao.value|default_if_none:'' }}"
                                placeholder="email@organizacao.org.br">
                         {{ form.email_organizacao.errors }}
                     </div>
@@ -214,17 +239,53 @@
 
             <div class="step-nav">
                 <button type="button" class="btn btn-secondary" id="btn-back-to-step2">&larr; Anterior</button>
-                <button type="submit" class="btn btn-success">&#10003; Salvar registro</button>
+                <button type="submit" name="submit_action" value="salvar_rascunho"
+                        class="btn btn-secondary" formnovalidate>
+                    &#128190; Salvar Rascunho
+                </button>
+                <button type="submit" name="submit_action" value="finalizar"
+                        class="btn btn-success">
+                    &#10003; Finalizar e Enviar
+                </button>
             </div>
         </div>
 
     </form>
+
+    <div id="modal-equipe-adicional" class="modal" hidden aria-hidden="true" role="dialog" aria-labelledby="modal-equipe-adicional-title">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 id="modal-equipe-adicional-title">Adicionar equipe adicional</h3>
+                <button type="button" class="modal-close" id="btn-fechar-equipe-adicional" aria-label="Fechar">&times;</button>
+            </div>
+            <div class="modal-body">
+                <div class="field-group">
+                    <label for="id_organizacao_equipe_adicional">Organização</label>
+                    <select id="id_organizacao_equipe_adicional">
+                        <option value="">Selecione uma organização</option>
+                    </select>
+                </div>
+                <div class="field-group">
+                    <label>Usuários vinculados à organização</label>
+                    <div id="usuarios-equipe-adicional" class="checkbox-group">
+                        <p class="hint">Selecione uma organização para carregar os usuários.</p>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" id="btn-cancelar-equipe-adicional">Cancelar</button>
+                <button type="button" class="btn btn-primary" id="btn-confirmar-equipe-adicional">Adicionar selecionados</button>
+            </div>
+        </div>
+    </div>
 </div>
 
 <div id="url-container"
      data-url-componentes="{% url 'load_componentes' %}"
      data-url-equipes="{% url 'load_equipes' %}"
      data-url-equipes-adicionais="{% url 'load_equipes_adicionais' %}"
+     data-url-projeto-organizacoes="{% url 'load_projeto_organizacoes' %}"
+     data-url-projeto-usuarios="{% url 'load_projeto_usuarios' %}"
      data-url-atividades="{% url 'load_atividades' %}"
      data-url-indicadores="{% url 'load_indicadores' %}"
      data-url-subatividades="{% url 'load_subatividades' %}"
@@ -235,7 +296,8 @@
 <script>
     const indicadoresConfig = {{ indicadores_config|safe }};
 </script>
-<script src="{% static 'ieb/js/script_v2.js' %}"></script>
+<script src="{% static 'ieb/js/script_v2.js' %}?v={{ STATIC_VERSION|default:'2' }}"></script>
 {{ produtos_options|json_script:"produtos-options-data" }}
+{{ bound_state_json|json_script:"form-bound-state" }}
 </body>
 </html>

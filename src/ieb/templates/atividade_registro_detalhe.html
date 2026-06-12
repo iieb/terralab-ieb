@@ -1,4 +1,4 @@
-{% load static %}
+{% load static %}{% load ieb_tags %}
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
@@ -6,6 +6,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Registro — {{ atividade_registro.atividade.nome }}</title>
     <link rel="stylesheet" href="{% static 'ieb/css/detalhe.css' %}">
+    <link rel="stylesheet" href="{% static 'ieb/css/monitoramento.css' %}">
 </head>
 <body>
 
@@ -27,8 +28,13 @@
         <h1>{{ atividade_registro.atividade.nome }}</h1>
         <div class="meta-chips">
             <span class="chip chip-date">{{ atividade_registro.data_inicio|date:"d/m/Y" }} &ndash; {{ atividade_registro.data_final|date:"d/m/Y" }}</span>
-            <span class="chip chip-team">{{ atividade_registro.equipe_projeto.equipe.nome }}</span>
+            {% if atividade_registro.equipe_projeto %}
+            <span class="chip chip-team">Equipe: {{ atividade_registro.equipe_projeto.equipe.nome }}</span>
+            {% endif %}
             <span class="chip chip-place">{{ atividade_registro.local }}</span>
+            {% if atividade_registro.usuario %}
+            <span class="chip chip-author">Responsável pelo preenchimento: <strong>{{ atividade_registro.usuario|display_com_org }}</strong></span>
+            {% endif %}
         </div>
     </header>
 
@@ -293,6 +299,41 @@
         </div>
     </section>
     {% endif %}
+
+    <!-- ── AÇÕES A1 (rascunho / finalizar / reabrir / descartar) ── -->
+    <section class="card">
+        <div class="card-header">
+            <h2>Ações</h2>
+            <span class="tag {% if atividade_registro.status == 'rascunho' %}tag-rascunho{% else %}tag-finalizado{% endif %}">
+                {{ atividade_registro.get_status_display }}
+            </span>
+        </div>
+        <div class="card-body">
+            {% if atividade_registro.deleted_at %}
+                <p class="muted">Este registro foi descartado em {{ atividade_registro.deleted_at|date:"d/m/Y H:i" }}.</p>
+            {% else %}
+                <div class="action-row">
+                    {% if atividade_registro.status == 'rascunho' %}
+                        <a href="{% url 'atividade_registro_editar' atividade_registro.pk %}" class="btn btn-primary">Continuar editando</a>
+                        <form method="post" action="{% url 'atividade_registro_finalizar' atividade_registro.pk %}" style="display:inline;">
+                            {% csrf_token %}
+                            <button type="submit" class="btn btn-success">Finalizar</button>
+                        </form>
+                        <form method="post" action="{% url 'atividade_registro_descartar' atividade_registro.pk %}" style="display:inline;"
+                              onsubmit="return confirm('Tem certeza que deseja descartar este rascunho? Esta ação pode ser revertida pelo admin.');">
+                            {% csrf_token %}
+                            <button type="submit" class="btn btn-danger">Descartar</button>
+                        </form>
+                    {% else %}
+                        <form method="post" action="{% url 'atividade_registro_reabrir' atividade_registro.pk %}" style="display:inline;">
+                            {% csrf_token %}
+                            <button type="submit" class="btn btn-warning">Reabrir como rascunho</button>
+                        </form>
+                    {% endif %}
+                </div>
+            {% endif %}
+        </div>
+    </section>
 
     <!-- ── NAVEGAÇÃO ─────────────────────────────────────────────── -->
     <div class="nav-buttons">

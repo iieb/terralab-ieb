@@ -7,14 +7,18 @@ logger = logging.getLogger(__name__)
 from django.shortcuts import render, redirect, get_object_or_404
 from django.db.models import Count, Q
 from django.db.models.functions import TruncMonth
-from django.http import JsonResponse
+from django.http import HttpResponseForbidden, JsonResponse
 from django.contrib import messages
+from django.contrib.auth import get_user_model
 from django.contrib.auth.decorators import login_required
+from django.views.decorators.http import require_POST
+
 from .forms import AtividadeRegistroForm
 from .models import (
     Programa, Projeto, Componente, Atividade, EquipeProjeto,
     Indicador, IndicadorFinanciador, Meta, MetaFinanciador,
     AtividadeRegistro, AtividadeRegistroFoto, AtividadeRegistroListaPresenca,
+    MembroEquipe, Instituicao,
     Pessoas, Organizacoes, Area, AreasProtegidas, Evento, Rede, PequenoProjeto, Fundo,
     Leis, Planos, Parceria, Parcerias, Plano, PlanoHistorico,
     TIs, UC, PA, TUC,
@@ -24,12 +28,291 @@ from .models import (
     REDE_TIPO_CHOICES,
     INDICADOR_TIPO_CHOICES,
 )
+from .utils.permissoes import (
+    pode_editar_rascunho,
+    pode_finalizar,
+    pode_reabrir,
+    pode_descartar,
+    user_pode_ver_registro,
+    user_pode_criar_no_projeto,
+)
+from .utils.identidade import get_equipe_usuario
+from django.db import models as django_models
+
+
+def _build_indicadores_config():
+    """Retorna o dict completo de indicadores_config para o form v2.
+
+    Chamado por _render_form_v2_para_criacao, edição v1 e edição v2.
+    Fonte única para evitar divergência entre views.
+    """
+    _foco_options = [{"value": v, "label": l} for v, l in FOCO_CHOICES]
+    _fundo_tipo_options = [{"value": v, "label": l} for v, l in [
+        ('publico', 'Público'), ('privado', 'Privado'),
+        ('internacional', 'Internacional'), ('misto', 'Misto'),
+    ]]
+    tis_list = list(TIs.objects.values('id', 'nome'))
+    ucs_list = list(UC.objects.values('id', 'nome'))
+    pas_list = list(PA.objects.values('id', 'nome'))
+    tucs_list = list(TUC.objects.values('id', 'nome'))
+
+    return {
+        "pessoas": [
+            {"name": "total_pessoas", "type": "number", "label": "Total de Pessoas"},
+            {"name": "homens", "type": "number", "label": "Homens", "desag_key": "desag_homens"},
+            {"name": "mulheres", "type": "number", "label": "Mulheres", "desag_key": "desag_mulheres"},
+            {"name": "jovens", "type": "number", "label": "Jovens", "desag_key": "desag_jovens"},
+            {"name": "pct_indigenas", "type": "number", "label": "Indígenas", "desag_key": "desag_pct_indigenas"},
+            {"name": "pct_extrativistas", "type": "number", "label": "Extrativistas", "desag_key": "desag_pct_extrativistas"},
+            {"name": "pct_quilombolas", "type": "number", "label": "Quilombolas", "desag_key": "desag_pct_quilombolas"},
+            {"name": "servidor_publico", "type": "number", "label": "Servidor Público", "desag_key": "desag_servidor_publico"},
+            {"name": "foco", "type": "select", "label": "Foco", "options": _foco_options, "desag_key": "tem_foco"},
+        ],
+        "organizacoes": [
+            {"name": "total_organizacoes", "type": "number", "label": "Total de Organizações"},
+            {"name": "org_sociedade_civil", "type": "number", "label": "Sociedade Civil", "desag_key": "desag_org_sc"},
+            {"name": "org_indigenas", "type": "number", "label": "Org. Indígenas", "desag_key": "desag_org_indigenas"},
+            {"name": "org_extrativistas", "type": "number", "label": "Extrativistas", "desag_key": "desag_org_ext"},
+            {"name": "org_governo", "type": "number", "label": "Governo", "desag_key": "desag_org_governo"},
+            {"name": "foco", "type": "select", "label": "Foco", "options": _foco_options, "desag_key": "tem_foco"},
+        ],
+        "area": [
+            {"name": "ha_restrito", "type": "number", "label": "Área restrita (ha)", "step": "0.01", "desag_key": "desag_restrito"},
+            {"name": "tis", "type": "checkbox", "label": "TIs", "options": [{'value': t['id'], 'label': t['nome']} for t in tis_list], "desag_key": "desag_ti"},
+            {"name": "ucs", "type": "checkbox", "label": "UCs", "options": [{'value': u['id'], 'label': u['nome']} for u in ucs_list], "desag_key": "desag_uc"},
+            {"name": "pas", "type": "checkbox", "label": "PAs", "options": [{'value': p['id'], 'label': p['nome']} for p in pas_list], "desag_key": "desag_pa"},
+            {"name": "tucs", "type": "checkbox", "label": "TUCs", "options": [{'value': t['id'], 'label': t['nome']} for t in tucs_list], "desag_key": "desag_tuc"},
+        ],
+        "fundos": [
+            {"name": "quantidade", "type": "number", "label": "Quantidade"},
+            {"name": "valor_total", "type": "number", "label": "Valor Total (R$)", "step": "0.01"},
+            {"name": "tipo", "type": "select", "label": "Tipo do Fundo", "options": _fundo_tipo_options},
+        ],
+    }
+
+
+def _salvar_indicadores(atividade_registro, post_data):
+    """Persiste indicadores (IEB + Financiador) a partir do POST.
+
+    Deleta indicadores antigos do registro e recria a partir dos dados POST.
+    Suporta os tipos: pessoas, organizacoes, area, fundos, planos.
+    Chamado por _salvar_rascunho e _atividade_registro_process (finalizar).
+    """
+    from django.db import transaction as _tx
+
+    # ── Helpers de parsing ──────────────────────────────────────────────
+    def _int(v):
+        try:
+            return int(v)
+        except (ValueError, TypeError):
+            return None
+
+    def _float(v):
+        try:
+            return float(str(v).replace(',', '.'))
+        except (ValueError, TypeError):
+            return None
+
+    # ── M2M helper (Area com tis/ucs/pas/tucs) ─────────────────────────
+    def _create_m2m_area(ar, ind_or_fin, data, is_fin=False):
+        has_restrito = data.get('ha_restrito') is not None
+        has_m2m = any(data.get(f) for f in ('tis', 'ucs', 'pas', 'tucs'))
+        if not (has_restrito or has_m2m):
+            return
+        kw = {'atividade_registro': ar}
+        if is_fin:
+            kw['indicador_financiador'] = ind_or_fin
+        else:
+            kw['indicador'] = ind_or_fin
+        if 'ha_restrito' in data:
+            kw['ha_restrito'] = data['ha_restrito']
+        inst = Area(**kw)
+        inst.save()
+        for field in ('tis', 'ucs', 'pas', 'tucs'):
+            if data.get(field):
+                getattr(inst, field).set(data[field])
+
+        total_ha = float(inst.ha_restrito or 0)
+        total_ha += sum(float(x or 0) for x in inst.tis.values_list('area', flat=True))
+        total_ha += sum(float(x or 0) for x in inst.ucs.values_list('area', flat=True))
+        total_ha += sum(float(x or 0) for x in inst.pas.values_list('area', flat=True))
+        total_ha += sum(float(x or 0) for x in inst.tucs.values_list('area', flat=True))
+        # Area.save() legado não recalcula total_ha depois do M2M; update evita depender dele.
+        Area.objects.filter(pk=inst.pk).update(total_ha=total_ha)
+
+    # ── Deletar indicadores antigos ─────────────────────────────────────
+    ar = atividade_registro
+    Pessoas.objects.filter(atividade_registro=ar).delete()
+    Organizacoes.objects.filter(atividade_registro=ar).delete()
+    Area.objects.filter(atividade_registro=ar).delete()
+    Fundo.objects.filter(atividade_registro=ar).delete()
+    Planos.objects.filter(atividade_registro=ar).delete()
+
+    # ── Parsing do POST ─────────────────────────────────────────────────
+    # Maps: {indicador_id: {field: value}}
+    pessoas_map = {}
+    organizacoes_map = {}
+    area_map = {}
+    fundos_map = {}
+    planos_map = {}
+    # Maps para IndicadorFinanciador: {fin_id: {field: value}}
+    fin_pessoas_map = {}
+    fin_organizacoes_map = {}
+    fin_area_map = {}
+    fin_fundos_map = {}
+
+    indicadores_por_id = {}
+    indicadores_fin_por_id = {}
+
+    for key in post_data:
+        if not key.startswith('indicadores_'):
+            continue
+
+        is_fin = key.startswith('indicadores_fin_')
+        ind_id = None
+        fin_id = None
+        try:
+            if is_fin:
+                parts = key.split('_', 3)  # ['indicadores', 'fin', '{id}', '{field}']
+                fin_id = int(parts[2])
+                field_name = parts[3]
+                if fin_id not in indicadores_fin_por_id:
+                    indicadores_fin_por_id[fin_id] = IndicadorFinanciador.objects.get(id=fin_id)
+                tipo = indicadores_fin_por_id[fin_id].tipo
+            else:
+                parts = key.split('_', 2)  # ['indicadores', '{id}', '{field}']
+                ind_id = int(parts[1])
+                field_name = parts[2]
+                if ind_id not in indicadores_por_id:
+                    indicadores_por_id[ind_id] = Indicador.objects.get(id=ind_id)
+                tipo = indicadores_por_id[ind_id].tipo
+        except (ValueError, IndexError, Indicador.DoesNotExist, IndicadorFinanciador.DoesNotExist) as e:
+            logger.warning("Indicador inválido no POST — chave=%s erro=%s", key, e)
+            continue
+
+        value = post_data[key]
+
+        if tipo == 'pessoas':
+            _m = fin_pessoas_map if is_fin else pessoas_map
+            d = _m.setdefault(fin_id if is_fin else ind_id, {})
+            if field_name == 'total_pessoas':
+                d['total_pessoas'] = _int(value) or 0
+            elif field_name == 'homens':
+                d['homens'] = _int(value)
+            elif field_name == 'mulheres':
+                d['mulheres'] = _int(value)
+            elif field_name == 'jovens':
+                d['jovens'] = _int(value)
+            elif field_name == 'pct_indigenas':
+                d['pct_indigenas'] = _int(value)
+            elif field_name == 'pct_extrativistas':
+                d['pct_extrativistas'] = _int(value)
+            elif field_name == 'pct_quilombolas':
+                d['pct_quilombolas'] = _int(value)
+            elif field_name == 'servidor_publico':
+                d['servidor_publico'] = _int(value)
+            elif field_name == 'foco':
+                d['foco'] = value
+
+        elif tipo == 'organizacoes':
+            _m = fin_organizacoes_map if is_fin else organizacoes_map
+            d = _m.setdefault(fin_id if is_fin else ind_id, {})
+            if field_name == 'total_organizacoes':
+                d['total_organizacoes'] = _int(value) or 0
+            elif field_name == 'org_sociedade_civil':
+                d['org_sociedade_civil'] = _int(value)
+            elif field_name == 'org_indigenas':
+                d['org_indigenas'] = _int(value)
+            elif field_name == 'org_extrativistas':
+                d['org_extrativistas'] = _int(value)
+            elif field_name == 'org_governo':
+                d['org_governo'] = _int(value)
+            elif field_name == 'foco':
+                d['foco'] = value
+
+        elif tipo == 'area':
+            _m = fin_area_map if is_fin else area_map
+            d = _m.setdefault(fin_id if is_fin else ind_id,
+                              {'tis': [], 'ucs': [], 'pas': [], 'tucs': []})
+            if field_name == 'ha_restrito':
+                d['ha_restrito'] = _float(value)
+            elif field_name in ('tis', 'ucs', 'pas', 'tucs'):
+                d[field_name].extend(post_data.getlist(key))
+
+        elif tipo == 'fundos':
+            _m = fin_fundos_map if is_fin else fundos_map
+            d = _m.setdefault(fin_id if is_fin else ind_id, {})
+            if field_name == 'quantidade':
+                d['quantidade'] = _int(value) or 0
+            elif field_name == 'valor_total':
+                d['valor_total'] = _float(value)
+            elif field_name == 'tipo':
+                d['tipo'] = value
+
+        elif tipo == 'planos' and not is_fin:
+            d = planos_map.setdefault(ind_id, {})
+            if field_name == 'situacao_nova':
+                d['situacao_nova'] = value
+            elif field_name == 'plano_id':
+                d['plano_id'] = _int(value)
+
+    # ── Criação dos objetos ─────────────────────────────────────────────
+    # Indicadores IEB
+    for ind_id, data in pessoas_map.items():
+        ind = indicadores_por_id.get(ind_id)
+        Pessoas.objects.create(atividade_registro=ar, indicador=ind, **data)
+
+    for ind_id, data in organizacoes_map.items():
+        ind = indicadores_por_id.get(ind_id)
+        Organizacoes.objects.create(atividade_registro=ar, indicador=ind, **data)
+
+    for ind_id, data in area_map.items():
+        ind = indicadores_por_id.get(ind_id)
+        _create_m2m_area(ar, ind, data, is_fin=False)
+
+    for ind_id, data in fundos_map.items():
+        ind = indicadores_por_id.get(ind_id)
+        if data.get('quantidade'):
+            Fundo.objects.create(atividade_registro=ar, indicador=ind, **data)
+
+    for ind_id, data in planos_map.items():
+        ind = indicadores_por_id.get(ind_id)
+        plano_id = data.get('plano_id')
+        plano = Plano.objects.filter(pk=plano_id).first() if plano_id else None
+        if data.get('situacao_nova') and plano:
+            Planos.objects.create(
+                atividade_registro=ar,
+                indicador=ind,
+                plano=plano,
+                situacao_nova=data['situacao_nova'],
+            )
+
+    # IndicadoresFinanciador
+    for fin_id, data in fin_pessoas_map.items():
+        ind_fin = indicadores_fin_por_id.get(fin_id)
+        Pessoas.objects.create(atividade_registro=ar, indicador_financiador=ind_fin, **data)
+
+    for fin_id, data in fin_organizacoes_map.items():
+        ind_fin = indicadores_fin_por_id.get(fin_id)
+        Organizacoes.objects.create(atividade_registro=ar, indicador_financiador=ind_fin, **data)
+
+    for fin_id, data in fin_area_map.items():
+        ind_fin = indicadores_fin_por_id.get(fin_id)
+        _create_m2m_area(ar, ind_fin, data, is_fin=True)
+
+    for fin_id, data in fin_fundos_map.items():
+        ind_fin = indicadores_fin_por_id.get(fin_id)
+        if data.get('quantidade'):
+            Fundo.objects.create(atividade_registro=ar, indicador_financiador=ind_fin, **data)
+
+
 from django.views.decorators.csrf import csrf_exempt
 import unicodedata
 import re
 from decimal import Decimal, InvalidOperation
 from django.db import transaction
 from django.core.mail import send_mail
+from django.core.exceptions import ObjectDoesNotExist
 from django.conf import settings
 from django.template.loader import render_to_string
 from xhtml2pdf import pisa
@@ -81,6 +364,84 @@ def load_equipes_adicionais(request):
     projeto_id = request.GET.get('projeto')
     equipes = EquipeProjeto.objects.filter(projeto_id=projeto_id).all()
     return JsonResponse(list(equipes.values('id', 'equipe__nome')), safe=False)
+
+
+@login_required
+def load_projeto_organizacoes(request):
+    projeto_id = request.GET.get('projeto')
+
+    # Validate parameter early
+    if not projeto_id or not str(projeto_id).isdigit():
+        return JsonResponse([], safe=False)
+
+    organizacoes = (
+        Instituicao.objects
+        .filter(equipe__equipeprojeto__projeto_id=projeto_id)
+        .filter(equipe__membroequipe__user__isnull=False)
+        .distinct()
+        .order_by('sigla', 'nome')
+    )
+    data = [
+        {
+            'id': org.id,
+            'nome': org.nome,
+            'sigla': org.sigla,
+            'label': org.sigla or org.nome,
+        }
+        for org in organizacoes
+    ]
+    return JsonResponse(data, safe=False)
+
+
+@login_required
+def load_projeto_usuarios(request):
+    projeto_id = request.GET.get('projeto')
+    instituicao_id = request.GET.get('instituicao')
+
+    # Validate parameters early
+    if not projeto_id or not str(projeto_id).isdigit():
+        return JsonResponse([], safe=False)
+    if not instituicao_id or not str(instituicao_id).isdigit():
+        return JsonResponse([], safe=False)
+
+    User = get_user_model()
+    usuarios = (
+        User.objects
+        .select_related('membroequipe__equipe', 'membroequipe__equipe__instituicao')
+        .filter(
+            membroequipe__equipe__equipeprojeto__projeto_id=projeto_id,
+            membroequipe__equipe__instituicao_id=instituicao_id,
+        )
+        .distinct()
+        .order_by('first_name', 'last_name', 'username')
+    )
+    # Single query: pre-fetch EquipeProjeto IDs to avoid N+1
+    ep_map = dict(
+        EquipeProjeto.objects
+        .filter(projeto_id=projeto_id, equipe__membroequipe__user__in=usuarios)
+        .values_list('equipe__membroequipe__user_id', 'id')
+    )
+    data = []
+    for user in usuarios:
+        equipe = user.membroequipe.equipe
+        ep_id = ep_map.get(user.id)
+        if ep_id is None:
+            continue  # skip if no EquipeProjeto found (shouldn't happen, but safe)
+        nome = user.get_full_name() or user.username
+        org_label = equipe.instituicao.sigla or equipe.instituicao.nome
+        cargo = equipe.cargo or ''
+        label = f'{nome} — {cargo} ({org_label})' if cargo else f'{nome} ({org_label})'
+        data.append({
+            'user_id': user.id,
+            'equipe_projeto_id': ep_id,
+            'nome': nome,
+            'username': user.username,
+            'email': user.email,
+            'cargo': cargo,
+            'organizacao': org_label,
+            'label': label,
+        })
+    return JsonResponse(data, safe=False)
 
 @login_required
 def load_indicadores(request):
@@ -139,6 +500,12 @@ def load_indicadores(request):
 @login_required
 def atividade_registro_detalhe_view(request, pk):
     atividade_registro = get_object_or_404(AtividadeRegistro, pk=pk)
+
+    # D2 G1: verificar visibilidade por equipe
+    if not user_pode_ver_registro(request.user, atividade_registro):
+        return HttpResponseForbidden(
+            'Você não tem permissão para visualizar este registro.'
+        )
 
     return render(request, 'atividade_registro_detalhe.html', {
         'atividade_registro': atividade_registro,
@@ -449,10 +816,18 @@ def enviar_email_notificacao(atividade_registro_id, email_organizacao):
     Por favor, veja os detalhes no sistema.
     """
 
-    # Definir destinatários
-    recipient_list = [settings.MONITORING_EMAIL]
+    # Definir destinatários (T7 — A1 v2 2026-06-10)
+    # Email do form (campo email_organizacao) + MONITORING_EMAIL.
+    # NOTA: A instituição/equipe_projeto/projeto não têm campo email no
+    # schema atual. Quando forem adicionados (decisão 2026-06-10), basta
+    # acrescentar `recipient_list.append(...)` aqui.
+    recipient_list = []
     if email_organizacao:
         recipient_list.append(email_organizacao)
+    if getattr(settings, 'MONITORING_EMAIL', None):
+        recipient_list.append(settings.MONITORING_EMAIL)
+    # Remover duplicatas
+    recipient_list = list(dict.fromkeys(recipient_list))
 
     # Criar o email
     email = EmailMessage(
@@ -483,19 +858,469 @@ def enviar_email_notificacao(atividade_registro_id, email_organizacao):
     # Enviar o e-mail
     email.send()
 
+def _derivar_equipe_projeto_do_usuario(user, projeto):
+    """Tenta derivar equipe_projeto a partir do vínculo User→Equipe do user.
+
+    Retorna o primeiro EquipeProjeto (junção Equipe×Projeto) do user
+    que bate com o projeto do registro, ou None se:
+    - user não tem MembroEquipe vinculado
+    - a Equipe do user não está em nenhum EquipeProjeto desse projeto
+    - a EquipeProjeto do user é None
+    """
+    if user is None or projeto is None:
+        return None
+    try:
+        membro = user.membroequipe
+    except ObjectDoesNotExist:
+        return None
+    return membro.equipe.equipeprojeto_set.filter(projeto=projeto).first()
+
+
 @login_required
 def atividade_registro_view_v2(request):
     """Versão v2 do formulário de registro — mesmo processamento, novo template."""
     return _atividade_registro_process(request, template='atividade_registro_form_v2.html')
 
 
+FIELD_STEP = {
+    'projeto': 1, 'componente': 1, 'atividade': 1, 'subatividade': 1,
+    'equipe_projeto': 1, 'data_inicio': 1, 'data_final': 1, 'local': 1,
+    'descricao': 2, 'fotos': 2, 'lista_presenca': 2, 'equipe_adicional': 2,
+    'email_organizacao': 3,
+}
+
+
+def _first_error_step(form):
+    for field_name in form.errors:
+        return FIELD_STEP.get(field_name, 1)
+    return 1
+
+
+def _equipes_projeto_from_usuarios_adicionais(projeto_id, user_ids):
+    """Converte Django User IDs selecionados no modal para EquipeProjeto.
+
+    UI G1-T5 trabalha com User via MembroEquipe, mas o modelo persistente
+    existente armazena EquipeProjeto em AtividadeRegistro.equipe_adicional.
+    IDs de usuários fora do projeto são ignorados pela filtragem projeto+equipe.
+    """
+    ids = [uid for uid in user_ids if uid]
+    if not projeto_id or not ids:
+        return EquipeProjeto.objects.none()
+
+    return (
+        EquipeProjeto.objects
+        .select_related('equipe', 'equipe__instituicao')
+        .filter(
+            projeto_id=projeto_id,
+            equipe__membroequipe__user_id__in=ids,
+        )
+        .distinct()
+    )
+
+
+def _aplicar_usuarios_adicionais(registro, post_data):
+    """Aplica seleção nova do modal em AtividadeRegistro.equipe_adicional."""
+    usuarios_adicionais_ids = post_data.getlist('usuarios_adicionais')
+    if usuarios_adicionais_ids:
+        registro.equipe_adicional.set(
+            _equipes_projeto_from_usuarios_adicionais(
+                registro.projeto_id,
+                usuarios_adicionais_ids,
+            )
+        )
+
+
+def _salvar_rascunho(request, form, template):
+    """A1 v2: persiste o registro sem nenhuma validação.
+
+    Decisão 2026-06-10: "Salvar Rascunho" aceita QUALQUER dado, inclusive
+    formulários vazios. Não chama form.is_valid(). Cria/atualiza a instance
+    diretamente via form.save(commit=False) e depois persiste.
+
+    Após salvar, redireciona para o form v2 na mesma etapa (não pro detalhe),
+    conforme decisão 2026-06-10 — o usuário fica no wizard com mensagem de sucesso.
+    """
+    with transaction.atomic():
+        # A1 v2: form.save(commit=False) chama full_clean() que valida.
+        # Precisamos pular full_clean() e montar a instance manualmente a
+        # partir de form.cleaned_data (que pode estar vazio). Se não houver
+        # cleaned_data (porque nunca validamos), construímos de form.data.
+        if form.is_bound:
+            try:
+                # Pega o model class e os campos
+                instance = form.save(commit=False)
+            except ValueError:
+                # full_clean() falhou — montar instance manualmente
+                instance = _build_instance_from_form_data(form, request.user)
+        else:
+            instance = form.instance
+
+        # F2 (A1 v2.1): SEMPRE garantir usuario=request.user.
+        # Antes o usuario só era setado no caminho form.is_valid() (linha 805),
+        # e rascunhos ficavam com usuario=NULL.
+        instance.usuario = request.user
+
+        # Garantir status de rascunho (defensivo)
+        if not instance.pk:
+            instance.status = AtividadeRegistro.STATUS_RASCUNHO
+        # Auto-derivar equipe_projeto se veio vazio e projeto foi selecionado
+        if (not instance.equipe_projeto_id
+                and 'equipe_projeto' not in request.POST
+                and getattr(instance, 'projeto_id', None)):
+            instance.equipe_projeto = _derivar_equipe_projeto_do_usuario(
+                request.user, instance.projeto
+            )
+        # D2 G1: bloquear rascunho em projeto sem vínculo de equipe
+        if getattr(instance, 'projeto_id', None):
+            if not user_pode_criar_no_projeto(request.user, instance.projeto):
+                messages.error(request, 'Sua equipe não está vinculada a este projeto.')
+                return _render_form_v2_para_criacao(request, form, template)
+        # Bypass any model-level validation: chamar save direto sem full_clean
+        instance.save()
+        _aplicar_usuarios_adicionais(instance, request.POST)
+        _salvar_indicadores(instance, request.POST)
+        # M2M (form.save_m2m só funciona com instance válida)
+
+    messages.success(request, 'Rascunho salvo com sucesso.')
+    # Re-renderiza o form v2 com a instance persistida e bound_state
+    # populado a partir dela (re-hydration server-side).
+    form = AtividadeRegistroForm(instance=instance)
+    bound_state = _build_bound_state_from_instance(instance)
+    return _render_form_v2_para_criacao(
+        request, form, template, bound_state=bound_state
+    )
+
+
+def _build_instance_from_form_data(form, user):
+    """Monta uma instance de AtividadeRegistro a partir de form.data sem validação.
+
+    Usado quando o form falha full_clean() e precisamos salvar um rascunho parcial.
+    """
+    from .models import AtividadeRegistro
+    instance = AtividadeRegistro()
+    instance.usuario = user
+    # Campos simples (str/int) — atribui diretamente do POST
+    field_map = {
+        'projeto': 'projeto_id',
+        'componente': 'componente_id',
+        'atividade': 'atividade_id',
+        'subatividade': 'subatividade_id',
+        'equipe_projeto': 'equipe_projeto_id',
+        'data_inicio': 'data_inicio',
+        'data_final': 'data_final',
+        'local': 'local',
+        'descricao': 'descricao',
+        'desafios': 'desafios',
+        'propostas': 'propostas',
+        'sucesso': 'sucesso',
+        'melhores_praticas': 'melhores_praticas',
+        'comentarios': 'comentarios',
+        'email_organizacao': 'email_organizacao',
+    }
+    data = form.data
+    date_fields = {'data_inicio', 'data_final'}
+    for form_field, attr in field_map.items():
+        value = data.get(form_field, '')
+        if value:
+            if form_field in date_fields:
+                from datetime import date
+                try:
+                    value = date.fromisoformat(value)
+                except (ValueError, TypeError):
+                    continue
+            setattr(instance, attr, value)
+    return instance
+
+
+def _render_form_v2_para_criacao(request, form, template, bound_state=None):
+    """Renderiza o template v2 com form vazio/com instance, com bound_state opcional."""
+    parcerias    = Parceria.objects.all()
+    planos       = Plano.objects.all()
+    tis_list     = TIs.objects.all()
+    ucs_list     = UC.objects.all()
+    pas_list     = PA.objects.all()
+    tucs_list    = TUC.objects.all()
+    produtos     = Produto.objects.all()
+    contratos    = Contrato.objects.all()
+    leis         = Lei.objects.all()
+    modelos_existentes = Modelo.objects.all()
+    indicadores_config = _build_indicadores_config()
+    return render(request, template, {
+        'form': form,
+        'indicadores_config': indicadores_config,
+        'produtos_options': [{'value': p.id, 'label': p.nome} for p in produtos],
+        'bound_state': bound_state or {},
+        'bound_state_json': _build_bound_state_json(bound_state or {}),
+    })
+
+
+def _build_bound_state(form):
+    if not form.is_bound:
+        return {}
+    indicadores = {}
+    for key in form.data:
+        if key.startswith('indicadores_'):
+            values = form.data.getlist(key)
+            indicadores[key] = values[0] if len(values) == 1 else values
+
+    projeto_id = form.data.get('projeto', '')
+    componente_id = form.data.get('componente', '')
+    atividade_id = form.data.get('atividade', '')
+
+    from .models import Subatividade
+
+    projeto_options = form.fields['projeto'].queryset
+    componente_options = (
+        Componente.objects.filter(projeto_id=projeto_id).order_by('codigo')
+        if projeto_id and str(projeto_id).isdigit() else Componente.objects.none()
+    )
+    atividade_options = (
+        Atividade.objects.filter(componente_id=componente_id).order_by('codigo')
+        if componente_id and str(componente_id).isdigit() else Atividade.objects.none()
+    )
+    subatividade_options = (
+        Subatividade.objects.filter(atividade_id=atividade_id).order_by('id')
+        if atividade_id and str(atividade_id).isdigit() else Subatividade.objects.none()
+    )
+    equipe_projeto_options = (
+        EquipeProjeto.objects.filter(projeto_id=projeto_id)
+        if projeto_id and str(projeto_id).isdigit() else EquipeProjeto.objects.none()
+    )
+
+    return {
+        'projeto': projeto_id,
+        'componente': componente_id,
+        'atividade': atividade_id,
+        'subatividade': form.data.get('subatividade', ''),
+        'equipe_projeto': form.data.get('equipe_projeto', ''),
+        'equipe_adicional': form.data.getlist('equipe_adicional'),
+        'indicadores': indicadores,
+        'step': _first_error_step(form),
+        'projeto_options': projeto_options,
+        'componente_options': componente_options,
+        'atividade_options': atividade_options,
+        'subatividade_options': subatividade_options,
+        'equipe_projeto_options': equipe_projeto_options,
+    }
+
+
+def _build_bound_state_json(bound_state):
+    """Versão JSON-serializável do bound_state (sem QuerySets)."""
+    if not bound_state:
+        return {}
+    return {k: v for k, v in bound_state.items() if not k.endswith('_options')}
+
+
+def _build_bound_state_from_ids(projeto_id, componente_id, atividade_id, subatividade_id, equipe_projeto_id=None):
+    """Helper compartilhado. POST: lê de form.data. GET (edição/criação pós-save): lê do instance.
+
+    Retorna o shape que o template v2 espera: ids, *_options (QuerySets filtrados) e step=1.
+    """
+    from .models import Subatividade
+    projeto_id = projeto_id or ''
+    componente_id = componente_id or ''
+    atividade_id = atividade_id or ''
+    return {
+        'projeto': projeto_id,
+        'componente': componente_id,
+        'atividade': atividade_id,
+        'subatividade': subatividade_id or '',
+        'equipe_projeto': equipe_projeto_id or '',
+        'equipe_adicional': [],
+        'indicadores': {},
+        'step': 1,
+        'projeto_options': Projeto.objects.all(),
+        'componente_options': (
+            Componente.objects.filter(projeto_id=projeto_id).order_by('codigo')
+            if projeto_id and str(projeto_id).isdigit() else Componente.objects.none()
+        ),
+        'atividade_options': (
+            Atividade.objects.filter(componente_id=componente_id).order_by('codigo')
+            if componente_id and str(componente_id).isdigit() else Atividade.objects.none()
+        ),
+        'subatividade_options': (
+            Subatividade.objects.filter(atividade_id=atividade_id).order_by('id')
+            if atividade_id and str(atividade_id).isdigit() else Subatividade.objects.none()
+        ),
+        'equipe_projeto_options': (
+            EquipeProjeto.objects.filter(projeto_id=projeto_id)
+            if projeto_id and str(projeto_id).isdigit() else EquipeProjeto.objects.none()
+        ),
+    }
+
+
+def _build_bound_state_from_form(form):
+    """Constrói bound_state a partir de um form bound (POST path)."""
+    return _build_bound_state_from_ids(
+        form.data.get('projeto'),
+        form.data.get('componente'),
+        form.data.get('atividade'),
+        form.data.get('subatividade'),
+        form.data.get('equipe_projeto'),
+    )
+
+
+def _build_bound_state_from_instance(registro):
+    """Constrói bound_state a partir de uma instance persistida (GET edit / POST rascunho).
+
+    T4 — A1 v2 (2026-06-10): edição de rascunho precisa reidratar selects
+    dependentes. POST de rascunho também precisa (usuário fica no form,
+    então selects devem aparecer com valores salvos).
+    """
+    state = _build_bound_state_from_ids(
+        registro.projeto_id,
+        registro.componente_id,
+        registro.atividade_id,
+        registro.subatividade_id,
+        registro.equipe_projeto_id,
+    )
+    # G1-T5: reidratar usuarios_adicionais a partir de equipe_adicional (M2M)
+    if registro.pk:
+        usuarios_info = []
+        User = get_user_model()
+        for ep in registro.equipe_adicional.select_related(
+            'equipe__instituicao'
+        ).all():
+            membro = MembroEquipe.objects.filter(
+                equipe=ep.equipe
+            ).select_related('user', 'equipe__instituicao').first()
+            if membro and membro.user:
+                user = membro.user
+                nome = user.get_full_name() or user.username
+                org = ep.equipe.instituicao.sigla or ep.equipe.instituicao.nome
+                cargo = ep.equipe.cargo or ''
+                label = f'{nome} — {cargo} ({org})' if cargo else f'{nome} ({org})'
+                usuarios_info.append({
+                    'user_id': user.id,
+                    'equipe_projeto_id': ep.id,
+                    'label': label,
+                })
+        state['usuarios_adicionais_info'] = usuarios_info
+
+        indicadores_valores = {}
+
+        def _prefix(obj):
+            if obj.indicador_financiador_id:
+                return f'indicadores_fin_{obj.indicador_financiador_id}'
+            return f'indicadores_{obj.indicador_id}'
+
+        for p in Pessoas.objects.filter(atividade_registro=registro):
+            prefix = _prefix(p)
+            for field in (
+                'total_pessoas', 'homens', 'mulheres', 'jovens',
+                'pct_indigenas', 'pct_extrativistas', 'pct_quilombolas',
+                'servidor_publico', 'foco',
+            ):
+                value = getattr(p, field)
+                if value not in (None, ''):
+                    indicadores_valores[f'{prefix}_{field}'] = value
+
+        for o in Organizacoes.objects.filter(atividade_registro=registro):
+            prefix = _prefix(o)
+            for field in (
+                'total_organizacoes', 'org_sociedade_civil', 'org_indigenas',
+                'org_extrativistas', 'org_governo', 'foco',
+            ):
+                value = getattr(o, field)
+                if value not in (None, ''):
+                    indicadores_valores[f'{prefix}_{field}'] = value
+
+        for a in Area.objects.filter(atividade_registro=registro):
+            prefix = _prefix(a)
+            if a.ha_restrito is not None:
+                indicadores_valores[f'{prefix}_ha_restrito'] = a.ha_restrito
+            tis = list(a.tis.values_list('id', flat=True))
+            ucs = list(a.ucs.values_list('id', flat=True))
+            pas = list(a.pas.values_list('id', flat=True))
+            tucs = list(a.tucs.values_list('id', flat=True))
+            if tis:
+                indicadores_valores[f'{prefix}_tis'] = tis
+            if ucs:
+                indicadores_valores[f'{prefix}_ucs'] = ucs
+            if pas:
+                indicadores_valores[f'{prefix}_pas'] = pas
+            if tucs:
+                indicadores_valores[f'{prefix}_tucs'] = tucs
+
+        for f in Fundo.objects.filter(atividade_registro=registro):
+            prefix = _prefix(f)
+            for field in ('quantidade', 'valor_total', 'tipo'):
+                value = getattr(f, field)
+                if value not in (None, ''):
+                    indicadores_valores[f'{prefix}_{field}'] = value
+
+        for pl in Planos.objects.filter(atividade_registro=registro):
+            prefix = _prefix(pl)
+            if pl.plano_id:
+                indicadores_valores[f'{prefix}_plano_id'] = pl.plano_id
+            if pl.situacao_nova:
+                indicadores_valores[f'{prefix}_situacao_nova'] = pl.situacao_nova
+
+        state['indicadores_valores'] = indicadores_valores
+    return state
+
+
 def _atividade_registro_process(request, template='atividade_registro_form.html'):
+    # D2 G1: bloquear formulário para usuário sem equipe
+    from ieb.utils.permissoes import user_pode_acessar_formulario
+    if not user_pode_acessar_formulario(request.user):
+        return render(request, 'ieb_sem_equipe.html', {
+            'usuario': request.user,
+        }, status=403)
+
     if request.method == 'POST':
         form = AtividadeRegistroForm(request.POST, request.FILES)
+        submit_action = request.POST.get('submit_action', '')
+
+        # ─── A1 v2 (decisão 2026-06-10): validação ZERO no rascunho ───
+        # Quando o usuário clica "Salvar Rascunho", salvamos o registro
+        # exatamente como veio, sem chamar form.is_valid(). Isso permite
+        # salvar formulários parciais/vazios. Validação completa só no
+        # "Finalizar e Enviar" (ou vazio, comportamento legado).
+        if submit_action == 'salvar_rascunho':
+            return _salvar_rascunho(request, form, template)
+
+        # Demais caminhos: validação completa
+        # F4 (A1 v2.1): campos que antes eram required=True no form agora são
+        # required=False (para permitir rascunho parcial). Para "finalizar" e
+        # para submit_action vazio (comportamento legado do form v1), validamos
+        # manualmente os campos obrigatórios.
+        if submit_action in ('finalizar', ''):
+            required_fields = {
+                'projeto': 'Projeto é obrigatório para finalizar.',
+                'componente': 'Componente é obrigatório para finalizar.',
+                'atividade': 'Atividade é obrigatório para finalizar.',
+                'data_inicio': 'Data de início é obrigatória para finalizar.',
+                'data_final': 'Data de encerramento é obrigatória para finalizar.',
+                'descricao': 'Descrição é obrigatória para finalizar.',
+                'local': 'Local de realização é obrigatório para finalizar.',
+                'email_organizacao': 'E-mail para notificação é obrigatório para finalizar.',
+            }
+            for field_name, error_msg in required_fields.items():
+                value = form.data.get(field_name, '').strip() if hasattr(form.data, 'get') else ''
+                if not value:
+                    form.add_error(field_name, error_msg)
+
+        if form.is_valid():
+            # D2 G1: verificar se user pode criar no projeto selecionado
+            if form.instance.projeto_id:
+                if not user_pode_criar_no_projeto(request.user, form.instance.projeto):
+                    form.add_error('projeto', 'Sua equipe não está vinculada a este projeto.')
+
         if form.is_valid():
             # Bug A fix: only one form.save(); all DB writes inside atomic block
             with transaction.atomic():
+                form.instance.usuario = request.user
+                if not form.instance.equipe_projeto_id and 'equipe_projeto' not in request.POST:
+                    form.instance.equipe_projeto = _derivar_equipe_projeto_do_usuario(
+                        request.user, form.instance.projeto
+                    )
+                # A1: ação do botão (salvar_rascunho / finalizar / vazio)
+                submit_action = request.POST.get('submit_action', '')
                 atividade_registro = form.save()
+                _aplicar_usuarios_adicionais(atividade_registro, request.POST)
+                if submit_action == 'finalizar':
+                    atividade_registro.finalizar()
 
                 for foto in request.FILES.getlist('fotos'):
                     AtividadeRegistroFoto.objects.create(atividade_registro=atividade_registro, foto=foto)
@@ -686,14 +1511,23 @@ def _atividade_registro_process(request, template='atividade_registro_form.html'
                         kw['indicador_financiador'] = ind_or_fin
                     else:
                         kw['indicador'] = ind_or_fin
-                    if 'ha_restrito' in data:
+                    if 'ha_restrito' in data and hasattr(Model, 'ha_restrito'):
                         kw['ha_restrito'] = data['ha_restrito']
                     inst = Model(**kw)
                     inst.save()
                     for field in ('tis', 'ucs', 'pas', 'tucs'):
                         if data.get(field):
                             getattr(inst, field).set(data[field])
-                    inst.save()  # recalcula total_ha / totals
+
+                    if Model is Area:
+                        total_ha = float(getattr(inst, 'ha_restrito', None) or 0)
+                        total_ha += sum(float(x or 0) for x in inst.tis.values_list('area', flat=True))
+                        total_ha += sum(float(x or 0) for x in inst.ucs.values_list('area', flat=True))
+                        total_ha += sum(float(x or 0) for x in inst.pas.values_list('area', flat=True))
+                        total_ha += sum(float(x or 0) for x in inst.tucs.values_list('area', flat=True))
+                        Area.objects.filter(pk=inst.pk).update(total_ha=total_ha)
+                    else:
+                        inst.save()  # recalcula totais do model legado, quando houver
 
                 # ── Indicador base — criação dos objetos ────────────────────────
                 for ind_id, data in pessoas_map.items():
@@ -982,10 +1816,13 @@ def _atividade_registro_process(request, template='atividade_registro_form.html'
 
     produtos_options = [{'value': p.id, 'label': p.nome} for p in produtos]
 
+    bound_state = _build_bound_state(form)
     return render(request, template, {
         'form': form,
         'indicadores_config': indicadores_config,
         'produtos_options': produtos_options,
+        'bound_state': bound_state,
+        'bound_state_json': _build_bound_state_json(bound_state),
     })
 
 
@@ -1285,17 +2122,321 @@ def dash_danida_view(request):
 
 
 @login_required
+def ieb_index_view(request):
+    """Portal inicial do IEB — ponto de entrada autenticado em /ieb/."""
+    total_registros = AtividadeRegistro.objects.count()
+    total_metas = Meta.objects.count()
+    total_metas_financiador = MetaFinanciador.objects.count()
+    # A1: meus rascunhos ativos (do usuário logado)
+    meus_rascunhos = AtividadeRegistro.objects.filter(
+        usuario=request.user,
+        status=AtividadeRegistro.STATUS_RASCUNHO,
+    ).select_related('projeto', 'componente', 'atividade').order_by('-id')[:5]
+    context = {
+        'total_registros': total_registros,
+        'total_metas': total_metas,
+        'total_metas_financiador': total_metas_financiador,
+        'meus_rascunhos': meus_rascunhos,
+    }
+    return render(request, 'ieb_portal.html', context)
+
+
+# ─────────────────────────────────────────────────────────────────────────────
+# A1 v2 (2026-06-10) — Página "Meus Rascunhos" dedicada
+# ─────────────────────────────────────────────────────────────────────────────
+
+
+@login_required
+def meus_rascunhos_view(request):
+    """T6: página dedicada /ieb/meus-rascunhos/.
+
+    Lista todos os rascunhos ativos do usuário logado (não 5, como era na seção
+    do portal). Admin vê seção extra com rascunhos de outros usuários.
+
+    D2 G1: filtrar por equipe (não apenas por usuario).
+    """
+    is_admin_user = bool(
+        request.user and (request.user.is_staff or request.user.is_superuser)
+    )
+    user_equipe = get_equipe_usuario(request.user)
+
+    # D2 G1: se user tem equipe, filtrar rascunhos por equipe_projeto.equipe;
+    # fallback legado para rascunhos sem equipe_projeto onde usuario=request.user
+    if user_equipe:
+        meus_rascunhos = (
+            AtividadeRegistro.objects
+            .filter(
+                status=AtividadeRegistro.STATUS_RASCUNHO,
+            )
+            .filter(
+                django_models.Q(equipe_projeto__equipe=user_equipe)
+                | django_models.Q(equipe_projeto__isnull=True, usuario=request.user)
+            )
+            .select_related(
+                'projeto', 'componente', 'atividade', 'usuario',
+                'equipe_projeto__equipe__instituicao',
+            )
+            .order_by('-id')
+        )
+    else:
+        # User sem equipe: mostrar apenas rascunhos próprios (legado)
+        meus_rascunhos = (
+            AtividadeRegistro.objects
+            .filter(
+                usuario=request.user,
+                status=AtividadeRegistro.STATUS_RASCUNHO,
+            )
+            .select_related('projeto', 'componente', 'atividade', 'usuario')
+            .order_by('-id')
+        )
+
+    outros_rascunhos = None
+    if is_admin_user:
+        outros_rascunhos = (
+            AtividadeRegistro.objects
+            .filter(status=AtividadeRegistro.STATUS_RASCUNHO)
+            .exclude(usuario=request.user)
+            .select_related('projeto', 'componente', 'atividade', 'usuario')
+            .order_by('-id')[:50]  # limite sensato
+        )
+    return render(request, 'meus_rascunhos.html', {
+        'meus_rascunhos': meus_rascunhos,
+        'outros_rascunhos': outros_rascunhos,
+        'is_admin_viewer': is_admin_user,
+    })
+
+
+# ─────────────────────────────────────────────────────────────────────────────
+# A1 — Rascunho / editar / descartar (continuação de atividade_registro_view_v2)
+# ─────────────────────────────────────────────────────────────────────────────
+
+
+@login_required
+def atividade_registro_editar_view(request, pk):
+    """GET/POST para editar um rascunho do usuário logado.
+
+    A1 v2 (2026-06-10):
+    - GET: renderiza form v2 com selects reidratados a partir da instance
+      (T4: _build_bound_state_from_instance).
+    - POST com submit_action='salvar_rascunho': validação ZERO (T3).
+    - POST com submit_action='finalizar' (ou vazio): validação completa +
+      chamada de registro.finalizar() (T5).
+    - Projeto é FIXO: select de projeto renderiza como disabled na edição.
+    Verifica `pode_editar_rascunho` antes de qualquer ação (T2b: admin também).
+    """
+    # D2 G1: bloquear formulário para usuário sem equipe
+    from ieb.utils.permissoes import user_pode_acessar_formulario
+    if not user_pode_acessar_formulario(request.user):
+        return render(request, 'ieb_sem_equipe.html', {
+            'usuario': request.user,
+        }, status=403)
+
+    registro = get_object_or_404(AtividadeRegistro, pk=pk)
+    if not pode_editar_rascunho(registro, request.user):
+        return HttpResponseForbidden('Você não tem permissão para editar este registro.')
+
+    if request.method == 'POST':
+        submit_action = request.POST.get('submit_action', '')
+        form = AtividadeRegistroForm(request.POST, request.FILES, instance=registro)
+
+        # A1 v2: salvar_rascunho ignora validação (consistente com _salvar_rascunho)
+        if submit_action == 'salvar_rascunho':
+            with transaction.atomic():
+                try:
+                    instance = form.save(commit=False)
+                except ValueError:
+                    instance = _build_instance_from_form_data(form, registro.usuario or request.user)
+                # F3 (A1 v2.1): garantir usuario apenas se NULL (registro legado).
+                # NÃO sobrescreve autor original — admin pode editar drafts
+                # de outros sem se tornar o novo autor.
+                if instance.usuario_id is None:
+                    instance.usuario = request.user
+                if not instance.pk:
+                    instance.status = AtividadeRegistro.STATUS_RASCUNHO
+                instance.pk = registro.pk  # garantir que é atualização, não novo
+                instance.save()
+                _salvar_indicadores(instance, request.POST)
+            _aplicar_usuarios_adicionais(instance, request.POST)
+            messages.success(request, 'Rascunho atualizado com sucesso.')
+            form = AtividadeRegistroForm(instance=instance)
+            bound_state = _build_bound_state_from_instance(instance)
+            return _render_form_v2_para_edicao(
+                request, form, instance, bound_state=bound_state
+            )
+
+        # Finalizar (ou vazio): validação completa
+        # F4 (A1 v2.1): validação manual dos campos obrigatórios para finalizar
+        # e para submit_action vazio (comportamento legado).
+        if submit_action in ('finalizar', ''):
+            required_fields = {
+                'projeto': 'Projeto é obrigatório para finalizar.',
+                'componente': 'Componente é obrigatório para finalizar.',
+                'atividade': 'Atividade é obrigatório para finalizar.',
+                'data_inicio': 'Data de início é obrigatória para finalizar.',
+                'data_final': 'Data de encerramento é obrigatória para finalizar.',
+                'descricao': 'Descrição é obrigatória para finalizar.',
+                'local': 'Local de realização é obrigatório para finalizar.',
+                'email_organizacao': 'E-mail para notificação é obrigatório para finalizar.',
+            }
+            for field_name, error_msg in required_fields.items():
+                value = form.data.get(field_name, '').strip() if hasattr(form.data, 'get') else ''
+                if not value:
+                    form.add_error(field_name, error_msg)
+
+        if form.is_valid():
+            with transaction.atomic():
+                registro = form.save()
+                _aplicar_usuarios_adicionais(registro, request.POST)
+                if submit_action == 'finalizar':
+                    registro.finalizar()
+            messages.success(request, 'Registro atualizado.')
+            return redirect('atividade_registro_detalhe', pk=registro.pk)
+    else:
+        form = AtividadeRegistroForm(instance=registro)
+
+    # GET ou POST com erros: renderiza com bound_state da instance
+    bound_state = _build_bound_state_from_instance(registro)
+    return _render_form_v2_para_edicao(
+        request, form, registro, bound_state=bound_state
+    )
+
+
+def _render_form_v2_para_edicao(request, form, registro, bound_state=None):
+    """Renderiza o template v2 com `form` ligado a uma instance existente.
+
+    T4 (A1 v2): passa bound_state + bound_state_json para o template,
+    reidratando os selects dependentes.
+    """
+    parcerias    = Parceria.objects.all()
+    planos       = Plano.objects.all()
+    tis_list     = TIs.objects.all()
+    ucs_list     = UC.objects.all()
+    pas_list     = PA.objects.all()
+    tucs_list    = TUC.objects.all()
+    produtos     = Produto.objects.all()
+    contratos    = Contrato.objects.all()
+    leis         = Lei.objects.all()
+    modelos_existentes = Modelo.objects.all()
+    indicadores_config = _build_indicadores_config()
+    context = {
+        'form': form,
+        'indicadores_config': indicadores_config,
+        'produtos_options': [{'value': p.id, 'label': p.nome} for p in produtos],
+        'edicao_registro': registro,
+        'modo_edicao': True,
+        'bound_state': bound_state or {},
+        'bound_state_json': _build_bound_state_json(bound_state or {}),
+    }
+    return render(request, 'atividade_registro_form_v2.html', context)
+
+
+@login_required
+@require_POST
+def atividade_registro_finalizar_view(request, pk):
+    """POST-only: finaliza um rascunho do usuário logado.
+
+    Review PR #8: valida campos obrigatórios antes de finalizar,
+    pois rascunhos podem ter campos nullable vazios.
+    """
+    # D2 G1: bloquear para usuário sem equipe
+    from ieb.utils.permissoes import user_pode_acessar_formulario
+    if not user_pode_acessar_formulario(request.user):
+        return HttpResponseForbidden(
+            'Seu usuário ainda não está vinculado a uma equipe/organização.'
+        )
+
+    registro = get_object_or_404(AtividadeRegistro, pk=pk)
+    if not pode_finalizar(registro, request.user):
+        return HttpResponseForbidden('Você não tem permissão para finalizar este registro.')
+
+    # Validar campos obrigatórios antes de finalizar
+    missing = []
+    required = {
+        'componente': 'Componente',
+        'atividade': 'Atividade',
+        'data_inicio': 'Data de início',
+        'data_final': 'Data de encerramento',
+        'descricao': 'Descrição',
+        'local': 'Local de realização',
+        'email_organizacao': 'E-mail para notificação',
+    }
+    if not registro.projeto:
+        missing.append('Projeto')
+    for field, label in required.items():
+        val = getattr(registro, field, None)
+        if not val:
+            missing.append(label)
+    if missing:
+        messages.error(request, f'Não é possível finalizar. Campos obrigatórios pendentes: {", ".join(missing)}')
+        return redirect('atividade_registro_detalhe', pk=registro.pk)
+
+    registro.finalizar()
+    messages.success(request, 'Registro finalizado.')
+    return redirect('atividade_registro_detalhe', pk=registro.pk)
+
+
+@login_required
+@require_POST
+def atividade_registro_reabrir_view(request, pk):
+    """POST-only: reabre um registro finalizado (autor ou admin)."""
+    registro = get_object_or_404(AtividadeRegistro, pk=pk)
+    if not pode_reabrir(registro, request.user):
+        return HttpResponseForbidden('Você não tem permissão para reabrir este registro.')
+    registro.reabrir()
+    messages.success(request, 'Registro reaberto como rascunho.')
+    return redirect('atividade_registro_detalhe', pk=registro.pk)
+
+
+@login_required
+@require_POST
+def atividade_registro_descartar_view(request, pk):
+    """POST-only: descarta (soft delete) um rascunho do usuário logado."""
+    registro = get_object_or_404(AtividadeRegistro, pk=pk)
+    if not pode_descartar(registro, request.user):
+        return HttpResponseForbidden('Você não tem permissão para descartar este registro.')
+    registro.soft_delete()
+    messages.success(request, 'Registro descartado.')
+    return redirect('ieb_index')
+
+
+@login_required
 def monitoramento_registros_view(request):
-    """Listagem de AtividadeRegistro com filtros por programa, projeto, atividade e data."""
+    """Listagem de AtividadeRegistro com filtros por programa, projeto, atividade e data.
+
+    D2 G1: rascunhos de outras equipes não aparecem para não-admin.
+    Finalizados visíveis para todos. Admin vê tudo.
+    """
+    is_admin_user = bool(
+        request.user and (request.user.is_staff or request.user.is_superuser)
+    )
+
     qs = AtividadeRegistro.objects.select_related(
-        'projeto', 'componente', 'atividade', 'subatividade', 'equipe_projeto__equipe'
+        'projeto', 'componente', 'atividade', 'subatividade',
+        'equipe_projeto__equipe', 'usuario',
     ).order_by('-data_inicio')
+
+    # D2 G1: filtrar rascunhos por equipe para não-admin
+    if not is_admin_user:
+        user_equipe = get_equipe_usuario(request.user)
+        if user_equipe:
+            qs = qs.filter(
+                django_models.Q(equipe_projeto__equipe=user_equipe)
+                | django_models.Q(usuario=request.user)
+                | django_models.Q(status=AtividadeRegistro.STATUS_FINALIZADO)
+            )
+        else:
+            # User sem equipe: só vê finalizados + próprios rascunhos
+            qs = qs.filter(
+                django_models.Q(status=AtividadeRegistro.STATUS_FINALIZADO)
+                | django_models.Q(usuario=request.user)
+            )
 
     programa_id = request.GET.get('programa')
     projeto_id = request.GET.get('projeto')
     atividade_id = request.GET.get('atividade')
     data_inicio = request.GET.get('data_inicio')
     data_fim = request.GET.get('data_fim')
+    status = request.GET.get('status', '')
 
     if programa_id:
         qs = qs.filter(projeto__programas__id=programa_id)
@@ -1307,6 +2448,9 @@ def monitoramento_registros_view(request):
         qs = qs.filter(data_inicio__gte=data_inicio)
     if data_fim:
         qs = qs.filter(data_inicio__lte=data_fim)
+    # A1: filtro opcional por status
+    if status in (AtividadeRegistro.STATUS_RASCUNHO, AtividadeRegistro.STATUS_FINALIZADO):
+        qs = qs.filter(status=status)
 
     registros = qs.distinct()
 
@@ -1317,6 +2461,7 @@ def monitoramento_registros_view(request):
         'projetos': Projeto.objects.filter(projeto_pai__isnull=True).order_by('nome_fant'),
         'atividades': Atividade.objects.select_related('componente__projeto').order_by('codigo') if projeto_id else [],
         'filtros': request.GET,
+        'status_choices': AtividadeRegistro.STATUS_CHOICES,
     }
     return render(request, 'monitoramento_registros.html', context)
 
