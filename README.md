@@ -49,7 +49,7 @@ O fluxo de HTTPS agora usa um container `certbot` clássico, com volumes Docker 
 - o Nginx continua no container `nginx`
 - os certificados ficam no volume Docker `letsencrypt`
 - os arquivos do desafio HTTP-01 ficam no volume Docker `certbot-www`
-- o container `certbot` faz a renovação automática dos certificados e recarrega o Nginx após renovar
+- o container `certbot` faz a renovação automática dos certificados e recarrega o Nginx após renovar, sem expor o socket Docker
 
 ### Sequência recomendada para `terra.iieb.org.br`
 
