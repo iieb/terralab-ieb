@@ -1,29 +1,23 @@
 services:
   nginx:
-    environment:
-      SSL_CERTIFICATE: ${SSL_CERTIFICATE:-}
-      SSL_CERTIFICATE_KEY: ${SSL_CERTIFICATE_KEY:-}
-      NGINX_SSL_CIPHERS: ${NGINX_SSL_CIPHERS:-ECDHE-ECDSA-AES128-GCM-SHA256:ECDHE-RSA-AES128-GCM-SHA256:ECDHE-ECDSA-AES256-GCM-SHA384:ECDHE-RSA-AES256-GCM-SHA384:ECDHE-ECDSA-CHACHA20-POLY1305:ECDHE-RSA-CHACHA20-POLY1305:DHE-RSA-AES128-GCM-SHA256:DHE-RSA-AES256-GCM-SHA384}
-      NGINX_SSL_SESSION_TIMEOUT: ${NGINX_SSL_SESSION_TIMEOUT:-1d}
     ports:
       - "443:443"
     volumes:
       - letsencrypt:/etc/letsencrypt:ro
       - certbot-www:/var/www/certbot:ro
+    depends_on:
+      certbot-bootstrap:
+        condition: service_completed_successfully
 
-  certbot:
+  certbot-bootstrap:
     build:
       context: .
       dockerfile: docker/certbot/Dockerfile
-    restart: unless-stopped
-    depends_on:
-      - nginx
-    pid: service:nginx
+    command: ["/usr/local/bin/bootstrap-certificates.sh"]
+    environment:
+      DOMAIN: ${DOMAIN:-}
+      LETSENCRYPT_EMAIL: ${LETSENCRYPT_EMAIL:-}
+      TLS_DEV_MODE: ${TLS_DEV_MODE:-false}
     volumes:
       - letsencrypt:/etc/letsencrypt
       - certbot-www:/var/www/certbot
-    command: >
-      sh -c "trap exit TERM; while :; do
-        certbot renew --webroot -w /var/www/certbot --quiet --deploy-hook /usr/local/bin/reload-nginx.sh;
-        sleep 12h & wait $${!};
-      done"
