@@ -50,7 +50,8 @@ EOF
 else
     : "${DOMAIN:?DOMAIN is required when TLS_DEV_MODE=false}"
 
-    cat > "$CONF_FILE" <<EOF
+    if [ -f "$SSL_CERTIFICATE" ] && [ -f "$SSL_CERTIFICATE_KEY" ]; then
+        cat > "$CONF_FILE" <<EOF
 server {
     listen 80;
     server_name ${SERVER_NAME};
@@ -101,4 +102,39 @@ server {
     }
 }
 EOF
+    else
+        cat > "$CONF_FILE" <<EOF
+server {
+    listen 80;
+    server_name ${SERVER_NAME};
+
+    client_max_body_size ${CLIENT_MAX_BODY_SIZE};
+
+    location ^~ /.well-known/acme-challenge/ {
+        root /var/www/certbot;
+        try_files \$uri =404;
+    }
+
+    location /static/ {
+        alias /app/staticfiles/;
+        expires 30d;
+    }
+
+    location /media/ {
+        alias /app/media/;
+        expires 7d;
+    }
+
+    location / {
+        proxy_pass http://django:8000;
+        proxy_set_header Host \$host;
+        proxy_set_header X-Real-IP \$remote_addr;
+        proxy_set_header X-Forwarded-For \$proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto \$scheme;
+        proxy_set_header X-Forwarded-Host \$host;
+        proxy_read_timeout ${PROXY_READ_TIMEOUT};
+    }
+}
+EOF
+    fi
 fi

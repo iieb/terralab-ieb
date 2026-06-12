@@ -51,8 +51,8 @@ O fluxo simplificado usa uma única variável pública: `TLS_DEV_MODE`.
 
 - o Nginx continua no container `nginx`
 - os certificados ficam no volume Docker `letsencrypt`
-- os arquivos do desafio HTTP-01 ficam no volume Docker `certbot-www`
-- o bootstrap de certificado roda uma vez e sai; ele não fica em loop
+- o bootstrap/renewal de certificado roda no container `certbot` e mantém a renovação a cada 12h
+- enquanto o certificado ainda não existe, o Nginx sobe em HTTP-only para servir o desafio ACME
 
 ### Sequência recomendada para `terra.iieb.org.br`
 
