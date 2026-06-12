@@ -1,0 +1,6 @@
+services:
+  nginx:
+    ports:
+      - "443:443"
+    volumes:
+      - ${LETSENCRYPT_DIR:-/etc/letsencrypt}:/etc/letsencrypt:ro
