@@ -8,4 +8,22 @@ services:
     ports:
       - "443:443"
     volumes:
-      - ${LETSENCRYPT_DIR:-/etc/letsencrypt}:/etc/letsencrypt:ro
+      - letsencrypt:/etc/letsencrypt:ro
+      - certbot-www:/var/www/certbot:ro
+
+  certbot:
+    build:
+      context: .
+      dockerfile: docker/certbot/Dockerfile
+    restart: unless-stopped
+    depends_on:
+      - nginx
+    pid: service:nginx
+    volumes:
+      - letsencrypt:/etc/letsencrypt
+      - certbot-www:/var/www/certbot
+    command: >
+      sh -c "trap exit TERM; while :; do
+        certbot renew --webroot -w /var/www/certbot --quiet --deploy-hook /usr/local/bin/reload-nginx.sh;
+        sleep 12h & wait $${!};
+      done"

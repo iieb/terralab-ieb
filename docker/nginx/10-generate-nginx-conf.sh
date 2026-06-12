@@ -19,7 +19,15 @@ if [ "$USE_HTTPS" = "True" ] || [ "$USE_HTTPS" = "true" ] || [ "$USE_HTTPS" = "1
 server {
     listen 80;
     server_name ${SERVER_NAME};
-    return 301 https://\$host\$request_uri;
+
+    location ^~ /.well-known/acme-challenge/ {
+        root /var/www/certbot;
+        try_files \$uri =404;
+    }
+
+    location / {
+        return 301 https://\$host\$request_uri;
+    }
 }
 
 server {
@@ -65,6 +73,11 @@ server {
     server_name ${SERVER_NAME};
 
     client_max_body_size ${CLIENT_MAX_BODY_SIZE};
+
+    location ^~ /.well-known/acme-challenge/ {
+        root /var/www/certbot;
+        try_files \$uri =404;
+    }
 
     location /static/ {
         alias /app/staticfiles/;
