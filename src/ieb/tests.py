@@ -202,6 +202,17 @@ class IEBPortalTests(TestCase):
         self.assertEqual(response.status_code, 302)
         self.assertEqual(response['Location'], '/accounts/login/')
 
+    def test_login_page_uses_custom_branding_template(self):
+        response = self.client.get('/accounts/login/')
+
+        self.assertEqual(response.status_code, 200)
+        self.assertTemplateUsed(response, 'account/login.html')
+        self.assertContains(response, 'Terralab IEB')
+        self.assertContains(response, 'login.css')
+        self.assertContains(response, 'IEB-logo.svg')
+        self.assertContains(response, 'login-panel__texture')
+        self.assertContains(response, 'login-panel__texture--top')
+
 
 class SetupDadosDevDanidaCommandTest(TestCase):
     def test_setup_dados_dev_danida_cria_base_minima_idempotente_com_json_externo(self):
