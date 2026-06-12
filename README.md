@@ -42,30 +42,51 @@ docker compose exec django python src/manage.py createsuperuser
 
 ## HTTPS em produção
 
-O Nginx do projeto continua configurado por ambiente, mas HTTPS exige três coisas fora do `.env`:
+O fluxo de HTTPS agora usa um container `certbot` clássico, com volumes Docker compartilhados para os certificados e para o desafio HTTP-01.
 
-- certificado e chave válidos no servidor
-- porta 443 exposta no Compose de produção
-- `USE_HTTPS=True` e as variáveis TLS no `.env`
+### O que fica no servidor
 
-Para o servidor `terra.iieb.org.br`, a sequência recomendada é:
+- o Nginx continua no container `nginx`
+- os certificados ficam no volume Docker `letsencrypt`
+- os arquivos do desafio HTTP-01 ficam no volume Docker `certbot-www`
+- o container `certbot` faz a renovação automática dos certificados e recarrega o Nginx após renovar
+
+### Sequência recomendada para `terra.iieb.org.br`
 
 ```bash
 cp .env.example .env
+
 # ajustar pelo menos:
 # DOMAIN=terra.iieb.org.br
 # ALLOWED_HOSTS=terra.iieb.org.br,localhost,127.0.0.1
 # CSRF_TRUSTED_ORIGINS=https://terra.iieb.org.br
-# USE_HTTPS=True
-# SSL_CERTIFICATE=/etc/letsencrypt/live/terra.iieb.org.br/fullchain.pem
-# SSL_CERTIFICATE_KEY=/etc/letsencrypt/live/terra.iieb.org.br/privkey.pem
+# LETSENCRYPT_EMAIL=seu-email@iieb.org.br
+# USE_HTTPS=False
+#
+# Ao ligar HTTPS, não mantenha SECURE_SSL_REDIRECT/SESSION_COOKIE_SECURE/
+# CSRF_COOKIE_SECURE fixados como False no .env; o settings.py já ativa
+# esses defaults quando USE_HTTPS=True.
 
+docker compose -f docker-compose.yml up -d --build
+
+# emitir o primeiro certificado usando o desafio HTTP-01
+set -a
+. ./.env
+set +a
+docker compose -f docker-compose.yml -f docker-compose.https.yml run --rm certbot \
+  certonly --webroot -w /var/www/certbot \
+  -d terra.iieb.org.br \
+  --email "$LETSENCRYPT_EMAIL" \
+  --agree-tos --no-eff-email --non-interactive
+
+# depois de emitir o certificado, editar o .env e trocar USE_HTTPS=True
 docker compose -f docker-compose.yml -f docker-compose.https.yml up -d --build
 ```
 
 Esse fluxo faz o Nginx:
 
-- responder em HTTP apenas para redirecionar para HTTPS
+- responder em HTTP no `/.well-known/acme-challenge/` para o Let’s Encrypt
+- redirecionar o restante do HTTP para HTTPS quando `USE_HTTPS=True`
 - servir `/static/` e `/media/`
 - repassar `X-Forwarded-Proto=https` para o Django
 
