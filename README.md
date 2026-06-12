@@ -26,10 +26,10 @@ Sistema de gestão de dados para comunidades indígenas — app Django autônomo
 ```bash
 # 1. Configurar variáveis de ambiente
 cp .env.example .env
-# Editar .env: SECRET_KEY, POSTGRES_PASSWORD, EMAIL_*
+# Editar .env: SECRET_KEY, DOMAIN, ALLOWED_HOSTS, POSTGRES_PASSWORD, EMAIL_*
 
 # 2. Subir
-docker compose up -d
+docker compose up -d --build
 
 # 3. Criar superuser
 docker compose exec django python src/manage.py createsuperuser
@@ -38,6 +38,37 @@ docker compose exec django python src/manage.py createsuperuser
 # Admin: http://localhost/admin/
 # Sistema: http://localhost/ieb/
 ```
+
+## HTTPS em produção
+
+O Nginx do projeto continua configurado por ambiente, mas HTTPS exige três coisas fora do `.env`:
+
+- certificado e chave válidos no servidor
+- porta 443 exposta no Compose de produção
+- `USE_HTTPS=True` e as variáveis TLS no `.env`
+
+Para o servidor `terra.iieb.org.br`, a sequência recomendada é:
+
+```bash
+cp .env.example .env
+# ajustar pelo menos:
+# DOMAIN=terra.iieb.org.br
+# ALLOWED_HOSTS=terra.iieb.org.br,localhost,127.0.0.1
+# CSRF_TRUSTED_ORIGINS=https://terra.iieb.org.br
+# USE_HTTPS=True
+# SSL_CERTIFICATE=/etc/letsencrypt/live/terra.iieb.org.br/fullchain.pem
+# SSL_CERTIFICATE_KEY=/etc/letsencrypt/live/terra.iieb.org.br/privkey.pem
+
+docker compose -f docker-compose.yml -f docker-compose.https.yml up -d --build
+```
+
+Esse fluxo faz o Nginx:
+
+- responder em HTTP apenas para redirecionar para HTTPS
+- servir `/static/` e `/media/`
+- repassar `X-Forwarded-Proto=https` para o Django
+
+O Django, por sua vez, usa `SECURE_SSL_REDIRECT`, cookies seguros e `CSRF_TRUSTED_ORIGINS` quando `USE_HTTPS=True`.
 
 ## Desenvolvimento local IEB sem GeoNode
 
@@ -120,8 +151,9 @@ src/
 docker/
   Dockerfile
   uwsgi.ini
-  nginx/nginx.conf
+  nginx/10-generate-nginx-conf.sh
 fixtures/        # dados iniciais (se houver)
+docker-compose.https.yml  # override para TLS
 ```
 
 ## Origem
