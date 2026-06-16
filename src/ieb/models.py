@@ -1152,6 +1152,10 @@ class Plano(models.Model):
     tis = models.ManyToManyField(TIs, related_name='planos', blank=True,
                                   verbose_name='Terras Indígenas')
 
+    class Meta:
+        verbose_name = 'Plano (catálogo)'
+        verbose_name_plural = 'Planos (catálogo)'
+
     def __str__(self):
         return f"{self.nome} - {self.tipo} - {self.situacao}"
 
@@ -1174,10 +1178,41 @@ class Planos(models.Model):
     )
 
     class Meta:
+        verbose_name = 'Registro de plano'
+        verbose_name_plural = 'Registros de plano'
         constraints = _satellite_constraints('planos')
 
     def save(self, *args, **kwargs):
+        """Propaga situacao_nova para Plano.situacao e cria PlanoHistorico.
+
+        Decisão D1-B (2026-06-15): o registro de atividade é autoritativo.
+        Quando o usuário salva um registro indicando uma nova situação do
+        plano, essa situação propaga para o catálogo (Plano.situacao) e
+        um PlanoHistorico é criado para auditoria.
+
+        A view anterior /atualizar_situacao_plano/ era código morto (nenhum
+        JS a chamava) e foi removida em T3.
+        """
+        is_new = self._state.adding
+        if is_new and self.plano_id and self.situacao_nova:
+            # Capturar situacao_anterior ANTES do save do satélite
+            self.situacao_anterior = Plano.objects.get(
+                pk=self.plano_id
+            ).situacao
         super().save(*args, **kwargs)
+        # Propagar para o catálogo e criar histórico
+        # self.plano pode ser None se FK SET_NULL (plano deletado)
+        if (is_new and self.plano_id and self.plano is not None
+                and self.situacao_nova):
+            if self.situacao_anterior != self.situacao_nova:
+                self.plano.situacao = self.situacao_nova
+                self.plano.save(update_fields=['situacao'])
+                PlanoHistorico.objects.create(
+                    plano=self.plano,
+                    situacao_anterior=self.situacao_anterior,
+                    situacao_nova=self.situacao_nova,
+                    usuario=self.atividade_registro.usuario,
+                )
 
     def __str__(self):
         nome = self.plano.nome if self.plano else '?'

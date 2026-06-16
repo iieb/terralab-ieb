@@ -27,6 +27,7 @@ from ieb.models import (
     Projeto,
     Subatividade,
     Pessoas, Organizacoes, Area, Fundo, Planos, Plano,
+    PlanoHistorico,
     TIs, UC, PA, TUC,
 )
 
@@ -3601,4 +3602,143 @@ class SalvarIndicadoresTests(TestCase):
         self.assertEqual(valores[p_key], 123)
         self.assertEqual(valores[f_qtd_key], 2)
         self.assertEqual(valores[f_tipo_key], 'privado')
+
+
+# ── Planos propagação (P2 — D1-B) ──────────────────────────────────
+
+class PlanosPropagacaoSituacaoTest(TestCase):
+    """Testa que Planos.save() propaga situacao_nova para Plano.situacao
+    e cria PlanoHistorico. Decisão D1-B: registro de atividade é autoritativo."""
+
+    @classmethod
+    def setUpTestData(cls):
+        atividades_json = _atividades_json_temporario()
+        metas_json = _metas_json_temporario()
+        call_command('setup_dados_dev_danida', json=str(atividades_json), metas_json=str(metas_json), verbosity=0)
+
+        User = get_user_model()
+        cls.user = User.objects.create_user(
+            username='plano-tester', password='x', email='plano@teste.org'
+        )
+
+        cls.projeto = Projeto.objects.get(nome_fant='Dinamarca')
+        cls.componente = Componente.objects.filter(projeto=cls.projeto).order_by('codigo').first()
+        cls.atividade = Atividade.objects.filter(componente=cls.componente).order_by('codigo').first()
+
+        _vincular_usuario_equipe(cls.user, projeto=cls.projeto)
+        cls.equipe_projeto = EquipeProjeto.objects.get(
+            equipe=MembroEquipe.objects.get(user=cls.user).equipe,
+            projeto=cls.projeto,
+        )
+
+    def _criar_registro(self, usuario=None, descricao='Registro plano teste'):
+        return AtividadeRegistro.objects.create(
+            projeto=self.projeto,
+            componente=self.componente,
+            atividade=self.atividade,
+            equipe_projeto=self.equipe_projeto,
+            data_inicio='2026-01-01',
+            data_final='2026-01-02',
+            descricao=descricao,
+            local='Local de teste',
+            email_organizacao='org@teste.org',
+            usuario=usuario or self.user,
+        )
+
+    def _criar_plano(self, nome='Plano Teste', tipo='PGTA', situacao='em desenvolvimento'):
+        """Factory function: cria um Plano catálogo."""
+        return Plano.objects.create(nome=nome, tipo=tipo, situacao=situacao)
+
+    def test_planos_save_propaga_situacao_nova_para_catalogo(self):
+        """Quando Planos é criado com situacao_nova, Plano.situacao deve ser atualizado."""
+        plano = self._criar_plano(situacao='em desenvolvimento')
+        registro = self._criar_registro()
+        indicador = Indicador.objects.filter(tipo='planos').first()
+
+        satelite = Planos.objects.create(
+            atividade_registro=registro,
+            indicador=indicador,
+            plano=plano,
+            situacao_nova='adotado',
+        )
+
+        plano.refresh_from_db()
+        self.assertEqual(plano.situacao, 'adotado',
+                         'Plano.situacao deve ser propagado para "adotado"')
+
+    def test_planos_save_cria_historico(self):
+        """Um Planos criado com situacao_nova diferente da anterior deve criar PlanoHistorico."""
+        plano = self._criar_plano(situacao='em desenvolvimento')
+        registro = self._criar_registro()
+        indicador = Indicador.objects.filter(tipo='planos').first()
+
+        Planos.objects.create(
+            atividade_registro=registro,
+            indicador=indicador,
+            plano=plano,
+            situacao_nova='adotado',
+        )
+
+        historicos = PlanoHistorico.objects.filter(plano=plano)
+        self.assertEqual(historicos.count(), 1)
+        h = historicos.first()
+        self.assertEqual(h.situacao_anterior, 'em desenvolvimento')
+        self.assertEqual(h.situacao_nova, 'adotado')
+        self.assertEqual(h.usuario, self.user)
+
+    def test_planos_mesma_situacao_nao_cria_historico(self):
+        """Se situacao_nova == situacao_anterior, não cria PlanoHistorico."""
+        plano = self._criar_plano(situacao='em desenvolvimento')
+        registro = self._criar_registro()
+        indicador = Indicador.objects.filter(tipo='planos').first()
+
+        Planos.objects.create(
+            atividade_registro=registro,
+            indicador=indicador,
+            plano=plano,
+            situacao_nova='em desenvolvimento',  # mesma situacao
+        )
+
+        self.assertEqual(PlanoHistorico.objects.filter(plano=plano).count(), 0)
+
+    def test_planos_plano_none_nao_propaga_nem_cria_historico(self):
+        """Se plano FK for NULL (SET_NULL), propagacao não acontece."""
+        registro = self._criar_registro()
+        indicador = Indicador.objects.filter(tipo='planos').first()
+
+        satelite = Planos.objects.create(
+            atividade_registro=registro,
+            indicador=indicador,
+            plano=None,
+            situacao_nova='adotado',
+        )
+
+        # Não deve crashar e não deve criar PlanoHistorico
+        self.assertEqual(PlanoHistorico.objects.count(), 0)
+
+    def test_planos_dois_registros_atualizam_catalogo(self):
+        """Dois registros diferentes atualizando o mesmo plano — o último vence."""
+        plano = self._criar_plano(situacao='em desenvolvimento')
+        indicador = Indicador.objects.filter(tipo='planos').first()
+
+        reg1 = self._criar_registro(descricao='Registro 1')
+        Planos.objects.create(
+            atividade_registro=reg1,
+            indicador=indicador,
+            plano=plano,
+            situacao_nova='proposto',
+        )
+
+        reg2 = self._criar_registro(descricao='Registro 2')
+        Planos.objects.create(
+            atividade_registro=reg2,
+            indicador=indicador,
+            plano=plano,
+            situacao_nova='adotado',
+        )
+
+        plano.refresh_from_db()
+        self.assertEqual(plano.situacao, 'adotado',
+                         'O último registro deve vencer')
+        self.assertEqual(PlanoHistorico.objects.filter(plano=plano).count(), 2)
 
