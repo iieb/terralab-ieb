@@ -1195,8 +1195,13 @@ class Planos(models.Model):
         """
         is_new = self._state.adding
         if is_new and self.plano_id and self.situacao_nova:
-            # Capturar situacao_anterior ANTES do save do satélite
-            self.situacao_anterior = Plano.objects.get(
+            # Capturar situacao_anterior ANTES do save do satélite.
+            # select_for_update() previne race condition no audit trail:
+            # duas escritas concorrentes para o mesmo Plano serializam
+            # em vez de cada uma gravar a mesma situacao_anterior.
+            # Os callers (_salvar_rascunho, _atividade_registro_process)
+            # já rodam em transaction.atomic(), requisito do lock.
+            self.situacao_anterior = Plano.objects.select_for_update().get(
                 pk=self.plano_id
             ).situacao
         super().save(*args, **kwargs)

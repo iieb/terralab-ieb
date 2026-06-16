@@ -550,12 +550,6 @@ def adicionar_parceria(request):
     return JsonResponse({"error": "Método não permitido"}, status=405)
 
 @login_required
-def adicionar_plano(request):
-    # TODO (P3): reativar com gate is_admin quando a interface de criação
-    # de planos for reativada no JS. Código morto — nenhum JS chama esta view.
-    return JsonResponse({"error": "Método não permitido"}, status=405)
-
-@login_required
 def adicionar_produto(request):
     if request.method == "POST":
         try:

@@ -3,12 +3,14 @@ import tempfile
 from datetime import date
 from html.parser import HTMLParser
 from pathlib import Path
+from threading import Thread
 from unittest.mock import patch
 
 from django.contrib.auth import get_user_model
 from django.core.management import call_command
 from django.core.management.base import CommandError
-from django.test import TestCase, override_settings
+from django.db import transaction
+from django.test import TestCase, TransactionTestCase, override_settings
 from django.test import Client
 from django.urls import reverse
 
@@ -3606,9 +3608,14 @@ class SalvarIndicadoresTests(TestCase):
 
 # ── Planos propagação (P2 — D1-B) ──────────────────────────────────
 
-class PlanosPropagacaoSituacaoTest(TestCase):
+class PlanosPropagacaoSituacaoTest(TransactionTestCase):
     """Testa que Planos.save() propaga situacao_nova para Plano.situacao
-    e cria PlanoHistorico. Decisão D1-B: registro de atividade é autoritativo."""
+    e cria PlanoHistorico. Decisao D1-B: registro de atividade e autoritativo.
+
+    Usa TransactionTestCase porque Planos.save() usa select_for_update(),
+    que exige transacao real (TestCase usa savepoint/rollback que nao
+    suporta row-level locks).
+    """
 
     @classmethod
     def setUpTestData(cls):
@@ -3717,7 +3724,7 @@ class PlanosPropagacaoSituacaoTest(TestCase):
         self.assertEqual(PlanoHistorico.objects.count(), 0)
 
     def test_planos_dois_registros_atualizam_catalogo(self):
-        """Dois registros diferentes atualizando o mesmo plano — o último vence."""
+        """Dois registros diferentes atualizando o mesmo plano - o ultimo vence."""
         plano = self._criar_plano(situacao='em desenvolvimento')
         indicador = Indicador.objects.filter(tipo='planos').first()
 
@@ -3739,6 +3746,71 @@ class PlanosPropagacaoSituacaoTest(TestCase):
 
         plano.refresh_from_db()
         self.assertEqual(plano.situacao, 'adotado',
-                         'O último registro deve vencer')
+                         'O ultimo registro deve vencer')
         self.assertEqual(PlanoHistorico.objects.filter(plano=plano).count(), 2)
+
+    def test_planos_concorrencia_situacao_anterior_nao_corrompe_audit_trail(self):
+        """Greptile P1: dois saves concorrentes para o mesmo Plano nao devem
+        registrar o mesmo situacao_anterior nas duas PlanoHistorico linhas.
+        Graças ao select_for_update(), as transacoes serializam e a segunda
+        le a situacao ja atualizada pela primeira.
+        """
+        plano = self._criar_plano(situacao='em desenvolvimento')
+        indicador = Indicador.objects.filter(tipo='planos').first()
+
+        reg1 = self._criar_registro(descricao='Concorrente 1')
+        reg2 = self._criar_registro(descricao='Concorrente 2')
+
+        results = {}
+        def worker(reg, situacao, key):
+            try:
+                with transaction.atomic():
+                    Planos.objects.create(
+                        atividade_registro=reg,
+                        indicador=indicador,
+                        plano=plano,
+                        situacao_nova=situacao,
+                    )
+                results[key] = 'ok'
+            except Exception as e:
+                results[key] = f'erro: {e}'
+
+        t1 = Thread(target=worker, args=(reg1, 'proposto', 't1'))
+        t2 = Thread(target=worker, args=(reg2, 'adotado', 't2'))
+        t1.start()
+        t2.start()
+        t1.join(timeout=10)
+        t2.join(timeout=10)
+
+        self.assertEqual(results.get('t1'), 'ok', results.get('t1'))
+        self.assertEqual(results.get('t2'), 'ok', results.get('t2'))
+
+        # Ambas transacoes passaram. A ordem de serializacao pode ser
+        # qualquer uma, mas o audit trail nao pode estar corrompido:
+        # uma PlanoHistorico tem situacao_anterior = 'em desenvolvimento',
+        # e a outra tem situacao_anterior = a nova-situacao-da-anterior.
+        historico = list(
+            PlanoHistorico.objects.filter(plano=plano)
+            .order_by('id')
+            .values_list('situacao_anterior', 'situacao_nova')
+        )
+        self.assertEqual(len(historico), 2)
+        # A primeira a commitar leu 'em desenvolvimento'.
+        # A segunda a commitar leu a nova situacao da primeira.
+        primeiros_anteriores = [h[0] for h in historico]
+        self.assertIn('em desenvolvimento', primeiros_anteriores,
+                      f'A primeira gravacao deve registrar situacao_anterior=inicial. '
+                      f'Historico: {historico}')
+        # A segunda gravacao NAO pode ter o mesmo situacao_anterior da primeira.
+        # (se select_for_update nao estivesse, ambas leriao 'em desenvolvimento')
+        if historico[0][0] == historico[1][0]:
+            self.fail(
+                f'Audit trail corrompido: ambas as PlanoHistorico tem o mesmo '
+                f'situacao_anterior. Race condition nao prevenida. '
+                f'Historico: {historico}'
+            )
+
+        plano.refresh_from_db()
+        # O estado final do catalogo deve ser uma das duas situacoes.
+        self.assertIn(plano.situacao, ['proposto', 'adotado'])
 
