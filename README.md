@@ -71,6 +71,29 @@ cp .env.example .env
 # dev/local: sobe só o stack HTTP
 # docker compose up -d --build
 
+#
+
+# ─── ATUALIZAR O SERVIDOR ────────────────────────────────────────────
+#
+# Sempre que puxar mudanças do Git (git pull), NUNCA use "docker compose restart".
+# O restart mantém imagens antigas e não reexecuta os scripts de entrada do Nginx.
+#
+# Comando correto:
+#
+#   git pull
+#   docker compose -f docker-compose.yml -f docker-compose.https.yml up -d --build
+#
+# Isso:
+#   - reconstrói as imagens com o código novo (--build)
+#   - recria os containers com as configurações atualizadas
+#   - expõe a porta 443 (necessária para HTTPS)
+#   - monta os volumes de certificados e o container certbot
+#
+# Se estiver em HTTP-only (sem override https.yml), use:
+#
+#   docker compose up -d --build
+#
+# Mas lembre: TLS_DEV_MODE=true no .env e a porta 443 não fica exposta.
 # produção: bootstrap de cert + nginx HTTPS
 # docker compose -f docker-compose.yml -f docker-compose.https.yml up -d --build
 ```
