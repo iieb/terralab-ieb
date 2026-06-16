@@ -96,7 +96,8 @@ def _salvar_indicadores(atividade_registro, post_data):
 
     Deleta indicadores antigos do registro e recria a partir dos dados POST.
     Suporta os tipos: pessoas, organizacoes, area, fundos, planos.
-    Chamado por _salvar_rascunho e _atividade_registro_process (finalizar).
+    Chamado por _salvar_rascunho, _atividade_registro_process (finalizar) e
+    atividade_registro_editar_view (editar + finalizar).
     """
     from django.db import transaction as _tx
 
