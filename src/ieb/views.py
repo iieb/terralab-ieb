@@ -77,7 +77,7 @@ def _build_indicadores_config():
             {"name": "foco", "type": "select", "label": "Foco", "options": _foco_options, "desag_key": "tem_foco"},
         ],
         "area": [
-            {"name": "ha_restrito", "type": "number", "label": "Área restrita (ha)", "step": "0.01", "desag_key": "desag_restrito"},
+            {"name": "ha_restrito", "type": "number", "label": "Área restrita (ha)", "step": "0.01"},
             {"name": "tis", "type": "checkbox", "label": "TIs", "options": [{'value': t['id'], 'label': t['nome']} for t in tis_list], "desag_key": "desag_ti"},
             {"name": "ucs", "type": "checkbox", "label": "UCs", "options": [{'value': u['id'], 'label': u['nome']} for u in ucs_list], "desag_key": "desag_uc"},
             {"name": "pas", "type": "checkbox", "label": "PAs", "options": [{'value': p['id'], 'label': p['nome']} for p in pas_list], "desag_key": "desag_pa"},
@@ -1698,7 +1698,7 @@ def _atividade_registro_process(request, template='atividade_registro_form.html'
             {"name": "foco", "type": "select", "label": "Foco", "options": _foco_options, "desag_key": "tem_foco"},
         ],
         "area": [
-            {"name": "ha_restrito", "type": "number", "label": "Área restrita (ha)", "step": "0.01", "desag_key": "desag_restrito"},
+            {"name": "ha_restrito", "type": "number", "label": "Área restrita (ha)", "step": "0.01"},
             {"name": "tis", "type": "checkbox", "label": "TIs", "options": [{'value': t.id, 'label': t.nome} for t in tis_list], "desag_key": "desag_ti"},
             {"name": "ucs", "type": "checkbox", "label": "UCs", "options": [{'value': u.id, 'label': u.nome} for u in ucs_list], "desag_key": "desag_uc"},
             {"name": "pas", "type": "checkbox", "label": "PAs", "options": [{'value': p.id, 'label': p.nome} for p in pas_list], "desag_key": "desag_pa"},
