@@ -550,50 +550,6 @@ def adicionar_parceria(request):
     return JsonResponse({"error": "Método não permitido"}, status=405)
 
 @login_required
-def adicionar_plano(request):
-    if request.method == "POST":
-        try:
-            data = json.loads(request.body)
-        except json.JSONDecodeError:
-            return JsonResponse({"error": "Erro ao processar a solicitação JSON"}, status=400)
-
-        nome = data.get("nome")
-        tipo = data.get("tipo")
-        situacao = data.get("situacao")
-        if nome and tipo and situacao:
-            novo_plano = Plano.objects.create(nome=nome, tipo=tipo, situacao=situacao)
-            return JsonResponse({"id": novo_plano.id, "nome": novo_plano.nome, "tipo": novo_plano.tipo, "situacao": novo_plano.situacao})
-        else:
-            return JsonResponse({"error": "Nome, tipo e situação não fornecidos"}, status=400)
-    return JsonResponse({"error": "Método não permitido"}, status=405)
-
-def atualizar_situacao_plano(request):
-    if request.method == "POST":
-        try:
-            data = json.loads(request.body)
-            plano_id = data.get('plano_id')
-            nova_situacao = data.get('situacao')
-
-            plano = get_object_or_404(Plano, id=plano_id)
-
-            # Registrar a alteração no histórico
-            PlanoHistorico.objects.create(
-                plano=plano,
-                situacao_anterior=plano.situacao,
-                situacao_nova=nova_situacao,
-                usuario=request.user  # Se estiver usando autenticação de usuário
-            )
-
-            # Atualizar a situação atual do plano
-            plano.situacao = nova_situacao
-            plano.save()
-
-            return JsonResponse({"success": True})
-        except Exception as e:
-            return JsonResponse({"success": False, "error": str(e)})
-        
-
-@login_required
 def adicionar_produto(request):
     if request.method == "POST":
         try:
