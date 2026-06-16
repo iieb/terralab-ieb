@@ -201,21 +201,19 @@ class W1T4_IdorContratoTests(TestCase):
         self.client.login(username='regular', password='pass123')
         response = self.client.post(
             reverse('atualizar_estado_contrato'),
-            data='{"contrato_id": 1, "estado": "inativo"}',
+            data=f'{{"contrato_id": {self.contrato.id}, "estado": "inativo"}}',
             content_type='application/json',
-            # CSRF token explícito pois agora exige
         )
         self.assertEqual(response.status_code, 403)
 
     def test_staff_allowed(self):
         """Admin pode alterar estado."""
         self.client.login(username='admin', password='pass123')
-        # Precisa de CSRF token já que removemos o @csrf_exempt
         response = self.client.post(
             reverse('atualizar_estado_contrato'),
-            data='{"contrato_id": 1, "estado": "inativo"}',
+            data=f'{{"contrato_id": {self.contrato.id}, "estado": "inativo"}}',
             content_type='application/json',
         )
         self.assertEqual(response.status_code, 200)
-        contrato = Contrato.objects.get(id=1)
-        self.assertEqual(contrato.estado, 'inativo')
+        self.contrato.refresh_from_db()
+        self.assertEqual(self.contrato.estado, 'inativo')

@@ -344,6 +344,7 @@ def load_componentes(request):
     componente_data = [{'id': componente.id, 'nome': str(componente)} for componente in componentes]
     return JsonResponse(componente_data, safe=False)
 
+
 @login_required
 def load_atividades(request):
     componente_id = request.GET.get('componente')
@@ -352,6 +353,7 @@ def load_atividades(request):
     atividades = Atividade.objects.filter(componente_id=componente_id).all()
     atividade_data = [{'id': atividade.id, 'nome': str(atividade)} for atividade in atividades]
     return JsonResponse(atividade_data, safe=False)
+
 
 @login_required
 def load_subatividades(request):
@@ -363,6 +365,7 @@ def load_subatividades(request):
     data = [{'id': s.id, 'nome': str(s)} for s in subatividades]
     return JsonResponse(data, safe=False)
 
+
 @login_required
 def load_equipes(request):
     projeto_id = request.GET.get('projeto')
@@ -371,6 +374,7 @@ def load_equipes(request):
     equipes = EquipeProjeto.objects.filter(projeto_id=projeto_id).all()
     equipes_data = [{'id': equipe.id, 'nome': str(equipe)} for equipe in equipes]
     return JsonResponse(equipes_data, safe=False)
+
 
 @login_required
 def load_equipes_adicionais(request):
