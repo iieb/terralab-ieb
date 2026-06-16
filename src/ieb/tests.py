@@ -4064,3 +4064,43 @@ class AtividadeRegistroUploadAnexosTest(TestCase):
         reg.refresh_from_db()
         self._assert_anexos(reg, qtd_fotos=1, qtd_listas=1)
 
+
+    # ── Arquivos inválidos (PIL error) ──────────────────────────────
+
+    def test_rascunho_ignora_foto_invalida_sem_abortar(self):
+        """Greptile P1: rascunho não deve abortar se PIL não reconhecer a foto."""
+        self.client.force_login(self.user)
+        from django.core.files.uploadedfile import SimpleUploadedFile
+        payload = self._payload_valido()
+        payload['submit_action'] = 'salvar_rascunho'
+        payload['fotos'] = SimpleUploadedFile(
+            'fake.jpg', b'not-an-image', content_type='image/jpeg')
+        payload['lista_presenca'] = self._make_lista()
+        r = self.client.post(
+            reverse('atividade_registro_v2'),
+            data=payload, HTTP_HOST='localhost',
+        )
+        self.assertIn(r.status_code, [200, 302])
+        reg = AtividadeRegistro.objects.get(descricao='desc')
+        # A foto inválida foi salva no DB (super().save() roda antes do
+        # thumbnail), mas o thumbnail foi pulado sem rollback. O importante
+        # é que o rascunho NÃO foi abortado (contrato preservado).
+        self.assertEqual(reg.listas_presenca_set.count(), 1,
+                         'Lista deve ter sido salva mesmo com foto inválida')
+
+    def test_editar_rascunho_ignora_foto_invalida(self):
+        """Greptile P1: editar rascunho não aborta com foto inválida."""
+        reg = self._criar_registro()
+        from django.core.files.uploadedfile import SimpleUploadedFile
+        payload = self._payload_valido()
+        payload['descricao'] = 'desc-edit'
+        payload['submit_action'] = 'salvar_rascunho'
+        payload['fotos'] = SimpleUploadedFile(
+            'bad.jpg', b'not-an-image', content_type='image/jpeg')
+        r = self.client.post(
+            reverse('atividade_registro_editar', kwargs={'pk': reg.pk}),
+            data=payload, HTTP_HOST='localhost',
+        )
+        self.assertIn(r.status_code, [200, 302])
+        reg.refresh_from_db()
+        self.assertIsNotNone(reg.pk)

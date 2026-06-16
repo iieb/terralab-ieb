@@ -6,6 +6,9 @@ from django.core.exceptions import ValidationError
 from django.utils import timezone
 from PIL import Image
 import os
+import logging
+
+logger = logging.getLogger(__name__)
 
 # Create your models here.
 # MOVIMENTO INDÍGENA
@@ -766,19 +769,25 @@ class AtividadeRegistroFoto(models.Model):
     def save(self, *args, **kwargs):
         super().save(*args, **kwargs)
         if self.foto:
-            img_path = self.foto.path
-            with Image.open(img_path) as img:
-                if img.mode == 'RGBA':
-                    img = img.convert('RGB')
-                img.thumbnail((300, 300))
-                thumbnail_dir = os.path.join(os.path.dirname(img_path), 'thumbnails')
-                if not os.path.exists(thumbnail_dir):
-                    os.makedirs(thumbnail_dir)
-                thumbnail_path = os.path.join(thumbnail_dir, os.path.basename(img_path))
-                img.save(thumbnail_path, format='JPEG', quality=85)
-                self.foto_thumbnail.name = os.path.join('fotos/thumbnails/', os.path.basename(img_path))
-            super().save(update_fields=['foto_thumbnail'])
-
+            try:
+                img_path = self.foto.path
+                with Image.open(img_path) as img:
+                    if img.mode == 'RGBA':
+                        img = img.convert('RGB')
+                    img.thumbnail((300, 300))
+                    thumbnail_dir = os.path.join(os.path.dirname(img_path), 'thumbnails')
+                    if not os.path.exists(thumbnail_dir):
+                        os.makedirs(thumbnail_dir)
+                    thumbnail_path = os.path.join(thumbnail_dir, os.path.basename(img_path))
+                    img.save(thumbnail_path, format='JPEG', quality=85)
+                    self.foto_thumbnail.name = os.path.join('fotos/thumbnails/', os.path.basename(img_path))
+                    # Use update_fields para evitar loop infinito (save chama save)
+                    type(self).objects.filter(pk=self.pk).update(foto_thumbnail=self.foto_thumbnail)
+            except Exception:
+                logger.exception(
+                    'Erro ao gerar thumbnail para AtividadeRegistroFoto pk=%s (foto=%s)',
+                    self.pk, getattr(self.foto, 'name', '?'),
+                )
     def __str__(self):
         return f"Foto - {self.atividade_registro}"
 

@@ -916,14 +916,26 @@ def _salvar_anexos_atividade(registro, files):
     a partir dos arquivos enviados em ``request.FILES``. É seguro chamar
     mesmo quando não há arquivos — itera sobre listas vazias e não faz nada.
 
+    Se ``PIL.UnidentifiedImageError`` for levantado por um arquivo inválido
+    no campo ``fotos`` (ex.: um .txt enviado como imagem), o erro é logado
+    e o arquivo é pulado — a transação não é abortada. Isso preserva o
+    contrato de "salvar qualquer dado" no fluxo de rascunho.
+
     Args:
         registro: Instância de AtividadeRegistro já persistida (tem pk).
         files: ``request.FILES`` ou qualquer objeto com ``.getlist()``.
     """
     for foto in files.getlist('fotos'):
-        AtividadeRegistroFoto.objects.create(
-            atividade_registro=registro, foto=foto
-        )
+        try:
+            AtividadeRegistroFoto.objects.create(
+                atividade_registro=registro, foto=foto
+            )
+        except Exception as exc:
+            logger.warning(
+                'P2-T4: erro ao salvar foto "%s" para registro %s: %s: %s',
+                getattr(foto, 'name', '?'), registro.pk,
+                type(exc).__name__, exc,
+            )
     for lista in files.getlist('lista_presenca'):
         AtividadeRegistroListaPresenca.objects.create(
             atividade_registro=registro, arquivo=lista
