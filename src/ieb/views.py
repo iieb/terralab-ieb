@@ -335,34 +335,48 @@ def atividade_registro_view(request):
     return _atividade_registro_process(request, template='atividade_registro_form.html')
 
 
+@login_required
 def load_componentes(request):
     projeto_id = request.GET.get('projeto')
+    if not projeto_id or not str(projeto_id).isdigit():
+        return JsonResponse([], safe=False)
     componentes = Componente.objects.filter(projeto_id=projeto_id).all()
     componente_data = [{'id': componente.id, 'nome': str(componente)} for componente in componentes]
     return JsonResponse(componente_data, safe=False)
 
+@login_required
 def load_atividades(request):
     componente_id = request.GET.get('componente')
+    if not componente_id or not str(componente_id).isdigit():
+        return JsonResponse([], safe=False)
     atividades = Atividade.objects.filter(componente_id=componente_id).all()
     atividade_data = [{'id': atividade.id, 'nome': str(atividade)} for atividade in atividades]
     return JsonResponse(atividade_data, safe=False)
 
+@login_required
 def load_subatividades(request):
     atividade_id = request.GET.get('atividade')
+    if not atividade_id or not str(atividade_id).isdigit():
+        return JsonResponse([], safe=False)
     from .models import Subatividade
     subatividades = Subatividade.objects.filter(atividade_id=atividade_id)
     data = [{'id': s.id, 'nome': str(s)} for s in subatividades]
     return JsonResponse(data, safe=False)
 
+@login_required
 def load_equipes(request):
     projeto_id = request.GET.get('projeto')
+    if not projeto_id or not str(projeto_id).isdigit():
+        return JsonResponse([], safe=False)
     equipes = EquipeProjeto.objects.filter(projeto_id=projeto_id).all()
     equipes_data = [{'id': equipe.id, 'nome': str(equipe)} for equipe in equipes]
-
     return JsonResponse(equipes_data, safe=False)
 
+@login_required
 def load_equipes_adicionais(request):
     projeto_id = request.GET.get('projeto')
+    if not projeto_id or not str(projeto_id).isdigit():
+        return JsonResponse([], safe=False)
     equipes = EquipeProjeto.objects.filter(projeto_id=projeto_id).all()
     return JsonResponse(list(equipes.values('id', 'equipe__nome')), safe=False)
 
@@ -529,6 +543,7 @@ def atividade_registro_detalhe_view(request, pk):
         'modelos': AtividadeRegistroModelo.objects.filter(atividade_registro=atividade_registro).select_related('modelo'),
     })
 
+@login_required
 def teste_parcerias_view(request):
     parcerias = Parceria.objects.all()
     return render(request, 'teste_parcerias.html', {'parcerias': parcerias})
@@ -592,7 +607,11 @@ def adicionar_contrato(request):
             return JsonResponse({"error": "Nome e estado não fornecidos"}, status=400)
     return JsonResponse({"error": "Método não permitido"}, status=405)
 
+@login_required
 def atualizar_estado_contrato(request):
+    # W1-T4: restrito a admin/staff (catálogo)
+    if not request.user.is_staff:
+        return JsonResponse({"error": "Apenas administradores podem alterar estado de contratos."}, status=403)
     if request.method == "POST":
         try:
             data = json.loads(request.body)
@@ -611,7 +630,6 @@ def atualizar_estado_contrato(request):
     return JsonResponse({"error": "Método não permitido"}, status=405)
 
 @login_required
-@csrf_exempt
 def adicionar_lei(request):
     if request.method == "POST":
         try:
@@ -636,7 +654,6 @@ def adicionar_lei(request):
     return JsonResponse({"error": "Método não permitido"}, status=405)
 
 @login_required
-@csrf_exempt
 def atualizar_situacao_lei(request):
     if request.method == "POST":
         try:
@@ -665,7 +682,6 @@ def atualizar_situacao_lei(request):
     return JsonResponse({"error": "Método não permitido"}, status=405)
 
 @login_required
-@csrf_exempt
 def adicionar_modelo(request):
     if request.method == "POST":
         try:
@@ -680,6 +696,7 @@ def adicionar_modelo(request):
             return JsonResponse({"error": "Erro ao processar a solicitação JSON"}, status=400)
     return JsonResponse({"error": "Método não permitido"}, status=405)
 
+@login_required
 def atividade_registro_anterior(request, pk):
     # Obter o registro atual
     current_record = get_object_or_404(AtividadeRegistro, id=pk)
@@ -691,6 +708,7 @@ def atividade_registro_anterior(request, pk):
         # Se não houver registro anterior, redirecionar para o atual ou para uma página específica
         return redirect('atividade_registro_detalhe', pk=current_record.id)
 
+@login_required
 def atividade_registro_proximo(request, pk):
     # Obter o registro atual
     current_record = get_object_or_404(AtividadeRegistro, id=pk)
