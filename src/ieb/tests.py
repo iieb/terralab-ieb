@@ -1764,6 +1764,109 @@ class A1ViewsTransicoesTest(TestCase):
         self.assertEqual(pessoas.homens, 12)
         self.assertEqual(pessoas.mulheres, 13)
 
+    def test_editar_rascunho_finalizar_persiste_indicadores(self):
+        """CX-1: ao finalizar rascunho pela view de editar, indicadores devem ser preservados."""
+        ind = Indicador.objects.filter(tipo='pessoas').first()
+        self.assertIsNotNone(ind, 'Necessita indicador tipo=pessoas no DB')
+        Meta.objects.create(
+            atividade=self.atv, indicador=ind,
+            base=0, meta=100, data=date.today(),
+        )
+        Pessoas.objects.create(
+            atividade_registro=self.rascunho,
+            indicador=ind,
+            total_pessoas=10,
+            homens=4,
+            mulheres=6,
+        )
+
+        self.client.force_login(self.autor)
+        r = self.client.post(
+            reverse('atividade_registro_editar', kwargs={'pk': self.rascunho.pk}),
+            data={
+                'submit_action': 'finalizar',
+                'projeto': str(self.projeto.pk),
+                'componente': str(self.comp.pk),
+                'atividade': str(self.atv.pk),
+                'data_inicio': '2026-01-01',
+                'data_final': '2026-01-10',
+                'descricao': 'rasc com indicadores',
+                'local': 'L',
+                'email_organizacao': 'test@example.com',
+                f'indicadores_{ind.pk}_total_pessoas': '25',
+                f'indicadores_{ind.pk}_homens': '12',
+                f'indicadores_{ind.pk}_mulheres': '13',
+            },
+            HTTP_HOST='localhost',
+        )
+
+        self.assertEqual(r.status_code, 302)
+        self.rascunho.refresh_from_db()
+        self.assertEqual(self.rascunho.status, 'finalizado')
+        self.assertIsNotNone(self.rascunho.finalizado_em)
+        # Indicadores preservados com os novos valores
+        pessoas_qs = Pessoas.objects.filter(atividade_registro=self.rascunho)
+        self.assertEqual(pessoas_qs.count(), 1)
+        pessoas = pessoas_qs.first()
+        self.assertEqual(pessoas.total_pessoas, 25)
+        self.assertEqual(pessoas.homens, 12)
+        self.assertEqual(pessoas.mulheres, 13)
+
+    def test_editar_rascunho_finalizar_mantem_indicadores_existentes(self):
+        """CX-1: ao finalizar sem alterar indicadores no POST, atualiza com os valores atuais.
+
+        _salvar_indicadores sempre deleta+recria a partir do POST. Se nenhum
+        indicador está no POST (form não renderizado sem metas), eles somem do
+        registro. O bug CX-1 era que nem o delete+recria acontecia no edit-finalize.
+        """
+        ind = Indicador.objects.filter(tipo='pessoas').first()
+        self.assertIsNotNone(ind, 'Necessita indicador tipo=pessoas no DB')
+        Meta.objects.create(
+            atividade=self.atv, indicador=ind,
+            base=0, meta=100, data=date.today(),
+        )
+        Pessoas.objects.create(
+            atividade_registro=self.rascunho,
+            indicador=ind,
+            total_pessoas=10,
+            homens=4,
+            mulheres=6,
+        )
+
+        self.client.force_login(self.autor)
+        # POST com finalizar e os MESMOS indicadores (simula form re-submetido)
+        r = self.client.post(
+            reverse('atividade_registro_editar', kwargs={'pk': self.rascunho.pk}),
+            data={
+                'submit_action': 'finalizar',
+                'projeto': str(self.projeto.pk),
+                'componente': str(self.comp.pk),
+                'atividade': str(self.atv.pk),
+                'data_inicio': '2026-01-01',
+                'data_final': '2026-01-10',
+                'descricao': 'rasc com indicadores',
+                'local': 'L',
+                'email_organizacao': 'test@example.com',
+                # Mesmos valores do indicador original — _salvar_indicadores deleta+recria
+                f'indicadores_{ind.pk}_total_pessoas': '10',
+                f'indicadores_{ind.pk}_homens': '4',
+                f'indicadores_{ind.pk}_mulheres': '6',
+            },
+            HTTP_HOST='localhost',
+        )
+
+        self.assertEqual(r.status_code, 302)
+        self.rascunho.refresh_from_db()
+        self.assertEqual(self.rascunho.status, 'finalizado')
+        self.assertIsNotNone(self.rascunho.finalizado_em)
+        # Indicadores preservados com os mesmos valores
+        pessoas_qs = Pessoas.objects.filter(atividade_registro=self.rascunho)
+        self.assertEqual(pessoas_qs.count(), 1)
+        pessoas = pessoas_qs.first()
+        self.assertEqual(pessoas.total_pessoas, 10)
+        self.assertEqual(pessoas.homens, 4)
+        self.assertEqual(pessoas.mulheres, 6)
+
     def test_editar_rascunho_por_outro_retorna_403(self):
         self.client.force_login(self.outro)
         r = self.client.get(
@@ -3460,7 +3563,7 @@ class SalvarIndicadoresTests(TestCase):
             base=0, meta=5, data=date.today(),
         )
         registro = self._criar_registro()
-        plano = Plano.objects.create(nome='Plano Teste', situacao='em_elaboracao')
+        plano = Plano.objects.create(nome='Plano Teste', situacao='em desenvolvimento')
 
         sit_key = f'indicadores_{ind.pk}_situacao_nova'
         pid_key = f'indicadores_{ind.pk}_plano_id'
@@ -3469,7 +3572,7 @@ class SalvarIndicadoresTests(TestCase):
             '__iter__': lambda s: iter([sit_key, pid_key]),
             '__contains__': lambda s, k: True,
             '__getitem__': lambda s, k: {
-                sit_key: 'finalizado',
+                sit_key: 'implementado',
                 pid_key: str(plano.pk),
             }[k],
             'getlist': lambda s, k: [],
@@ -3480,7 +3583,7 @@ class SalvarIndicadoresTests(TestCase):
         self.assertEqual(Planos.objects.filter(atividade_registro=registro).count(), 1)
         pr = Planos.objects.get(atividade_registro=registro)
         self.assertEqual(pr.plano_id, plano.pk)
-        self.assertEqual(pr.situacao_nova, 'finalizado')
+        self.assertEqual(pr.situacao_nova, 'implementado')
 
     # ── Re-save (delete + recria) ────────────────────────────────────────
 

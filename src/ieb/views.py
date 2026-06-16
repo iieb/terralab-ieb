@@ -2243,6 +2243,7 @@ def atividade_registro_editar_view(request, pk):
             with transaction.atomic():
                 registro = form.save()
                 _aplicar_usuarios_adicionais(registro, request.POST)
+                _salvar_indicadores(registro, request.POST)
                 if submit_action == 'finalizar':
                     registro.finalizar()
             messages.success(request, 'Registro atualizado.')
