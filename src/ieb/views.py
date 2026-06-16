@@ -909,6 +909,27 @@ def _aplicar_usuarios_adicionais(registro, post_data):
         )
 
 
+def _salvar_anexos_atividade(registro, files):
+    """Persiste fotos e listas de presença enviadas no request.
+
+    Cria instâncias de AtividadeRegistroFoto e AtividadeRegistroListaPresenca
+    a partir dos arquivos enviados em ``request.FILES``. É seguro chamar
+    mesmo quando não há arquivos — itera sobre listas vazias e não faz nada.
+
+    Args:
+        registro: Instância de AtividadeRegistro já persistida (tem pk).
+        files: ``request.FILES`` ou qualquer objeto com ``.getlist()``.
+    """
+    for foto in files.getlist('fotos'):
+        AtividadeRegistroFoto.objects.create(
+            atividade_registro=registro, foto=foto
+        )
+    for lista in files.getlist('lista_presenca'):
+        AtividadeRegistroListaPresenca.objects.create(
+            atividade_registro=registro, arquivo=lista
+        )
+
+
 def _salvar_rascunho(request, form, template):
     """A1 v2: persiste o registro sem nenhuma validação.
 
@@ -956,6 +977,7 @@ def _salvar_rascunho(request, form, template):
                 return _render_form_v2_para_criacao(request, form, template)
         # Bypass any model-level validation: chamar save direto sem full_clean
         instance.save()
+        _salvar_anexos_atividade(instance, request.FILES)
         _aplicar_usuarios_adicionais(instance, request.POST)
         _salvar_indicadores(instance, request.POST)
         # M2M (form.save_m2m só funciona com instance válida)
@@ -1301,10 +1323,7 @@ def _atividade_registro_process(request, template='atividade_registro_form.html'
                 if submit_action == 'finalizar':
                     atividade_registro.finalizar()
 
-                for foto in request.FILES.getlist('fotos'):
-                    AtividadeRegistroFoto.objects.create(atividade_registro=atividade_registro, foto=foto)
-                for lista in request.FILES.getlist('lista_presenca'):
-                    AtividadeRegistroListaPresenca.objects.create(atividade_registro=atividade_registro, arquivo=lista)
+                _salvar_anexos_atividade(atividade_registro, request.FILES)
 
                 # One dict per indicador_id, keyed by tipo
                 pessoas_map          = {}  # {id: {total_pessoas, homens, mulheres, jovens, ...}}
@@ -2234,6 +2253,7 @@ def atividade_registro_editar_view(request, pk):
                     instance.status = AtividadeRegistro.STATUS_RASCUNHO
                 instance.pk = registro.pk  # garantir que é atualização, não novo
                 instance.save()
+                _salvar_anexos_atividade(instance, request.FILES)
                 _salvar_indicadores(instance, request.POST)
             _aplicar_usuarios_adicionais(instance, request.POST)
             messages.success(request, 'Rascunho atualizado com sucesso.')
@@ -2265,6 +2285,7 @@ def atividade_registro_editar_view(request, pk):
         if form.is_valid():
             with transaction.atomic():
                 registro = form.save()
+                _salvar_anexos_atividade(registro, request.FILES)
                 _aplicar_usuarios_adicionais(registro, request.POST)
                 _salvar_indicadores(registro, request.POST)
                 if submit_action == 'finalizar':
