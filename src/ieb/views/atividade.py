@@ -13,8 +13,8 @@ from django.contrib.auth import get_user_model
 from django.contrib.auth.decorators import login_required
 from django.views.decorators.http import require_POST
 
-from .forms import AtividadeRegistroForm
-from .models import (
+from ..forms import AtividadeRegistroForm
+from ..models import (
     Programa, Projeto, Componente, Atividade, EquipeProjeto,
     Indicador, IndicadorFinanciador, Meta, MetaFinanciador,
     AtividadeRegistro, AtividadeRegistroFoto, AtividadeRegistroListaPresenca,
@@ -28,7 +28,7 @@ from .models import (
     REDE_TIPO_CHOICES,
     INDICADOR_TIPO_CHOICES,
 )
-from .utils.permissoes import (
+from ..utils.permissoes import (
     pode_editar_rascunho,
     pode_finalizar,
     pode_reabrir,
@@ -36,7 +36,7 @@ from .utils.permissoes import (
     user_pode_ver_registro,
     user_pode_criar_no_projeto,
 )
-from .utils.identidade import get_equipe_usuario
+from ..utils.identidade import get_equipe_usuario
 from django.db import models as django_models
 
 
@@ -361,7 +361,7 @@ def load_subatividades(request):
     atividade_id = request.GET.get('atividade')
     if not atividade_id or not str(atividade_id).isdigit():
         return JsonResponse([], safe=False)
-    from .models import Subatividade
+    from ..models import Subatividade
     subatividades = Subatividade.objects.filter(atividade_id=atividade_id)
     data = [{'id': s.id, 'nome': str(s)} for s in subatividades]
     return JsonResponse(data, safe=False)
@@ -1010,7 +1010,7 @@ def _build_instance_from_form_data(form, user):
 
     Usado quando o form falha full_clean() e precisamos salvar um rascunho parcial.
     """
-    from .models import AtividadeRegistro
+    from ..models import AtividadeRegistro
     instance = AtividadeRegistro()
     instance.usuario = user
     # Campos simples (str/int) — atribui diretamente do POST
@@ -1081,7 +1081,7 @@ def _build_bound_state(form):
     componente_id = form.data.get('componente', '')
     atividade_id = form.data.get('atividade', '')
 
-    from .models import Subatividade
+    from ..models import Subatividade
 
     projeto_options = form.fields['projeto'].queryset
     componente_options = (
@@ -1130,7 +1130,7 @@ def _build_bound_state_from_ids(projeto_id, componente_id, atividade_id, subativ
 
     Retorna o shape que o template v2 espera: ids, *_options (QuerySets filtrados) e step=1.
     """
-    from .models import Subatividade
+    from ..models import Subatividade
     projeto_id = projeto_id or ''
     componente_id = componente_id or ''
     atividade_id = atividade_id or ''
