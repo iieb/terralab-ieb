@@ -9,6 +9,7 @@ from django.db import transaction
 from django.template.loader import render_to_string
 from django.core.mail import send_mail, EmailMessage
 from django.core.mail.backends.smtp import EmailBackend
+from django.core.exceptions import ObjectDoesNotExist
 from django.conf import settings
 from django.contrib.auth import get_user_model
 from xhtml2pdf import pisa
@@ -39,7 +40,7 @@ def normalize_string(s):
     s = re.sub(r'\s+', '_', s.lower())
     return s
 
-@login_required
+
 def gerar_pdf(template_src, context_dict):
     # Adiciona 'request': None ao contexto para que os blocos {% if request %} não sejam renderizados
     context_dict.update({'request': None})
@@ -168,6 +169,14 @@ def _derivar_equipe_projeto_do_usuario(user, projeto):
     except ObjectDoesNotExist:
         return None
     return membro.equipe.equipeprojeto_set.filter(projeto=projeto).first()
+
+
+FIELD_STEP = {
+    'projeto': 1, 'componente': 1, 'atividade': 1, 'subatividade': 1,
+    'equipe_projeto': 1, 'data_inicio': 1, 'data_final': 1, 'local': 1,
+    'descricao': 2, 'fotos': 2, 'lista_presenca': 2, 'equipe_adicional': 2,
+    'email_organizacao': 3,
+}
 
 
 def _first_error_step(form):

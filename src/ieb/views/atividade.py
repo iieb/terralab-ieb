@@ -325,6 +325,7 @@ from django.core.mail.backends.smtp import EmailBackend
 import os
 from io import BytesIO
 
+@login_required
 def atividade_registro_view(request):
     return _atividade_registro_process(request, template='atividade_registro_form.html')
 
@@ -541,14 +542,6 @@ def atividade_registro_proximo(request, pk):
 def atividade_registro_view_v2(request):
     """Versão v2 do formulário de registro — mesmo processamento, novo template."""
     return _atividade_registro_process(request, template='atividade_registro_form_v2.html')
-
-
-FIELD_STEP = {
-    'projeto': 1, 'componente': 1, 'atividade': 1, 'subatividade': 1,
-    'equipe_projeto': 1, 'data_inicio': 1, 'data_final': 1, 'local': 1,
-    'descricao': 2, 'fotos': 2, 'lista_presenca': 2, 'equipe_adicional': 2,
-    'email_organizacao': 3,
-}
 
 
 def _salvar_rascunho(request, form, template):
