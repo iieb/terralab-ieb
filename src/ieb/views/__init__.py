@@ -30,3 +30,4 @@ from .dashboard import (
     _prioridade_status_meta,  # noqa: F401
     _build_pie_chart,  # noqa: F401
 )
+from .entidades import *  # noqa: F401, F403
