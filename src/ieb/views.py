@@ -88,6 +88,7 @@ def _build_indicadores_config():
             {"name": "valor_total", "type": "number", "label": "Valor Total (R$)", "step": "0.01"},
             {"name": "tipo", "type": "select", "label": "Tipo do Fundo", "options": _fundo_tipo_options},
         ],
+        "planos": [],
     }
 
 
@@ -1731,98 +1732,103 @@ def _atividade_registro_process(request, template='atividade_registro_form.html'
 
     _foco_options = [{"value": v, "label": l} for v, l in FOCO_CHOICES]
 
-    indicadores_config = {
-        "pessoas": [
-            {"name": "total_pessoas", "type": "number", "label": "Total de Pessoas"},
-            {"name": "homens", "type": "number", "label": "Homens", "desag_key": "desag_homens"},
-            {"name": "mulheres", "type": "number", "label": "Mulheres", "desag_key": "desag_mulheres"},
-            {"name": "jovens", "type": "number", "label": "Jovens", "desag_key": "desag_jovens"},
-            {"name": "pct_indigenas", "type": "number", "label": "Indígenas", "desag_key": "desag_pct_indigenas"},
-            {"name": "pct_extrativistas", "type": "number", "label": "Extrativistas", "desag_key": "desag_pct_extrativistas"},
-            {"name": "pct_quilombolas", "type": "number", "label": "Quilombolas", "desag_key": "desag_pct_quilombolas"},
-            {"name": "servidor_publico", "type": "number", "label": "Servidor Público", "desag_key": "desag_servidor_publico"},
-            {"name": "foco", "type": "select", "label": "Foco", "options": _foco_options, "desag_key": "tem_foco"},
-        ],
-        "organizacoes": [
-            {"name": "total_organizacoes", "type": "number", "label": "Total de Organizações"},
-            {"name": "org_sociedade_civil", "type": "number", "label": "Sociedade Civil", "desag_key": "desag_org_sc"},
-            {"name": "org_indigenas", "type": "number", "label": "Org. Indígenas", "desag_key": "desag_org_indigenas"},
-            {"name": "org_extrativistas", "type": "number", "label": "Org. Extrativistas", "desag_key": "desag_org_extrativistas"},
-            {"name": "org_governo", "type": "number", "label": "Governo", "desag_key": "desag_org_governo"},
-            {"name": "foco", "type": "select", "label": "Foco", "options": _foco_options, "desag_key": "tem_foco"},
-        ],
-        "area": [
-            {"name": "ha_restrito", "type": "number", "label": "Área restrita (ha)", "step": "0.01"},
-            {"name": "tis", "type": "checkbox", "label": "TIs", "options": [{'value': t.id, 'label': t.nome} for t in tis_list], "desag_key": "desag_ti"},
-            {"name": "ucs", "type": "checkbox", "label": "UCs", "options": [{'value': u.id, 'label': u.nome} for u in ucs_list], "desag_key": "desag_uc"},
-            {"name": "pas", "type": "checkbox", "label": "PAs", "options": [{'value': p.id, 'label': p.nome} for p in pas_list], "desag_key": "desag_pa"},
-            {"name": "tucs", "type": "checkbox", "label": "TUCs", "options": [{'value': t.id, 'label': t.nome} for t in tucs_list], "desag_key": "desag_tuc"},
-        ],
-        "areas_protegidas": [
-            {"name": "tis", "type": "checkbox", "label": "TIs", "options": [{'value': t.id, 'label': t.nome} for t in tis_list], "desag_key": "desag_ti"},
-            {"name": "ucs", "type": "checkbox", "label": "UCs", "options": [{'value': u.id, 'label': u.nome} for u in ucs_list], "desag_key": "desag_uc"},
-            {"name": "pas", "type": "checkbox", "label": "PAs", "options": [{'value': p.id, 'label': p.nome} for p in pas_list], "desag_key": "desag_pa"},
-            {"name": "tucs", "type": "checkbox", "label": "TUCs", "options": [{'value': t.id, 'label': t.nome} for t in tucs_list], "desag_key": "desag_tuc"},
-        ],
-        "eventos": [
-            {"name": "formacoes", "type": "number", "label": "Formações", "desag_key": "desag_formacoes"},
-            {"name": "seminarios", "type": "number", "label": "Seminários", "desag_key": "desag_seminarios"},
-            {"name": "encontros", "type": "number", "label": "Encontros", "desag_key": "desag_encontros"},
-            {"name": "reunioes", "type": "number", "label": "Reuniões", "desag_key": "desag_reunioes"},
-            {"name": "participantes", "type": "number", "label": "Participantes", "desag_key": "desag_participantes"},
-        ],
-        "redes": [
-            {"name": "nome", "type": "text", "label": "Nome da Rede"},
-            {"name": "tipo", "type": "select", "label": "Tipo", "options": [{"value": v, "label": l} for v, l in REDE_TIPO_CHOICES]},
-            {"name": "quantidade", "type": "number", "label": "Quantidade"},
-        ],
-        "pequenos_projetos": [
-            {"name": "quantidade", "type": "number", "label": "Quantidade"},
-            {"name": "tipo", "type": "text", "label": "Tipo"},
-            {"name": "tema", "type": "text", "label": "Tema"},
-            {"name": "valor_total", "type": "number", "label": "Valor Total (R$)", "step": "0.01"},
-        ],
-        "fundos": [
-            {"name": "quantidade", "type": "number", "label": "Quantidade"},
-            {"name": "valor_total", "type": "number", "label": "Valor Total (R$)", "step": "0.01"},
-            {"name": "tipo", "type": "text", "label": "Tipo"},
-        ],
-        "leis_politicas": [
-            {"name": "leis", "type": "checkbox", "label": "Leis", "options": [{'value': l.id, 'label': str(l)} for l in leis]},
-        ],
-        "planos": [
-            {"name": "situacao_nova", "type": "select", "label": "Situação após esta atividade",
-             "options": [{"value": s, "label": l} for s, l in Plano.SITUACAO_CHOICES]},
-        ],
-        "parcerias": [
-            {"name": "parcerias", "type": "checkbox", "label": "Parcerias", "options": [{'value': p.id, 'label': f"{p.nome} - {p.tipo}"} for p in parcerias]},
-        ],
-        "produtos": [
-            {"name": "produtos", "type": "checkbox", "label": "Produtos", "options": [{'value': p.id, 'label': p.nome} for p in produtos]},
-        ],
-        "contratos": [
-            {"name": "contratos", "type": "checkbox", "label": "Contratos", "options": [{'value': c.id, 'label': str(c)} for c in contratos]},
-        ],
-        "mobilizados": [
-            {"name": "valor_mobilizado", "type": "number", "label": "Valor Mobilizado"},
-            {"name": "tipo_apoio", "type": "select", "label": "Tipo de Apoio", "options": [
-                {"value": "Contribuição em dinheiro", "label": "Contribuição em dinheiro"},
-                {"value": "Voluntariado", "label": "Voluntariado"},
-                {"value": "Doação do tempo dos funcionários", "label": "Doação do tempo dos funcionários"},
-                {"value": "Doação de suprimentos, equipamentos", "label": "Doação de suprimentos, equipamentos"},
-                {"value": "Propriedade intelectual", "label": "Propriedade intelectual"},
-            ]},
-            {"name": "fonte_apoio", "type": "select", "label": "Fonte de Apoio", "options": [
-                {"value": "Renda proveniente da atividades/projeto", "label": "Renda proveniente da atividades/projeto"},
-                {"value": "Empresas", "label": "Empresas"},
-                {"value": "Fundação privada", "label": "Fundação privada"},
-                {"value": "Outros doadores (incluindo multilaterais)", "label": "Outros doadores (incluindo multilaterais)"},
-                {"value": "Outras organizações sem fins lucrativos", "label": "Outras organizações sem fins lucrativos"},
-                {"value": "Indivíduo de alta renda/Investidor anjo", "label": "Indivíduo de alta renda/Investidor anjo"},
-                {"value": "OUTRO (especifique)", "label": "OUTRO (especifique)"},
-            ]},
-        ],
-    }
+    # DI-0: form v2 usa a função consolidada (que tem 'planos': []).
+    # Form v1 (legado) mantém o inline dict original — não refatorar.
+    if 'v2' in template:
+        indicadores_config = _build_indicadores_config()
+    else:
+        indicadores_config = {
+            "pessoas": [
+                {"name": "total_pessoas", "type": "number", "label": "Total de Pessoas"},
+                {"name": "homens", "type": "number", "label": "Homens", "desag_key": "desag_homens"},
+                {"name": "mulheres", "type": "number", "label": "Mulheres", "desag_key": "desag_mulheres"},
+                {"name": "jovens", "type": "number", "label": "Jovens", "desag_key": "desag_jovens"},
+                {"name": "pct_indigenas", "type": "number", "label": "Indígenas", "desag_key": "desag_pct_indigenas"},
+                {"name": "pct_extrativistas", "type": "number", "label": "Extrativistas", "desag_key": "desag_pct_extrativistas"},
+                {"name": "pct_quilombolas", "type": "number", "label": "Quilombolas", "desag_key": "desag_pct_quilombolas"},
+                {"name": "servidor_publico", "type": "number", "label": "Servidor Público", "desag_key": "desag_servidor_publico"},
+                {"name": "foco", "type": "select", "label": "Foco", "options": _foco_options, "desag_key": "tem_foco"},
+            ],
+            "organizacoes": [
+                {"name": "total_organizacoes", "type": "number", "label": "Total de Organizações"},
+                {"name": "org_sociedade_civil", "type": "number", "label": "Sociedade Civil", "desag_key": "desag_org_sc"},
+                {"name": "org_indigenas", "type": "number", "label": "Org. Indígenas", "desag_key": "desag_org_indigenas"},
+                {"name": "org_extrativistas", "type": "number", "label": "Org. Extrativistas", "desag_key": "desag_org_extrativistas"},
+                {"name": "org_governo", "type": "number", "label": "Governo", "desag_key": "desag_org_governo"},
+                {"name": "foco", "type": "select", "label": "Foco", "options": _foco_options, "desag_key": "tem_foco"},
+            ],
+            "area": [
+                {"name": "ha_restrito", "type": "number", "label": "Área restrita (ha)", "step": "0.01"},
+                {"name": "tis", "type": "checkbox", "label": "TIs", "options": [{'value': t.id, 'label': t.nome} for t in tis_list], "desag_key": "desag_ti"},
+                {"name": "ucs", "type": "checkbox", "label": "UCs", "options": [{'value': u.id, 'label': u.nome} for u in ucs_list], "desag_key": "desag_uc"},
+                {"name": "pas", "type": "checkbox", "label": "PAs", "options": [{'value': p.id, 'label': p.nome} for p in pas_list], "desag_key": "desag_pa"},
+                {"name": "tucs", "type": "checkbox", "label": "TUCs", "options": [{'value': t.id, 'label': t.nome} for t in tucs_list], "desag_key": "desag_tuc"},
+            ],
+            "areas_protegidas": [
+                {"name": "tis", "type": "checkbox", "label": "TIs", "options": [{'value': t.id, 'label': t.nome} for t in tis_list], "desag_key": "desag_ti"},
+                {"name": "ucs", "type": "checkbox", "label": "UCs", "options": [{'value': u.id, 'label': u.nome} for u in ucs_list], "desag_key": "desag_uc"},
+                {"name": "pas", "type": "checkbox", "label": "PAs", "options": [{'value': p.id, 'label': p.nome} for p in pas_list], "desag_key": "desag_pa"},
+                {"name": "tucs", "type": "checkbox", "label": "TUCs", "options": [{'value': t.id, 'label': t.nome} for t in tucs_list], "desag_key": "desag_tuc"},
+            ],
+            "eventos": [
+                {"name": "formacoes", "type": "number", "label": "Formações", "desag_key": "desag_formacoes"},
+                {"name": "seminarios", "type": "number", "label": "Seminários", "desag_key": "desag_seminarios"},
+                {"name": "encontros", "type": "number", "label": "Encontros", "desag_key": "desag_encontros"},
+                {"name": "reunioes", "type": "number", "label": "Reuniões", "desag_key": "desag_reunioes"},
+                {"name": "participantes", "type": "number", "label": "Participantes", "desag_key": "desag_participantes"},
+            ],
+            "redes": [
+                {"name": "nome", "type": "text", "label": "Nome da Rede"},
+                {"name": "tipo", "type": "select", "label": "Tipo", "options": [{"value": v, "label": l} for v, l in REDE_TIPO_CHOICES]},
+                {"name": "quantidade", "type": "number", "label": "Quantidade"},
+            ],
+            "pequenos_projetos": [
+                {"name": "quantidade", "type": "number", "label": "Quantidade"},
+                {"name": "tipo", "type": "text", "label": "Tipo"},
+                {"name": "tema", "type": "text", "label": "Tema"},
+                {"name": "valor_total", "type": "number", "label": "Valor Total (R$)", "step": "0.01"},
+            ],
+            "fundos": [
+                {"name": "quantidade", "type": "number", "label": "Quantidade"},
+                {"name": "valor_total", "type": "number", "label": "Valor Total (R$)", "step": "0.01"},
+                {"name": "tipo", "type": "text", "label": "Tipo"},
+            ],
+            "leis_politicas": [
+                {"name": "leis", "type": "checkbox", "label": "Leis", "options": [{'value': l.id, 'label': str(l)} for l in leis]},
+            ],
+            "planos": [
+                {"name": "situacao_nova", "type": "select", "label": "Situação após esta atividade",
+                 "options": [{"value": s, "label": l} for s, l in Plano.SITUACAO_CHOICES]},
+            ],
+            "parcerias": [
+                {"name": "parcerias", "type": "checkbox", "label": "Parcerias", "options": [{'value': p.id, 'label': f"{p.nome} - {p.tipo}"} for p in parcerias]},
+            ],
+            "produtos": [
+                {"name": "produtos", "type": "checkbox", "label": "Produtos", "options": [{'value': p.id, 'label': p.nome} for p in produtos]},
+            ],
+            "contratos": [
+                {"name": "contratos", "type": "checkbox", "label": "Contratos", "options": [{'value': c.id, 'label': str(c)} for c in contratos]},
+            ],
+            "mobilizados": [
+                {"name": "valor_mobilizado", "type": "number", "label": "Valor Mobilizado"},
+                {"name": "tipo_apoio", "type": "select", "label": "Tipo de Apoio", "options": [
+                    {"value": "Contribuição em dinheiro", "label": "Contribuição em dinheiro"},
+                    {"value": "Voluntariado", "label": "Voluntariado"},
+                    {"value": "Doação do tempo dos funcionários", "label": "Doação do tempo dos funcionários"},
+                    {"value": "Doação de suprimentos, equipamentos", "label": "Doação de suprimentos, equipamentos"},
+                    {"value": "Propriedade intelectual", "label": "Propriedade intelectual"},
+                ]},
+                {"name": "fonte_apoio", "type": "select", "label": "Fonte de Apoio", "options": [
+                    {"value": "Renda proveniente da atividades/projeto", "label": "Renda proveniente da atividades/projeto"},
+                    {"value": "Empresas", "label": "Empresas"},
+                    {"value": "Fundação privada", "label": "Fundação privada"},
+                    {"value": "Outros doadores (incluindo multilaterais)", "label": "Outros doadores (incluindo multilaterais)"},
+                    {"value": "Outras organizações sem fins lucrativos", "label": "Outras organizações sem fins lucrativos"},
+                    {"value": "Indivíduo de alta renda/Investidor anjo", "label": "Indivíduo de alta renda/Investidor anjo"},
+                    {"value": "OUTRO (especifique)", "label": "OUTRO (especifique)"},
+                ]},
+            ],
+        }
 
     produtos_options = [{'value': p.id, 'label': p.nome} for p in produtos]
 
