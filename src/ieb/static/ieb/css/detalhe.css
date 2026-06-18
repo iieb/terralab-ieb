@@ -393,11 +393,26 @@ body {
 .break-pa  { background: #fff3e0; color: #e65100; }
 .break-tuc { background: #fce4ec; color: #c62828; }
 
-/* Botão "← Voltar ao início" */
-.btn-home {
-  background: transparent; color: #8c4a10; border: none;
-  font-size: 0.9rem; font-weight: 600; cursor: pointer;
-  text-decoration: none; padding: 10px 0;
+/* Botão "← Voltar ao início" + navegação modular */
+.nav-split {
+  display: flex; justify-content: space-between; align-items: center;
+  gap: 12px; flex-wrap: wrap; width: 100%;
 }
-.btn-home:hover { text-decoration: underline; }
+.nav-left { display: flex; gap: 6px; }
+.nav-link {
+  padding: 6px 12px; border-radius: 6px; font-size: 0.88rem;
+  font-weight: 600; text-decoration: none; transition: background .12s;
+}
+.nav-link-back  { color: #555; }
+.nav-link-back:hover { background: #ede7e0; }
+.nav-link-new   { color: #fff; background: #8c4a10; }
+.nav-link-new:hover { background: #7a3f0e; }
+.btn-sm {
+  display: inline-block; padding: 6px 14px; border-radius: 6px;
+  font-size: 0.88rem; font-weight: 600; text-decoration: none;
+  background: #ede7e0; color: #555; transition: background .12s;
+}
+.btn-sm:hover { background: #e0d8cf; }
+.btn-sm-primary { background: #8c4a10; color: #fff !important; }
+.btn-sm-primary:hover { background: #7a3f0e !important; }
 .nav-right { display: flex; gap: 12px; }
