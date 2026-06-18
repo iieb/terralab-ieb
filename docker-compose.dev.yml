@@ -1,0 +1,19 @@
+services:
+  # ── Django ──────────────────────────────────────────────────────
+  django:
+    command: python src/manage.py runserver 0.0.0.0:8000
+    volumes:
+      # Código fonte montado diretamente → alterações refletem sem rebuild
+      - ./src:/app/src
+    ports:
+      - "8000:8000"
+    environment:
+      # Dev mode: debug, sem SSL, sem HSTS
+      - DEBUG=true
+      - TLS_DEV_MODE=true
+      - SECURE_SSL_REDIRECT=false
+      - SESSION_COOKIE_SECURE=false
+      - CSRF_COOKIE_SECURE=false
+      - SECURE_HSTS_SECONDS=0
+      # Email no terminal (não tenta enviar de verdade)
+      - EMAIL_BACKEND=django.core.mail.backends.console.EmailBackend

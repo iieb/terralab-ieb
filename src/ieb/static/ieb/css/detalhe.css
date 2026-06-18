@@ -11,6 +11,8 @@ body {
     padding: 24px 16px 64px;
     background-color: #f0ede8;
     color: #333;
+    font-size: 0.92rem;
+    line-height: 1.55;
 }
 
 .page-wrapper {
@@ -18,32 +20,19 @@ body {
     margin: 0 auto;
 }
 
-/* ── CABEÇALHO ──────────────────────────────────────────────── */
-.detail-header {
-    margin-bottom: 28px;
+/* ── IDENTIFICAÇÃO (DET-1) ──────────────────────────────────── */
+.ident-list { list-style: none; padding: 0; margin: 0; }
+.ident-item {
+  display: flex; align-items: baseline; gap: 8px;
+  padding: 8px 0;
+  border-bottom: 1px solid #ede7e0;
+  font-size: 0.92rem;
 }
+.ident-item:last-child { border-bottom: none; }
+.ident-label { font-weight: 600; color: #8c4a10; min-width: 100px; }
+.ident-value { color: #333; }
 
-.breadcrumb {
-    font-size: 0.82rem;
-    color: #888;
-    margin-bottom: 8px;
-    letter-spacing: 0.01em;
-}
-.breadcrumb .sep { margin: 0 6px; color: #bbb; }
-
-.detail-header h1 {
-    font-size: 1.75rem;
-    color: #8c4a10;
-    margin: 0 0 14px;
-    line-height: 1.25;
-}
-
-.meta-chips {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px;
-}
-
+/* ── CHIPS ──────────────────────────────────────────────────── */
 .chip {
     display: inline-flex;
     align-items: center;
@@ -56,6 +45,7 @@ body {
 .chip-date  { background: #fde8d0; color: #8c4a10; }
 .chip-team  { background: #e6f0e6; color: #2d6a2d; }
 .chip-place { background: #e8eaf6; color: #3949ab; }
+.chip-author { background: #f3e5f5; color: #6a1b9a; }
 
 /* ── CARD BASE ──────────────────────────────────────────────── */
 .card {
@@ -76,14 +66,13 @@ body {
 }
 .card-header h2 {
     margin: 0;
-    font-size: 1rem;
+    font-size: 0.95rem;
     font-weight: 600;
     color: #8c4a10;
     display: flex;
     align-items: center;
     gap: 8px;
 }
-.card-icon { font-size: 1.15rem; }
 
 .count-badge {
     display: inline-flex;
@@ -131,13 +120,27 @@ body {
     box-shadow: 0 4px 14px rgba(0,0,0,.18);
 }
 .photo-thumb img {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
     display: block;
+    width: 100%;
+    height: 130px;
+    object-fit: cover;
+    border-radius: 0;
 }
 
-/* ── LIGHTBOX ───────────────────────────────────────────────── */
+.pdf-thumb { position: relative; }
+.pdf-thumb a { display: block; text-decoration: none; }
+.pdf-thumb embed {
+    display: block; width: 100%; height: 130px;
+    border: none; pointer-events: none;
+    background: #f8f5f0; border-radius: 0;
+}
+.pdf-thumb .pdf-label {
+    display: block; font-size: 0.78rem; color: #666;
+    padding: 4px 0 0; text-align: center;
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+
+/* ── NARRATIVA ───────────────────────────────────────────────── */
 .lightbox {
     display: none;
     position: fixed;
@@ -242,8 +245,8 @@ body {
 
 /* ── INDICADORES ────────────────────────────────────────────── */
 .indicators-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+    display: flex;
+    flex-direction: column;
     gap: 14px;
     padding: 0;
 }
@@ -256,42 +259,27 @@ body {
 }
 
 .indicator-title {
-    font-size: 0.88rem;
+    font-size: 0.85rem;
     font-weight: 700;
     color: #8c4a10;
-    margin-bottom: 10px;
 }
 
-.stat-row {
-    display: flex;
-    gap: 16px;
-    flex-wrap: wrap;
-    margin-bottom: 8px;
+.indicator-list {
+    list-style: none; padding: 0; margin: 6px 0 0;
+    border-top: 1px solid #ede7e0;
 }
-.stat {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
+.indicator-list li {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 5px 0; font-size: 0.85rem; color: #555;
+    border-bottom: 1px solid #f0ece8;
 }
-.stat-value {
-    font-size: 1.4rem;
-    font-weight: 700;
-    color: #d26b16;
-    line-height: 1;
-}
-.stat-label {
-    font-size: 0.7rem;
-    color: #888;
-    text-transform: uppercase;
-    letter-spacing: .04em;
-    margin-top: 2px;
-}
+.indicator-list li:last-child { border-bottom: none; }
+.indicator-list li strong { font-weight: 600; color: #222; }
 
-.indicator-meta {
-    font-size: 0.8rem;
-    color: #666;
-    margin-top: 6px;
+.indicator-extra {
+    font-size: 0.82rem; color: #666; margin: 6px 0 0;
 }
+.indicator-extra span { color: #888; }
 
 .item-list {
     list-style: none;
@@ -374,3 +362,42 @@ body {
 
 /* Tags de status definidas em monitoramento.css (usadas em ambas as páginas) */
 .muted { color: #777; font-style: italic; }
+
+/* ── STEP CARDS (DET-1) ──────────────────────────────────────── */
+.step-card .card-header h2 { font-size: 0.95rem; }
+.step-ident .card-header   { background: #eef4ff; border-bottom-color: #c5d9f7; }
+.step-detail .card-header  { background: #f0faf0; border-bottom-color: #b8dfb8; }
+.step-indicators .card-header { background: #fdf7f2; border-bottom-color: #f0e0cf; }
+
+.subsection-title {
+  font-size: 0.9rem; color: #8c4a10; margin: 18px 0 8px;
+  font-weight: 600; border-bottom: 1px solid #f0e8df; padding-bottom: 6px;
+}
+.subsection-title:first-child { margin-top: 0; }
+
+/* Badge de situação (planos) */
+.tag-situacao {
+  display: inline-block; padding: 1px 8px; border-radius: 10px;
+  font-size: 0.72rem; font-weight: 700; margin-left: 6px;
+  background: #fff3cd; color: #856404; border: 1px solid #ffeaa7;
+}
+
+/* Breakdown tags (area / areas_protegidas) */
+.stats-breakdown { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
+.break-tag {
+  font-size: 0.72rem; padding: 2px 8px; border-radius: 10px;
+  font-weight: 600; line-height: 1.5;
+}
+.break-ti  { background: #e3f2fd; color: #1565c0; }
+.break-uc  { background: #e8f5e9; color: #2e7d32; }
+.break-pa  { background: #fff3e0; color: #e65100; }
+.break-tuc { background: #fce4ec; color: #c62828; }
+
+/* Botão "← Voltar ao início" */
+.btn-home {
+  background: transparent; color: #8c4a10; border: none;
+  font-size: 0.9rem; font-weight: 600; cursor: pointer;
+  text-decoration: none; padding: 10px 0;
+}
+.btn-home:hover { text-decoration: underline; }
+.nav-right { display: flex; gap: 12px; }

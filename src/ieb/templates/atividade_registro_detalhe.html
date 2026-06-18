@@ -2,365 +2,308 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Registro — {{ atividade_registro.atividade.nome }}</title>
-    <link rel="stylesheet" href="{% static 'ieb/css/detalhe.css' %}">
-    <link rel="stylesheet" href="{% static 'ieb/css/monitoramento.css' %}">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Registro — {{ atividade_registro.atividade.nome }}</title>
+  <link rel="stylesheet" href="{% static 'ieb/css/detalhe.css' %}">
+  <link rel="stylesheet" href="{% static 'ieb/css/monitoramento.css' %}">
 </head>
 <body>
-
 <div class="page-wrapper">
 
-    <!-- ── CABEÇALHO ─────────────────────────────────────────────── -->
-    <header class="detail-header">
-        <div class="breadcrumb">
-            {{ atividade_registro.projeto.nome }}
-            <span class="sep">›</span>
-            {{ atividade_registro.componente.nome }}
-            <span class="sep">›</span>
-            {{ atividade_registro.atividade.nome }}
-            {% if atividade_registro.subatividade %}
-                <span class="sep">›</span>
-                {{ atividade_registro.subatividade.nome }}
-            {% endif %}
-        </div>
-        <h1>{{ atividade_registro.atividade.nome }}</h1>
-        <div class="meta-chips">
-            <span class="chip chip-date">{{ atividade_registro.data_inicio|date:"d/m/Y" }} &ndash; {{ atividade_registro.data_final|date:"d/m/Y" }}</span>
-            {% if atividade_registro.equipe_projeto %}
-            <span class="chip chip-team">Equipe: {{ atividade_registro.equipe_projeto.equipe.nome }}</span>
-            {% endif %}
-            <span class="chip chip-place">{{ atividade_registro.local }}</span>
-            {% if atividade_registro.usuario %}
-            <span class="chip chip-author">Responsável pelo preenchimento: <strong>{{ atividade_registro.usuario|display_com_org }}</strong></span>
-            {% endif %}
-        </div>
-    </header>
-
-    <!-- ── DESCRIÇÃO ─────────────────────────────────────────────── -->
-    <section class="card">
-        <div class="card-header">
-            <h2>Descrição</h2>
-        </div>
-        <div class="card-body">
-            <p class="description-text">{{ atividade_registro.descricao }}</p>
-        </div>
-    </section>
-
-    <!-- ── FOTOS ─────────────────────────────────────────────────── -->
-    {% if fotos %}
-    <section class="card">
-        <div class="card-header">
-            <h2>Fotos <span class="count-badge">{{ fotos|length }}</span></h2>
-        </div>
-        <div class="card-body">
-            <div class="photo-grid">
-                {% for foto in fotos %}
-                <div class="photo-thumb" onclick="openLightbox('{{ foto.foto.url }}')">
-                    {% if foto.foto_thumbnail %}
-                        <img src="{{ foto.foto_thumbnail.url }}" alt="Foto {{ forloop.counter }}">
-                    {% else %}
-                        <img src="{{ foto.foto.url }}" alt="Foto {{ forloop.counter }}">
-                    {% endif %}
-                </div>
-                {% endfor %}
-            </div>
-        </div>
-    </section>
-    {% endif %}
-
-    <!-- ── LISTAS DE PRESENÇA ─────────────────────────────────────── -->
-    {% if listas_presenca %}
-    <section class="card">
-        <div class="card-header">
-            <h2>Listas de Presença <span class="count-badge">{{ listas_presenca|length }}</span></h2>
-        </div>
-        <div class="card-body">
-            <ul class="file-list">
-                {% for lista in listas_presenca %}
-                <li>
-                    <a href="{{ lista.arquivo.url }}" target="_blank" class="file-link">
-                        <span class="file-icon-sm">&#8627;</span>
-                        {{ lista.arquivo.name|slice:"16:" }}
-                    </a>
-                </li>
-                {% endfor %}
-            </ul>
-        </div>
-    </section>
-    {% endif %}
-
-    <!-- ── NARRATIVA ─────────────────────────────────────────────── -->
-    {% if atividade_registro.desafios or atividade_registro.propostas or atividade_registro.sucesso or atividade_registro.melhores_praticas or atividade_registro.comentarios %}
-    <section class="card">
-        <div class="card-header">
-            <h2>Narrativa</h2>
-        </div>
-        <div class="card-body narrative-grid">
-            {% if atividade_registro.desafios %}
-            <div class="narrative-item">
-                <div class="narrative-label">Desafios</div>
-                <p>{{ atividade_registro.desafios }}</p>
-            </div>
-            {% endif %}
-            {% if atividade_registro.propostas %}
-            <div class="narrative-item">
-                <div class="narrative-label">Propostas</div>
-                <p>{{ atividade_registro.propostas }}</p>
-            </div>
-            {% endif %}
-            {% if atividade_registro.sucesso %}
-            <div class="narrative-item">
-                <div class="narrative-label">História de Sucesso</div>
-                <p>{{ atividade_registro.sucesso }}</p>
-            </div>
-            {% endif %}
-            {% if atividade_registro.melhores_praticas %}
-            <div class="narrative-item">
-                <div class="narrative-label">Melhores Práticas</div>
-                <p>{{ atividade_registro.melhores_praticas }}</p>
-            </div>
-            {% endif %}
-            {% if atividade_registro.comentarios %}
-            <div class="narrative-item">
-                <div class="narrative-label">Comentários</div>
-                <p>{{ atividade_registro.comentarios }}</p>
-            </div>
-            {% endif %}
-        </div>
-    </section>
-    {% endif %}
-
-    <!-- ── EQUIPE ADICIONAL ──────────────────────────────────────── -->
-    {% if atividade_registro.equipe_adicional.exists %}
-    <section class="card">
-        <div class="card-header">
-            <h2>Equipe Adicional</h2>
-        </div>
-        <div class="card-body">
-            <ul class="tag-list">
-                {% for eq in atividade_registro.equipe_adicional.all %}
-                <li class="tag">{{ eq.equipe.nome }}</li>
-                {% endfor %}
-            </ul>
-        </div>
-    </section>
-    {% endif %}
-
-    <!-- ── INDICADORES ───────────────────────────────────────────── -->
-    {% if pessoas or organizacoes or area or fundos or planos or parcerias or produtos or contratos or leis or mobilizados or modelos %}
-    <section class="card">
-        <div class="card-header">
-            <h2>Indicadores Registrados</h2>
-        </div>
-        <div class="card-body indicators-grid">
-
-            {% for p in pessoas %}
-            <div class="indicator-card">
-                <div class="indicator-title">{% if p.indicador %}{{ p.indicador.nome }}{% else %}Pessoas{% endif %}</div>
-                <div class="stat-row">
-                    <div class="stat"><span class="stat-value">{{ p.total_pessoas }}</span><span class="stat-label">Total</span></div>
-                    {% if p.homens != None %}<div class="stat"><span class="stat-value">{{ p.homens }}</span><span class="stat-label">Homens</span></div>{% endif %}
-                    {% if p.mulheres != None %}<div class="stat"><span class="stat-value">{{ p.mulheres }}</span><span class="stat-label">Mulheres</span></div>{% endif %}
-                    {% if p.jovens != None %}<div class="stat"><span class="stat-value">{{ p.jovens }}</span><span class="stat-label">Jovens</span></div>{% endif %}
-                    {% if p.pct_indigenas != None %}<div class="stat"><span class="stat-value">{{ p.pct_indigenas }}</span><span class="stat-label">Indígenas</span></div>{% endif %}
-                    {% if p.pct_extrativistas != None %}<div class="stat"><span class="stat-value">{{ p.pct_extrativistas }}</span><span class="stat-label">Extrativistas</span></div>{% endif %}
-                    {% if p.pct_quilombolas != None %}<div class="stat"><span class="stat-value">{{ p.pct_quilombolas }}</span><span class="stat-label">Quilombolas</span></div>{% endif %}
-                </div>
-                {% if p.foco %}<div class="indicator-meta">Foco: {{ p.get_foco_display }}</div>{% endif %}
-            </div>
-            {% endfor %}
-
-            {% for o in organizacoes %}
-            <div class="indicator-card">
-                <div class="indicator-title">{% if o.indicador %}{{ o.indicador.nome }}{% else %}Organizações{% endif %}</div>
-                <div class="stat-row">
-                    <div class="stat"><span class="stat-value">{{ o.total_organizacoes }}</span><span class="stat-label">Total</span></div>
-                    {% if o.org_indigenas != None %}<div class="stat"><span class="stat-value">{{ o.org_indigenas }}</span><span class="stat-label">Indígenas</span></div>{% endif %}
-                    {% if o.org_sociedade_civil != None %}<div class="stat"><span class="stat-value">{{ o.org_sociedade_civil }}</span><span class="stat-label">Soc. Civil</span></div>{% endif %}
-                    {% if o.org_extrativistas != None %}<div class="stat"><span class="stat-value">{{ o.org_extrativistas }}</span><span class="stat-label">Extrativistas</span></div>{% endif %}
-                    {% if o.org_governo != None %}<div class="stat"><span class="stat-value">{{ o.org_governo }}</span><span class="stat-label">Governo</span></div>{% endif %}
-                </div>
-                {% if o.foco %}<div class="indicator-meta">Foco: {{ o.get_foco_display }}</div>{% endif %}
-            </div>
-            {% endfor %}
-
-            {% for a in area %}
-            <div class="indicator-card">
-                <div class="indicator-title">{% if a.indicador %}{{ a.indicador.nome }}{% else %}Área{% endif %}</div>
-                <div class="stat-row">
-                    <div class="stat"><span class="stat-value">{{ a.total_ha|floatformat:2 }}</span><span class="stat-label">ha</span></div>
-                </div>
-            </div>
-            {% endfor %}
-
-            {% for f in fundos %}
-            <div class="indicator-card">
-                <div class="indicator-title">{% if f.indicador %}{{ f.indicador.nome }}{% else %}Fundo{% endif %}</div>
-                <div class="stat-row">
-                    <div class="stat"><span class="stat-value">{{ f.quantidade }}</span><span class="stat-label">Chamadas</span></div>
-                </div>
-            </div>
-            {% endfor %}
-
-            {% if planos %}
-            <div class="indicator-card">
-                <div class="indicator-title">Planos</div>
-                <ul class="item-list mt-8">
-                    {% for p in planos %}
-                    {% if p.plano %}
-                    <li><strong>{{ p.plano.nome }}</strong> ({{ p.plano.tipo }})</li>
-                    {% endif %}
-                    {% endfor %}
-                </ul>
-            </div>
-            {% endif %}
-
-            {% if parcerias %}
-            <div class="indicator-card">
-                <div class="indicator-title">Parcerias</div>
-                <div class="stat-row">
-                    <div class="stat"><span class="stat-value">{{ parcerias.total_parcerias }}</span><span class="stat-label">Total</span></div>
-                </div>
-                {% if parcerias.parcerias.exists %}
-                <ul class="tag-list mt-8">
-                    {% for p in parcerias.parcerias.all %}
-                    <li class="tag">{{ p.nome }}</li>
-                    {% endfor %}
-                </ul>
-                {% endif %}
-            </div>
-            {% endif %}
-
-            {% if produtos %}
-            <div class="indicator-card">
-                <div class="indicator-title">Produtos</div>
-                <div class="stat-row">
-                    <div class="stat"><span class="stat-value">{{ produtos.total_produtos }}</span><span class="stat-label">Total</span></div>
-                </div>
-                {% if produtos.produtos.exists %}
-                <ul class="tag-list mt-8">
-                    {% for p in produtos.produtos.all %}
-                    <li class="tag">{{ p.nome }}</li>
-                    {% endfor %}
-                </ul>
-                {% endif %}
-            </div>
-            {% endif %}
-
-            {% if contratos %}
-            <div class="indicator-card">
-                <div class="indicator-title">Contratos</div>
-                {% if contratos.contratos.exists %}
-                <ul class="item-list">
-                    {% for c in contratos.contratos.all %}
-                    <li>{{ c.nome }} — <em>{{ c.get_estado_display }}</em></li>
-                    {% endfor %}
-                </ul>
-                {% endif %}
-            </div>
-            {% endif %}
-
-            {% if leis %}
-            <div class="indicator-card">
-                <div class="indicator-title">Leis e Políticas</div>
-                {% if leis.leis.exists %}
-                <ul class="item-list">
-                    {% for lei in leis.leis.all %}
-                    <li>{{ lei.nome }} — {{ lei.tipo }} — <em>{{ lei.situacao }}</em></li>
-                    {% endfor %}
-                </ul>
-                {% endif %}
-            </div>
-            {% endif %}
-
-            {% if mobilizados %}
-            <div class="indicator-card">
-                <div class="indicator-title">Recursos Mobilizados</div>
-                <div class="stat-row">
-                    <div class="stat"><span class="stat-value">R$ {{ mobilizados.valor_mobilizado|floatformat:2 }}</span><span class="stat-label">Valor</span></div>
-                </div>
-                <div class="indicator-meta">{{ mobilizados.tipo_apoio }} — {{ mobilizados.fonte_apoio }}</div>
-            </div>
-            {% endif %}
-
-            {% if modelos %}
-            <div class="indicator-card">
-                <div class="indicator-title">Modelos Aplicados</div>
-                <ul class="item-list">
-                    {% for m in modelos %}
-                    <li>{{ m.modelo.nome }} — <em>{{ m.status }}</em></li>
-                    {% endfor %}
-                </ul>
-            </div>
-            {% endif %}
-
-        </div>
-    </section>
-    {% endif %}
-
-    <!-- ── AÇÕES A1 (rascunho / finalizar / reabrir / descartar) ── -->
-    <section class="card">
-        <div class="card-header">
-            <h2>Ações</h2>
-            <span class="tag {% if atividade_registro.status == 'rascunho' %}tag-rascunho{% else %}tag-finalizado{% endif %}">
-                {{ atividade_registro.get_status_display }}
-            </span>
-        </div>
-        <div class="card-body">
-            {% if atividade_registro.deleted_at %}
-                <p class="muted">Este registro foi descartado em {{ atividade_registro.deleted_at|date:"d/m/Y H:i" }}.</p>
-            {% else %}
-                <div class="action-row">
-                    {% if atividade_registro.status == 'rascunho' %}
-                        <a href="{% url 'atividade_registro_editar' atividade_registro.pk %}" class="btn btn-primary">Continuar editando</a>
-                        <form method="post" action="{% url 'atividade_registro_finalizar' atividade_registro.pk %}" style="display:inline;">
-                            {% csrf_token %}
-                            <button type="submit" class="btn btn-success">Finalizar</button>
-                        </form>
-                        <form method="post" action="{% url 'atividade_registro_descartar' atividade_registro.pk %}" style="display:inline;"
-                              onsubmit="return confirm('Tem certeza que deseja descartar este rascunho? Esta ação pode ser revertida pelo admin.');">
-                            {% csrf_token %}
-                            <button type="submit" class="btn btn-danger">Descartar</button>
-                        </form>
-                    {% else %}
-                        <form method="post" action="{% url 'atividade_registro_reabrir' atividade_registro.pk %}" style="display:inline;">
-                            {% csrf_token %}
-                            <button type="submit" class="btn btn-warning">Reabrir como rascunho</button>
-                        </form>
-                    {% endif %}
-                </div>
-            {% endif %}
-        </div>
-    </section>
-
-    <!-- ── NAVEGAÇÃO ─────────────────────────────────────────────── -->
-    <div class="nav-buttons">
-        <a href="{% url 'atividade_registro_anterior' atividade_registro.id %}" class="btn btn-secondary">&#8592; Anterior</a>
-        <a href="{% url 'atividade_registro_proximo' atividade_registro.id %}" class="btn btn-primary">Próximo &#8594;</a>
+<!-- ETAPA 1 — IDENTIFICAÇÃO -->
+<section class="card step-card step-ident">
+  <div class="card-header"><h2 class="step-heading">Identificação</h2></div>
+  <div class="card-body">
+    <div class="ident-list">
+      <div class="ident-item">
+        <span class="ident-label">Projeto</span>
+        <span class="ident-value">{{ atividade_registro.projeto.nome }}</span>
+      </div>
+      <div class="ident-item">
+        <span class="ident-label">Componente</span>
+        <span class="ident-value">{{ atividade_registro.componente.nome }}</span>
+      </div>
+      <div class="ident-item">
+        <span class="ident-label">Atividade</span>
+        <span class="ident-value">{{ atividade_registro.atividade.nome }}</span>
+      </div>
+      {% if atividade_registro.subatividade %}
+      <div class="ident-item">
+        <span class="ident-label">Subatividade</span>
+        <span class="ident-value">{{ atividade_registro.subatividade.nome }}</span>
+      </div>
+      {% endif %}
     </div>
+    <div class="meta-chips">
+      <span class="chip chip-date">{{ atividade_registro.data_inicio|date:"d/m/Y" }} &ndash; {{ atividade_registro.data_final|date:"d/m/Y" }}</span>
+      {% if atividade_registro.equipe_projeto %}<span class="chip chip-team">Equipe: {{ atividade_registro.equipe_projeto.equipe.nome }}</span>{% endif %}
+      <span class="chip chip-place">{{ atividade_registro.local }}</span>
+      {% if atividade_registro.usuario %}<span class="chip chip-author">Preenchido por: <strong>{{ atividade_registro.usuario|display_com_org }}</strong></span>{% endif %}
+    </div>
+  </div>
+</section>
+
+<!-- ETAPA 2 — DETALHAMENTO -->
+<section class="card step-card step-detail">
+  <div class="card-header"><h2 class="step-heading">Detalhamento</h2></div>
+  <div class="card-body">
+    <p class="description-text">{{ atividade_registro.descricao }}</p>
+
+    {% if fotos %}
+    <h3 class="subsection-title">Fotos ({{ fotos|length }})</h3>
+    <div class="photo-grid">
+      {% for foto in fotos %}
+      <div class="photo-thumb" onclick="openLightbox('{{ foto.foto.url }}')">
+        <img src="{{ foto.foto_thumbnail.url|default:foto.foto.url }}" alt="Foto {{ forloop.counter }}">
+      </div>
+      {% endfor %}
+    </div>
+    {% endif %}
+
+    {% if listas_presenca %}
+    <h3 class="subsection-title">Listas de Presença ({{ listas_presenca|length }})</h3>
+    <div class="photo-grid">
+      {% for l in listas_presenca %}
+      <div class="photo-thumb pdf-thumb">
+        <a href="{{ l.arquivo.url }}" target="_blank" title="Abrir lista de presença">
+          <embed src="{{ l.arquivo.url }}#toolbar=0&navpanes=0&scrollbar=0" type="application/pdf">
+        </a>
+        <span class="pdf-label">{{ l.arquivo.name|slice:"20:" }}</span>
+      </div>
+      {% endfor %}
+    </div>
+    {% endif %}
+
+    {% with n=atividade_registro %}
+    {% if n.desafios or n.propostas or n.sucesso or n.melhores_praticas or n.comentarios %}
+    <h3 class="subsection-title">Narrativa</h3>
+    <div class="narrative-grid">
+      {% if n.desafios %}<div class="narrative-item"><div class="narrative-label">Desafios</div><p>{{ n.desafios }}</p></div>{% endif %}
+      {% if n.propostas %}<div class="narrative-item"><div class="narrative-label">Propostas</div><p>{{ n.propostas }}</p></div>{% endif %}
+      {% if n.sucesso %}<div class="narrative-item"><div class="narrative-label">História de Sucesso</div><p>{{ n.sucesso }}</p></div>{% endif %}
+      {% if n.melhores_praticas %}<div class="narrative-item"><div class="narrative-label">Melhores Práticas</div><p>{{ n.melhores_praticas }}</p></div>{% endif %}
+      {% if n.comentarios %}<div class="narrative-item"><div class="narrative-label">Comentários</div><p>{{ n.comentarios }}</p></div>{% endif %}
+    </div>
+    {% endif %}
+    {% endwith %}
+
+    {% if atividade_registro.equipe_adicional.exists %}
+    <h3 class="subsection-title">Equipe Adicional</h3>
+    <ul class="tag-list">
+      {% for eq in atividade_registro.equipe_adicional.all %}
+      <li class="tag">{{ eq.equipe.nome }}</li>
+      {% endfor %}
+    </ul>
+    {% endif %}
+  </div>
+</section>
+
+<!-- ETAPA 3 — INDICADORES COLETADOS -->
+{% if pessoas or organizacoes or area or fundos or planos or parcerias or produtos or contratos or leis or mobilizados or modelos or areas_protegidas %}
+<section class="card step-card step-indicators">
+  <div class="card-header"><h2 class="step-heading">Indicadores Coletados</h2></div>
+  <div class="card-body indicators-grid">
+
+    {% for p in pessoas %}
+    <div class="indicator-card">
+      <div class="indicator-title">{{ p.indicador.nome|default:"Pessoas" }}</div>
+      <ul class="indicator-list">
+        <li><span>Total</span> <strong>{{ p.total_pessoas }}</strong></li>
+        {% if p.homens != None %}<li><span>Homens</span> <strong>{{ p.homens }}</strong></li>{% endif %}
+        {% if p.mulheres != None %}<li><span>Mulheres</span> <strong>{{ p.mulheres }}</strong></li>{% endif %}
+        {% if p.jovens != None %}<li><span>Jovens</span> <strong>{{ p.jovens }}</strong></li>{% endif %}
+        {% if p.pct_indigenas != None %}<li><span>Indígenas</span> <strong>{{ p.pct_indigenas }}%</strong></li>{% endif %}
+        {% if p.pct_extrativistas != None %}<li><span>Extrativistas</span> <strong>{{ p.pct_extrativistas }}%</strong></li>{% endif %}
+        {% if p.pct_quilombolas != None %}<li><span>Quilombolas</span> <strong>{{ p.pct_quilombolas }}%</strong></li>{% endif %}
+      </ul>
+      {% if p.foco %}<p class="indicator-extra"><span>Foco:</span> {{ p.get_foco_display }}</p>{% endif %}
+    </div>
+    {% endfor %}
+
+    {% for o in organizacoes %}
+    <div class="indicator-card">
+      <div class="indicator-title">{{ o.indicador.nome|default:"Organizações" }}</div>
+      <ul class="indicator-list">
+        <li><span>Total</span> <strong>{{ o.total_organizacoes }}</strong></li>
+        {% if o.org_indigenas != None %}<li><span>Indígenas</span> <strong>{{ o.org_indigenas }}</strong></li>{% endif %}
+        {% if o.org_sociedade_civil != None %}<li><span>Soc. Civil</span> <strong>{{ o.org_sociedade_civil }}</strong></li>{% endif %}
+        {% if o.org_extrativistas != None %}<li><span>Extrativistas</span> <strong>{{ o.org_extrativistas }}</strong></li>{% endif %}
+        {% if o.org_governo != None %}<li><span>Governo</span> <strong>{{ o.org_governo }}</strong></li>{% endif %}
+      </ul>
+      {% if o.foco %}<p class="indicator-extra"><span>Foco:</span> {{ o.get_foco_display }}</p>{% endif %}
+    </div>
+    {% endfor %}
+
+    {% for a in area %}
+    <div class="indicator-card">
+      <div class="indicator-title">{{ a.indicador.nome|default:"Área" }}</div>
+      <ul class="indicator-list">
+        <li><span>Total</span> <strong>{{ a.total_ha|floatformat:2 }} ha</strong></li>
+      </ul>
+      {% if a.tis.count or a.ucs.count or a.pas.count or a.tucs.count %}
+      <p class="indicator-extra">
+        <span>Áreas:</span>
+        {% if a.tis.count %}<span class="break-tag break-ti">TI {{ a.tis.count }}</span>{% endif %}
+        {% if a.ucs.count %}<span class="break-tag break-uc">UC {{ a.ucs.count }}</span>{% endif %}
+        {% if a.pas.count %}<span class="break-tag break-pa">PA {{ a.pas.count }}</span>{% endif %}
+        {% if a.tucs.count %}<span class="break-tag break-tuc">TUC {{ a.tucs.count }}</span>{% endif %}
+      </p>
+      {% endif %}
+    </div>
+    {% endfor %}
+
+    {% for ap in areas_protegidas %}
+    <div class="indicator-card">
+      <div class="indicator-title">{{ ap.indicador.nome|default:ap.indicador_financiador.nome|default:"Áreas Protegidas" }}</div>
+      {% if ap.tis.count or ap.ucs.count or ap.pas.count or ap.tucs.count %}
+      <p class="indicator-extra">
+        {% if ap.tis.count %}<span class="break-tag break-ti">TI {{ ap.tis.count }}</span>{% endif %}
+        {% if ap.ucs.count %}<span class="break-tag break-uc">UC {{ ap.ucs.count }}</span>{% endif %}
+        {% if ap.pas.count %}<span class="break-tag break-pa">PA {{ ap.pas.count }}</span>{% endif %}
+        {% if ap.tucs.count %}<span class="break-tag break-tuc">TUC {{ ap.tucs.count }}</span>{% endif %}
+      </p>
+      {% endif %}
+    </div>
+    {% endfor %}
+
+    {% for f in fundos %}
+    <div class="indicator-card">
+      <div class="indicator-title">{{ f.indicador.nome|default:"Fundos" }}</div>
+      <ul class="indicator-list">
+        <li><span>Chamadas</span> <strong>{{ f.quantidade }}</strong></li>
+        {% if f.valor_total %}<li><span>Valor Total</span> <strong>R$ {{ f.valor_total|floatformat:2 }}</strong></li>{% endif %}
+        {% if f.tipo %}<li><span>Tipo</span> <strong>{{ f.tipo }}</strong></li>{% endif %}
+      </ul>
+    </div>
+    {% endfor %}
+
+    {% if planos %}
+    <div class="indicator-card">
+      <div class="indicator-title">Planos</div>
+      <ul class="indicator-list">
+        {% for p in planos %}
+        {% if p.plano %}
+        <li>
+          <span>{{ p.plano.nome }}</span>
+          <strong>{{ p.plano.tipo }}{% if p.situacao_nova %} · {{ p.get_situacao_nova_display }}{% endif %}</strong>
+        </li>
+        {% endif %}
+        {% endfor %}
+      </ul>
+    </div>
+    {% endif %}
+
+    {% if parcerias %}
+    <div class="indicator-card">
+      <div class="indicator-title">Parcerias</div>
+      <ul class="indicator-list">
+        <li><span>Total</span> <strong>{{ parcerias.total_parcerias }}</strong></li>
+      </ul>
+      {% if parcerias.parcerias.exists %}<p class="indicator-extra">{% for p in parcerias.parcerias.all %}<span class="tag">{{ p.nome }}</span> {% endfor %}</p>{% endif %}
+    </div>
+    {% endif %}
+
+    {% if produtos %}
+    <div class="indicator-card">
+      <div class="indicator-title">Produtos</div>
+      <ul class="indicator-list">
+        <li><span>Total</span> <strong>{{ produtos.total_produtos }}</strong></li>
+      </ul>
+      {% if produtos.produtos.exists %}<p class="indicator-extra">{% for p in produtos.produtos.all %}<span class="tag">{{ p.nome }}</span> {% endfor %}</p>{% endif %}
+    </div>
+    {% endif %}
+
+    {% if contratos %}
+    <div class="indicator-card">
+      <div class="indicator-title">Contratos</div>
+      <ul class="indicator-list">
+        {% for c in contratos.contratos.all %}
+        <li><span>{{ c.nome }}</span> <strong>{{ c.get_estado_display }}</strong></li>
+        {% endfor %}
+      </ul>
+    </div>
+    {% endif %}
+
+    {% if leis %}
+    <div class="indicator-card">
+      <div class="indicator-title">Leis e Políticas</div>
+      <ul class="indicator-list">
+        {% for l in leis.leis.all %}
+        <li><span>{{ l.nome }}</span> <strong>{{ l.tipo }} · {{ l.situacao }}</strong></li>
+        {% endfor %}
+      </ul>
+    </div>
+    {% endif %}
+
+    {% if mobilizados %}
+    <div class="indicator-card">
+      <div class="indicator-title">Recursos Mobilizados</div>
+      <ul class="indicator-list">
+        <li><span>Valor</span> <strong>R$ {{ mobilizados.valor_mobilizado|floatformat:2 }}</strong></li>
+      </ul>
+      {% if mobilizados.tipo_apoio %}<p class="indicator-extra">{{ mobilizados.tipo_apoio }}{% if mobilizados.fonte_apoio %} — {{ mobilizados.fonte_apoio }}{% endif %}</p>{% endif %}
+    </div>
+    {% endif %}
+
+    {% if modelos %}
+    <div class="indicator-card">
+      <div class="indicator-title">Modelos Aplicados</div>
+      <ul class="indicator-list">
+        {% for m in modelos %}
+        <li><span>{{ m.modelo.nome }}</span> <strong>{{ m.status }}</strong></li>
+        {% endfor %}
+      </ul>
+    </div>
+    {% endif %}
+
+  </div>
+</section>
+{% endif %}
+
+<!-- AÇÕES -->
+<section class="card">
+  <div class="card-header">
+    <h2 class="step-heading">Ações</h2>
+    <span class="tag {% if atividade_registro.status == 'rascunho' %}tag-rascunho{% else %}tag-finalizado{% endif %}">{{ atividade_registro.get_status_display }}</span>
+  </div>
+  <div class="card-body">
+    {% if atividade_registro.deleted_at %}
+      <p class="muted">Este registro foi descartado em {{ atividade_registro.deleted_at|date:"d/m/Y H:i" }}.</p>
+    {% else %}
+      <div class="action-row">
+        {% if atividade_registro.status == 'rascunho' %}
+          <a href="{% url 'atividade_registro_editar' atividade_registro.pk %}" class="btn btn-primary">Continuar editando</a>
+          <form method="post" action="{% url 'atividade_registro_finalizar' atividade_registro.pk %}" style="display:inline;">{% csrf_token %}<button type="submit" class="btn btn-success">Finalizar</button></form>
+          <form method="post" action="{% url 'atividade_registro_descartar' atividade_registro.pk %}" style="display:inline;" onsubmit="return confirm('Tem certeza que deseja descartar este rascunho?');">{% csrf_token %}<button type="submit" class="btn btn-danger">Descartar</button></form>
+        {% else %}
+          <form method="post" action="{% url 'atividade_registro_reabrir' atividade_registro.pk %}" style="display:inline;">{% csrf_token %}<button type="submit" class="btn btn-warning">Reabrir como rascunho</button></form>
+        {% endif %}
+      </div>
+    {% endif %}
+  </div>
+</section>
+
+<!-- NAVEGAÇÃO -->
+<div class="nav-buttons">
+  <a href="{% url 'ieb_index' %}" class="btn btn-home">← Voltar ao início</a>
+  <div class="nav-right">
+    <a href="{% url 'atividade_registro_anterior' atividade_registro.id %}" class="btn btn-secondary">← Anterior</a>
+    <a href="{% url 'atividade_registro_proximo' atividade_registro.id %}" class="btn btn-primary">Próximo →</a>
+  </div>
+</div>
 
 </div>
 
-<!-- ── LIGHTBOX ──────────────────────────────────────────────────── -->
+<!-- LIGHTBOX -->
 <div id="lightbox" class="lightbox" onclick="closeLightbox()">
-    <span class="lightbox-close">&times;</span>
-    <img id="lightbox-img" src="" alt="Foto ampliada">
+  <span class="lightbox-close">&times;</span>
+  <img id="lightbox-img" src="" alt="Foto ampliada">
 </div>
-
 <script>
-function openLightbox(src) {
-    document.getElementById('lightbox-img').src = src;
-    document.getElementById('lightbox').classList.add('active');
-}
-function closeLightbox() {
-    document.getElementById('lightbox').classList.remove('active');
-}
-document.addEventListener('keydown', function(e) {
-    if (e.key === 'Escape') closeLightbox();
-});
+function openLightbox(s){document.getElementById('lightbox-img').src=s;document.getElementById('lightbox').classList.add('active')}
+function closeLightbox(){document.getElementById('lightbox').classList.remove('active')}
+document.addEventListener('keydown',function(e){if(e.key==='Escape')closeLightbox()});
 </script>
-
 </body>
 </html>
