@@ -3,12 +3,14 @@ import tempfile
 from datetime import date
 from html.parser import HTMLParser
 from pathlib import Path
+from threading import Thread
 from unittest.mock import patch
 
 from django.contrib.auth import get_user_model
 from django.core.management import call_command
 from django.core.management.base import CommandError
-from django.test import TestCase, override_settings
+from django.db import transaction
+from django.test import TestCase, TransactionTestCase, override_settings
 from django.test import Client
 from django.urls import reverse
 
@@ -27,6 +29,7 @@ from ieb.models import (
     Projeto,
     Subatividade,
     Pessoas, Organizacoes, Area, Fundo, Planos, Plano,
+    PlanoHistorico,
     TIs, UC, PA, TUC,
 )
 
@@ -201,6 +204,17 @@ class IEBPortalTests(TestCase):
 
         self.assertEqual(response.status_code, 302)
         self.assertEqual(response['Location'], '/accounts/login/')
+
+    def test_login_page_uses_custom_branding_template(self):
+        response = self.client.get('/accounts/login/')
+
+        self.assertEqual(response.status_code, 200)
+        self.assertTemplateUsed(response, 'account/login.html')
+        self.assertContains(response, 'Terralab IEB')
+        self.assertContains(response, 'login.css')
+        self.assertContains(response, 'IEB-logo.svg')
+        self.assertContains(response, 'login-panel__texture')
+        self.assertContains(response, 'login-panel__texture--top')
 
 
 class SetupDadosDevDanidaCommandTest(TestCase):
@@ -1749,6 +1763,109 @@ class A1ViewsTransicoesTest(TestCase):
         self.assertEqual(pessoas.total_pessoas, 25)
         self.assertEqual(pessoas.homens, 12)
         self.assertEqual(pessoas.mulheres, 13)
+
+    def test_editar_rascunho_finalizar_persiste_indicadores(self):
+        """CX-1: ao finalizar rascunho pela view de editar, indicadores devem ser preservados."""
+        ind = Indicador.objects.filter(tipo='pessoas').first()
+        self.assertIsNotNone(ind, 'Necessita indicador tipo=pessoas no DB')
+        Meta.objects.create(
+            atividade=self.atv, indicador=ind,
+            base=0, meta=100, data=date.today(),
+        )
+        Pessoas.objects.create(
+            atividade_registro=self.rascunho,
+            indicador=ind,
+            total_pessoas=10,
+            homens=4,
+            mulheres=6,
+        )
+
+        self.client.force_login(self.autor)
+        r = self.client.post(
+            reverse('atividade_registro_editar', kwargs={'pk': self.rascunho.pk}),
+            data={
+                'submit_action': 'finalizar',
+                'projeto': str(self.projeto.pk),
+                'componente': str(self.comp.pk),
+                'atividade': str(self.atv.pk),
+                'data_inicio': '2026-01-01',
+                'data_final': '2026-01-10',
+                'descricao': 'rasc com indicadores',
+                'local': 'L',
+                'email_organizacao': 'test@example.com',
+                f'indicadores_{ind.pk}_total_pessoas': '25',
+                f'indicadores_{ind.pk}_homens': '12',
+                f'indicadores_{ind.pk}_mulheres': '13',
+            },
+            HTTP_HOST='localhost',
+        )
+
+        self.assertEqual(r.status_code, 302)
+        self.rascunho.refresh_from_db()
+        self.assertEqual(self.rascunho.status, 'finalizado')
+        self.assertIsNotNone(self.rascunho.finalizado_em)
+        # Indicadores preservados com os novos valores
+        pessoas_qs = Pessoas.objects.filter(atividade_registro=self.rascunho)
+        self.assertEqual(pessoas_qs.count(), 1)
+        pessoas = pessoas_qs.first()
+        self.assertEqual(pessoas.total_pessoas, 25)
+        self.assertEqual(pessoas.homens, 12)
+        self.assertEqual(pessoas.mulheres, 13)
+
+    def test_editar_rascunho_finalizar_mantem_indicadores_existentes(self):
+        """CX-1: ao finalizar sem alterar indicadores no POST, atualiza com os valores atuais.
+
+        _salvar_indicadores sempre deleta+recria a partir do POST. Se nenhum
+        indicador está no POST (form não renderizado sem metas), eles somem do
+        registro. O bug CX-1 era que nem o delete+recria acontecia no edit-finalize.
+        """
+        ind = Indicador.objects.filter(tipo='pessoas').first()
+        self.assertIsNotNone(ind, 'Necessita indicador tipo=pessoas no DB')
+        Meta.objects.create(
+            atividade=self.atv, indicador=ind,
+            base=0, meta=100, data=date.today(),
+        )
+        Pessoas.objects.create(
+            atividade_registro=self.rascunho,
+            indicador=ind,
+            total_pessoas=10,
+            homens=4,
+            mulheres=6,
+        )
+
+        self.client.force_login(self.autor)
+        # POST com finalizar e os MESMOS indicadores (simula form re-submetido)
+        r = self.client.post(
+            reverse('atividade_registro_editar', kwargs={'pk': self.rascunho.pk}),
+            data={
+                'submit_action': 'finalizar',
+                'projeto': str(self.projeto.pk),
+                'componente': str(self.comp.pk),
+                'atividade': str(self.atv.pk),
+                'data_inicio': '2026-01-01',
+                'data_final': '2026-01-10',
+                'descricao': 'rasc com indicadores',
+                'local': 'L',
+                'email_organizacao': 'test@example.com',
+                # Mesmos valores do indicador original — _salvar_indicadores deleta+recria
+                f'indicadores_{ind.pk}_total_pessoas': '10',
+                f'indicadores_{ind.pk}_homens': '4',
+                f'indicadores_{ind.pk}_mulheres': '6',
+            },
+            HTTP_HOST='localhost',
+        )
+
+        self.assertEqual(r.status_code, 302)
+        self.rascunho.refresh_from_db()
+        self.assertEqual(self.rascunho.status, 'finalizado')
+        self.assertIsNotNone(self.rascunho.finalizado_em)
+        # Indicadores preservados com os mesmos valores
+        pessoas_qs = Pessoas.objects.filter(atividade_registro=self.rascunho)
+        self.assertEqual(pessoas_qs.count(), 1)
+        pessoas = pessoas_qs.first()
+        self.assertEqual(pessoas.total_pessoas, 10)
+        self.assertEqual(pessoas.homens, 4)
+        self.assertEqual(pessoas.mulheres, 6)
 
     def test_editar_rascunho_por_outro_retorna_403(self):
         self.client.force_login(self.outro)
@@ -3446,7 +3563,7 @@ class SalvarIndicadoresTests(TestCase):
             base=0, meta=5, data=date.today(),
         )
         registro = self._criar_registro()
-        plano = Plano.objects.create(nome='Plano Teste', situacao='em_elaboracao')
+        plano = Plano.objects.create(nome='Plano Teste', situacao='em desenvolvimento')
 
         sit_key = f'indicadores_{ind.pk}_situacao_nova'
         pid_key = f'indicadores_{ind.pk}_plano_id'
@@ -3455,7 +3572,7 @@ class SalvarIndicadoresTests(TestCase):
             '__iter__': lambda s: iter([sit_key, pid_key]),
             '__contains__': lambda s, k: True,
             '__getitem__': lambda s, k: {
-                sit_key: 'finalizado',
+                sit_key: 'implementado',
                 pid_key: str(plano.pk),
             }[k],
             'getlist': lambda s, k: [],
@@ -3466,7 +3583,7 @@ class SalvarIndicadoresTests(TestCase):
         self.assertEqual(Planos.objects.filter(atividade_registro=registro).count(), 1)
         pr = Planos.objects.get(atividade_registro=registro)
         self.assertEqual(pr.plano_id, plano.pk)
-        self.assertEqual(pr.situacao_nova, 'finalizado')
+        self.assertEqual(pr.situacao_nova, 'implementado')
 
     # ── Re-save (delete + recria) ────────────────────────────────────────
 
@@ -3591,3 +3708,437 @@ class SalvarIndicadoresTests(TestCase):
         self.assertEqual(valores[f_qtd_key], 2)
         self.assertEqual(valores[f_tipo_key], 'privado')
 
+
+# ── Planos propagação (P2 — D1-B) ──────────────────────────────────
+
+class PlanosPropagacaoSituacaoTest(TransactionTestCase):
+    """Testa que Planos.save() propaga situacao_nova para Plano.situacao
+    e cria PlanoHistorico. Decisao D1-B: registro de atividade e autoritativo.
+
+    Usa TransactionTestCase porque Planos.save() usa select_for_update(),
+    que exige transacao real (TestCase usa savepoint/rollback que nao
+    suporta row-level locks).
+    """
+
+    @classmethod
+    def setUpTestData(cls):
+        atividades_json = _atividades_json_temporario()
+        metas_json = _metas_json_temporario()
+        call_command('setup_dados_dev_danida', json=str(atividades_json), metas_json=str(metas_json), verbosity=0)
+
+        User = get_user_model()
+        cls.user = User.objects.create_user(
+            username='plano-tester', password='x', email='plano@teste.org'
+        )
+
+        cls.projeto = Projeto.objects.get(nome_fant='Dinamarca')
+        cls.componente = Componente.objects.filter(projeto=cls.projeto).order_by('codigo').first()
+        cls.atividade = Atividade.objects.filter(componente=cls.componente).order_by('codigo').first()
+
+        _vincular_usuario_equipe(cls.user, projeto=cls.projeto)
+        cls.equipe_projeto = EquipeProjeto.objects.get(
+            equipe=MembroEquipe.objects.get(user=cls.user).equipe,
+            projeto=cls.projeto,
+        )
+
+    def _criar_registro(self, usuario=None, descricao='Registro plano teste'):
+        return AtividadeRegistro.objects.create(
+            projeto=self.projeto,
+            componente=self.componente,
+            atividade=self.atividade,
+            equipe_projeto=self.equipe_projeto,
+            data_inicio='2026-01-01',
+            data_final='2026-01-02',
+            descricao=descricao,
+            local='Local de teste',
+            email_organizacao='org@teste.org',
+            usuario=usuario or self.user,
+        )
+
+    def _criar_plano(self, nome='Plano Teste', tipo='PGTA', situacao='em desenvolvimento'):
+        """Factory function: cria um Plano catálogo."""
+        return Plano.objects.create(nome=nome, tipo=tipo, situacao=situacao)
+
+    def test_planos_save_propaga_situacao_nova_para_catalogo(self):
+        """Quando Planos é criado com situacao_nova, Plano.situacao deve ser atualizado."""
+        plano = self._criar_plano(situacao='em desenvolvimento')
+        registro = self._criar_registro()
+        indicador = Indicador.objects.filter(tipo='planos').first()
+
+        satelite = Planos.objects.create(
+            atividade_registro=registro,
+            indicador=indicador,
+            plano=plano,
+            situacao_nova='adotado',
+        )
+
+        plano.refresh_from_db()
+        self.assertEqual(plano.situacao, 'adotado',
+                         'Plano.situacao deve ser propagado para "adotado"')
+
+    def test_planos_save_cria_historico(self):
+        """Um Planos criado com situacao_nova diferente da anterior deve criar PlanoHistorico."""
+        plano = self._criar_plano(situacao='em desenvolvimento')
+        registro = self._criar_registro()
+        indicador = Indicador.objects.filter(tipo='planos').first()
+
+        Planos.objects.create(
+            atividade_registro=registro,
+            indicador=indicador,
+            plano=plano,
+            situacao_nova='adotado',
+        )
+
+        historicos = PlanoHistorico.objects.filter(plano=plano)
+        self.assertEqual(historicos.count(), 1)
+        h = historicos.first()
+        self.assertEqual(h.situacao_anterior, 'em desenvolvimento')
+        self.assertEqual(h.situacao_nova, 'adotado')
+        self.assertEqual(h.usuario, self.user)
+
+    def test_planos_mesma_situacao_nao_cria_historico(self):
+        """Se situacao_nova == situacao_anterior, não cria PlanoHistorico."""
+        plano = self._criar_plano(situacao='em desenvolvimento')
+        registro = self._criar_registro()
+        indicador = Indicador.objects.filter(tipo='planos').first()
+
+        Planos.objects.create(
+            atividade_registro=registro,
+            indicador=indicador,
+            plano=plano,
+            situacao_nova='em desenvolvimento',  # mesma situacao
+        )
+
+        self.assertEqual(PlanoHistorico.objects.filter(plano=plano).count(), 0)
+
+    def test_planos_plano_none_nao_propaga_nem_cria_historico(self):
+        """Se plano FK for NULL (SET_NULL), propagacao não acontece."""
+        registro = self._criar_registro()
+        indicador = Indicador.objects.filter(tipo='planos').first()
+
+        satelite = Planos.objects.create(
+            atividade_registro=registro,
+            indicador=indicador,
+            plano=None,
+            situacao_nova='adotado',
+        )
+
+        # Não deve crashar e não deve criar PlanoHistorico
+        self.assertEqual(PlanoHistorico.objects.count(), 0)
+
+    def test_planos_dois_registros_atualizam_catalogo(self):
+        """Dois registros diferentes atualizando o mesmo plano - o ultimo vence."""
+        plano = self._criar_plano(situacao='em desenvolvimento')
+        indicador = Indicador.objects.filter(tipo='planos').first()
+
+        reg1 = self._criar_registro(descricao='Registro 1')
+        Planos.objects.create(
+            atividade_registro=reg1,
+            indicador=indicador,
+            plano=plano,
+            situacao_nova='proposto',
+        )
+
+        reg2 = self._criar_registro(descricao='Registro 2')
+        Planos.objects.create(
+            atividade_registro=reg2,
+            indicador=indicador,
+            plano=plano,
+            situacao_nova='adotado',
+        )
+
+        plano.refresh_from_db()
+        self.assertEqual(plano.situacao, 'adotado',
+                         'O ultimo registro deve vencer')
+        self.assertEqual(PlanoHistorico.objects.filter(plano=plano).count(), 2)
+
+    def test_planos_concorrencia_situacao_anterior_nao_corrompe_audit_trail(self):
+        """Greptile P1: dois saves concorrentes para o mesmo Plano nao devem
+        registrar o mesmo situacao_anterior nas duas PlanoHistorico linhas.
+        Graças ao select_for_update(), as transacoes serializam e a segunda
+        le a situacao ja atualizada pela primeira.
+        """
+        plano = self._criar_plano(situacao='em desenvolvimento')
+        indicador = Indicador.objects.filter(tipo='planos').first()
+
+        reg1 = self._criar_registro(descricao='Concorrente 1')
+        reg2 = self._criar_registro(descricao='Concorrente 2')
+
+        results = {}
+        def worker(reg, situacao, key):
+            try:
+                with transaction.atomic():
+                    Planos.objects.create(
+                        atividade_registro=reg,
+                        indicador=indicador,
+                        plano=plano,
+                        situacao_nova=situacao,
+                    )
+                results[key] = 'ok'
+            except Exception as e:
+                results[key] = f'erro: {e}'
+
+        t1 = Thread(target=worker, args=(reg1, 'proposto', 't1'))
+        t2 = Thread(target=worker, args=(reg2, 'adotado', 't2'))
+        t1.start()
+        t2.start()
+        t1.join(timeout=10)
+        t2.join(timeout=10)
+
+        self.assertEqual(results.get('t1'), 'ok', results.get('t1'))
+        self.assertEqual(results.get('t2'), 'ok', results.get('t2'))
+
+        # Ambas transacoes passaram. A ordem de serializacao pode ser
+        # qualquer uma, mas o audit trail nao pode estar corrompido:
+        # uma PlanoHistorico tem situacao_anterior = 'em desenvolvimento',
+        # e a outra tem situacao_anterior = a nova-situacao-da-anterior.
+        historico = list(
+            PlanoHistorico.objects.filter(plano=plano)
+            .order_by('id')
+            .values_list('situacao_anterior', 'situacao_nova')
+        )
+        self.assertEqual(len(historico), 2)
+        # A primeira a commitar leu 'em desenvolvimento'.
+        # A segunda a commitar leu a nova situacao da primeira.
+        primeiros_anteriores = [h[0] for h in historico]
+        self.assertIn('em desenvolvimento', primeiros_anteriores,
+                      f'A primeira gravacao deve registrar situacao_anterior=inicial. '
+                      f'Historico: {historico}')
+        # A segunda gravacao NAO pode ter o mesmo situacao_anterior da primeira.
+        # (se select_for_update nao estivesse, ambas leriao 'em desenvolvimento')
+        if historico[0][0] == historico[1][0]:
+            self.fail(
+                f'Audit trail corrompido: ambas as PlanoHistorico tem o mesmo '
+                f'situacao_anterior. Race condition nao prevenida. '
+                f'Historico: {historico}'
+            )
+
+        plano.refresh_from_db()
+        # O estado final do catalogo deve ser uma das duas situacoes.
+        self.assertIn(plano.situacao, ['proposto', 'adotado'])
+
+
+class AtividadeRegistroUploadAnexosTest(TestCase):
+    """T4 (2026-06-16): teste de upload de fotos/lista_presenca nos 4 caminhos.
+
+    Verifica que os arquivos enviados em ``request.FILES`` são persistidos
+    nos modelos AtividadeRegistroFoto e AtividadeRegistroListaPresenca para
+    cada combinação de fluxo (criação/edição × rascunho/finalizar).
+    """
+
+    @classmethod
+    def setUpTestData(cls):
+        from django.core.management import call_command
+        import tempfile, json
+        cls._tmp = tempfile.NamedTemporaryFile('w', delete=False, suffix='.json')
+        json.dump(ATIVIDADES_TEST_DATA, cls._tmp)
+        cls._tmp.close()
+        call_command('setup_dados_dev_danida', json=cls._tmp.name, verbosity=0)
+
+        User = get_user_model()
+        cls.user, _ = User.objects.get_or_create(
+            username='upload-test', defaults={'is_active': True})
+        cls.user.set_password('x'); cls.user.save()
+        _vincular_usuario_equipe(cls.user)
+
+    @classmethod
+    def tearDownClass(cls):
+        import os
+        try:
+            os.unlink(cls._tmp.name)
+        except FileNotFoundError:
+            pass
+        super().tearDownClass()
+
+    def setUp(self):
+        from django.test import Client
+        self.client = Client(enforce_csrf_checks=False)
+
+    def _payload_valido(self):
+        projeto = Projeto.objects.first()
+        comp = Componente.objects.filter(projeto=projeto).first()
+        atv = Atividade.objects.filter(componente__projeto=projeto).first()
+        return {
+            'projeto': str(projeto.pk),
+            'componente': str(comp.pk),
+            'atividade': str(atv.pk),
+            'data_inicio': '2026-01-01',
+            'data_final': '2026-01-10',
+            'descricao': 'desc',
+            'local': 'L',
+            'email_organizacao': 'a@b.com',
+        }
+
+    def _make_foto(self, name='foto.jpg'):
+        """Gera uma imagem JPEG de 1x1 pixel válida para o ImageField."""
+        from io import BytesIO
+        from PIL import Image
+        from django.core.files.uploadedfile import SimpleUploadedFile
+        buf = BytesIO()
+        Image.new('RGB', (1, 1), color='red').save(buf, format='JPEG')
+        return SimpleUploadedFile(
+            name, buf.getvalue(), content_type='image/jpeg')
+
+    def _make_lista(self, name='lista.pdf'):
+        from django.core.files.uploadedfile import SimpleUploadedFile
+        return SimpleUploadedFile(
+            name, b'dummy-pdf-data', content_type='application/pdf')
+
+    def _assert_anexos(self, registro, qtd_fotos, qtd_listas):
+        self.assertEqual(registro.fotos_set.count(), qtd_fotos)
+        self.assertEqual(registro.listas_presenca_set.count(), qtd_listas)
+
+    # ── Criação (form v2) ──────────────────────────────────────────────
+
+    def test_criacao_rascunho_salva_fotos_e_listas(self):
+        """Criação + salvar_rascunho: arquivos são persistidos."""
+        self.client.force_login(self.user)
+        payload = self._payload_valido()
+        payload['submit_action'] = 'salvar_rascunho'
+        payload['fotos'] = self._make_foto()
+        payload['lista_presenca'] = self._make_lista()
+        r = self.client.post(
+            reverse('atividade_registro_v2'),
+            data=payload, HTTP_HOST='localhost',
+        )
+        self.assertIn(r.status_code, [200, 302])
+        reg = AtividadeRegistro.objects.get(descricao='desc')
+        self._assert_anexos(reg, qtd_fotos=1, qtd_listas=1)
+
+    def test_criacao_finalizar_salva_fotos_e_listas(self):
+        """Criação + finalizar: arquivos são persistidos."""
+        self.client.force_login(self.user)
+        payload = self._payload_valido()
+        payload['submit_action'] = 'finalizar'
+        payload['fotos'] = self._make_foto()
+        payload['lista_presenca'] = self._make_lista()
+        r = self.client.post(
+            reverse('atividade_registro_v2'),
+            data=payload, HTTP_HOST='localhost',
+        )
+        self.assertIn(r.status_code, [200, 302])
+        reg = AtividadeRegistro.objects.get(descricao='desc')
+        self._assert_anexos(reg, qtd_fotos=1, qtd_listas=1)
+
+    # ── Edição ─────────────────────────────────────────────────────────
+
+    def _criar_registro(self):
+        """Helper: cria um registro (rascunho) para usar nos testes de edição."""
+        payload = self._payload_valido()
+        payload['submit_action'] = 'salvar_rascunho'
+        self.client.force_login(self.user)
+        self.client.post(
+            reverse('atividade_registro_v2'),
+            data=payload, HTTP_HOST='localhost',
+        )
+        return AtividadeRegistro.objects.get(descricao='desc')
+
+    def test_edicao_rascunho_salva_fotos_e_listas(self):
+        """Edição + salvar_rascunho: arquivos são persistidos."""
+        reg = self._criar_registro()
+        payload = self._payload_valido()
+        payload['descricao'] = 'desc-edit'
+        payload['submit_action'] = 'salvar_rascunho'
+        payload['fotos'] = self._make_foto('edit-foto.jpg')
+        payload['lista_presenca'] = self._make_lista('edit-lista.pdf')
+        r = self.client.post(
+            reverse('atividade_registro_editar', kwargs={'pk': reg.pk}),
+            data=payload, HTTP_HOST='localhost',
+        )
+        self.assertIn(r.status_code, [200, 302])
+        reg.refresh_from_db()
+        self._assert_anexos(reg, qtd_fotos=1, qtd_listas=1)
+
+    def test_edicao_finalizar_salva_fotos_e_listas(self):
+        """Edição + finalizar: arquivos são persistidos."""
+        reg = self._criar_registro()
+        payload = self._payload_valido()
+        payload['submit_action'] = 'finalizar'
+        payload['fotos'] = self._make_foto('final-foto.jpg')
+        payload['lista_presenca'] = self._make_lista('final-lista.pdf')
+        r = self.client.post(
+            reverse('atividade_registro_editar', kwargs={'pk': reg.pk}),
+            data=payload, HTTP_HOST='localhost',
+        )
+        self.assertIn(r.status_code, [200, 302])
+        reg.refresh_from_db()
+        self._assert_anexos(reg, qtd_fotos=1, qtd_listas=1)
+
+
+    # ── Arquivos inválidos (PIL error) ──────────────────────────────
+
+    def test_rascunho_ignora_foto_invalida_sem_abortar(self):
+        """Greptile P1: rascunho não deve abortar se PIL não reconhecer a foto."""
+        self.client.force_login(self.user)
+        from django.core.files.uploadedfile import SimpleUploadedFile
+        payload = self._payload_valido()
+        payload['submit_action'] = 'salvar_rascunho'
+        payload['fotos'] = SimpleUploadedFile(
+            'fake.jpg', b'not-an-image', content_type='image/jpeg')
+        payload['lista_presenca'] = self._make_lista()
+        r = self.client.post(
+            reverse('atividade_registro_v2'),
+            data=payload, HTTP_HOST='localhost',
+        )
+        self.assertIn(r.status_code, [200, 302])
+        reg = AtividadeRegistro.objects.get(descricao='desc')
+        # A foto inválida foi salva no DB (super().save() roda antes do
+        # thumbnail), mas o thumbnail foi pulado sem rollback. O importante
+        # é que o rascunho NÃO foi abortado (contrato preservado).
+        self.assertEqual(reg.listas_presenca_set.count(), 1,
+                         'Lista deve ter sido salva mesmo com foto inválida')
+
+    def test_editar_rascunho_ignora_foto_invalida(self):
+        """Greptile P1: editar rascunho não aborta com foto inválida."""
+        reg = self._criar_registro()
+        from django.core.files.uploadedfile import SimpleUploadedFile
+        payload = self._payload_valido()
+        payload['descricao'] = 'desc-edit'
+        payload['submit_action'] = 'salvar_rascunho'
+        payload['fotos'] = SimpleUploadedFile(
+            'bad.jpg', b'not-an-image', content_type='image/jpeg')
+        r = self.client.post(
+            reverse('atividade_registro_editar', kwargs={'pk': reg.pk}),
+            data=payload, HTTP_HOST='localhost',
+        )
+        self.assertIn(r.status_code, [200, 302])
+        reg.refresh_from_db()
+        self.assertIsNotNone(reg.pk)
+
+
+class BuildIndicadoresConfigTest(TestCase):
+    """DI-0: garante que _build_indicadores_config() tem 'planos' (e não causa double-render).
+
+    O JS `renderIndicador()` em script_v2.js (L488-492) faz
+        const config = indicadoresConfig[item.tipo];
+        if (!config) { console.warn(...); return; }
+    Se a config não tiver a chave 'planos', indicadores Danida tipo 'planos'
+    (PL01-PL03) são silenciosamente ignorados em criação v2, pós-rascunho v2 e
+    edição v2 (todos usam a função _build_indicadores_config()).
+    """
+
+    def test_planos_esta_na_config(self):
+        """A chave 'planos' deve existir (lista vazia é OK)."""
+        from ieb.views import _build_indicadores_config
+        cfg = _build_indicadores_config()
+        self.assertIn('planos', cfg)
+        self.assertEqual(cfg['planos'], [])
+
+    def test_planos_config_nao_duplica_situacao_nova(self):
+        """Anti-double-render: config de 'planos' NÃO pode ter situacao_nova/plano_id.
+
+        Esses campos são responsabilidade do bloco hardcoded em
+        script_v2.js L526-556. Se o config também os definir, o JS renderiza
+        os mesmos campos duas vezes (uma do hardcoded, outra do config).
+        """
+        from ieb.views import _build_indicadores_config
+        cfg = _build_indicadores_config()['planos']
+        field_names = [f.get('name') for f in cfg if f.get('name')]
+        self.assertNotIn('situacao_nova', field_names)
+        self.assertNotIn('plano_id', field_names)
+
+    def test_planos_config_e_lista_nao_dict(self):
+        """O valor de 'planos' deve ser lista (não dict, não None)."""
+        from ieb.views import _build_indicadores_config
+        cfg = _build_indicadores_config()['planos']
+        self.assertIsInstance(cfg, list)

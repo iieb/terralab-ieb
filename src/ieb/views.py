@@ -77,7 +77,7 @@ def _build_indicadores_config():
             {"name": "foco", "type": "select", "label": "Foco", "options": _foco_options, "desag_key": "tem_foco"},
         ],
         "area": [
-            {"name": "ha_restrito", "type": "number", "label": "Área restrita (ha)", "step": "0.01", "desag_key": "desag_restrito"},
+            {"name": "ha_restrito", "type": "number", "label": "Área restrita (ha)", "step": "0.01"},
             {"name": "tis", "type": "checkbox", "label": "TIs", "options": [{'value': t['id'], 'label': t['nome']} for t in tis_list], "desag_key": "desag_ti"},
             {"name": "ucs", "type": "checkbox", "label": "UCs", "options": [{'value': u['id'], 'label': u['nome']} for u in ucs_list], "desag_key": "desag_uc"},
             {"name": "pas", "type": "checkbox", "label": "PAs", "options": [{'value': p['id'], 'label': p['nome']} for p in pas_list], "desag_key": "desag_pa"},
@@ -88,6 +88,7 @@ def _build_indicadores_config():
             {"name": "valor_total", "type": "number", "label": "Valor Total (R$)", "step": "0.01"},
             {"name": "tipo", "type": "select", "label": "Tipo do Fundo", "options": _fundo_tipo_options},
         ],
+        "planos": [],
     }
 
 
@@ -96,7 +97,8 @@ def _salvar_indicadores(atividade_registro, post_data):
 
     Deleta indicadores antigos do registro e recria a partir dos dados POST.
     Suporta os tipos: pessoas, organizacoes, area, fundos, planos.
-    Chamado por _salvar_rascunho e _atividade_registro_process (finalizar).
+    Chamado por _salvar_rascunho, _atividade_registro_process (finalizar) e
+    atividade_registro_editar_view (editar + finalizar).
     """
     from django.db import transaction as _tx
 
@@ -334,34 +336,52 @@ def atividade_registro_view(request):
     return _atividade_registro_process(request, template='atividade_registro_form.html')
 
 
+@login_required
 def load_componentes(request):
     projeto_id = request.GET.get('projeto')
+    if not projeto_id or not str(projeto_id).isdigit():
+        return JsonResponse([], safe=False)
     componentes = Componente.objects.filter(projeto_id=projeto_id).all()
     componente_data = [{'id': componente.id, 'nome': str(componente)} for componente in componentes]
     return JsonResponse(componente_data, safe=False)
 
+
+@login_required
 def load_atividades(request):
     componente_id = request.GET.get('componente')
+    if not componente_id or not str(componente_id).isdigit():
+        return JsonResponse([], safe=False)
     atividades = Atividade.objects.filter(componente_id=componente_id).all()
     atividade_data = [{'id': atividade.id, 'nome': str(atividade)} for atividade in atividades]
     return JsonResponse(atividade_data, safe=False)
 
+
+@login_required
 def load_subatividades(request):
     atividade_id = request.GET.get('atividade')
+    if not atividade_id or not str(atividade_id).isdigit():
+        return JsonResponse([], safe=False)
     from .models import Subatividade
     subatividades = Subatividade.objects.filter(atividade_id=atividade_id)
     data = [{'id': s.id, 'nome': str(s)} for s in subatividades]
     return JsonResponse(data, safe=False)
 
+
+@login_required
 def load_equipes(request):
     projeto_id = request.GET.get('projeto')
+    if not projeto_id or not str(projeto_id).isdigit():
+        return JsonResponse([], safe=False)
     equipes = EquipeProjeto.objects.filter(projeto_id=projeto_id).all()
     equipes_data = [{'id': equipe.id, 'nome': str(equipe)} for equipe in equipes]
-
     return JsonResponse(equipes_data, safe=False)
 
+
+@login_required
 def load_equipes_adicionais(request):
     projeto_id = request.GET.get('projeto')
+    if not projeto_id or not str(projeto_id).isdigit():
+        return JsonResponse([], safe=False)
     equipes = EquipeProjeto.objects.filter(projeto_id=projeto_id).all()
     return JsonResponse(list(equipes.values('id', 'equipe__nome')), safe=False)
 
@@ -528,6 +548,7 @@ def atividade_registro_detalhe_view(request, pk):
         'modelos': AtividadeRegistroModelo.objects.filter(atividade_registro=atividade_registro).select_related('modelo'),
     })
 
+@login_required
 def teste_parcerias_view(request):
     parcerias = Parceria.objects.all()
     return render(request, 'teste_parcerias.html', {'parcerias': parcerias})
@@ -548,50 +569,6 @@ def adicionar_parceria(request):
         else:
             return JsonResponse({"error": "Nome e tipo não fornecidos"}, status=400)
     return JsonResponse({"error": "Método não permitido"}, status=405)
-
-@login_required
-def adicionar_plano(request):
-    if request.method == "POST":
-        try:
-            data = json.loads(request.body)
-        except json.JSONDecodeError:
-            return JsonResponse({"error": "Erro ao processar a solicitação JSON"}, status=400)
-
-        nome = data.get("nome")
-        tipo = data.get("tipo")
-        situacao = data.get("situacao")
-        if nome and tipo and situacao:
-            novo_plano = Plano.objects.create(nome=nome, tipo=tipo, situacao=situacao)
-            return JsonResponse({"id": novo_plano.id, "nome": novo_plano.nome, "tipo": novo_plano.tipo, "situacao": novo_plano.situacao})
-        else:
-            return JsonResponse({"error": "Nome, tipo e situação não fornecidos"}, status=400)
-    return JsonResponse({"error": "Método não permitido"}, status=405)
-
-def atualizar_situacao_plano(request):
-    if request.method == "POST":
-        try:
-            data = json.loads(request.body)
-            plano_id = data.get('plano_id')
-            nova_situacao = data.get('situacao')
-
-            plano = get_object_or_404(Plano, id=plano_id)
-
-            # Registrar a alteração no histórico
-            PlanoHistorico.objects.create(
-                plano=plano,
-                situacao_anterior=plano.situacao,
-                situacao_nova=nova_situacao,
-                usuario=request.user  # Se estiver usando autenticação de usuário
-            )
-
-            # Atualizar a situação atual do plano
-            plano.situacao = nova_situacao
-            plano.save()
-
-            return JsonResponse({"success": True})
-        except Exception as e:
-            return JsonResponse({"success": False, "error": str(e)})
-        
 
 @login_required
 def adicionar_produto(request):
@@ -635,7 +612,11 @@ def adicionar_contrato(request):
             return JsonResponse({"error": "Nome e estado não fornecidos"}, status=400)
     return JsonResponse({"error": "Método não permitido"}, status=405)
 
+@login_required
 def atualizar_estado_contrato(request):
+    # W1-T4: restrito a admin/staff (catálogo)
+    if not request.user.is_staff:
+        return JsonResponse({"error": "Apenas administradores podem alterar estado de contratos."}, status=403)
     if request.method == "POST":
         try:
             data = json.loads(request.body)
@@ -654,7 +635,6 @@ def atualizar_estado_contrato(request):
     return JsonResponse({"error": "Método não permitido"}, status=405)
 
 @login_required
-@csrf_exempt
 def adicionar_lei(request):
     if request.method == "POST":
         try:
@@ -679,7 +659,6 @@ def adicionar_lei(request):
     return JsonResponse({"error": "Método não permitido"}, status=405)
 
 @login_required
-@csrf_exempt
 def atualizar_situacao_lei(request):
     if request.method == "POST":
         try:
@@ -708,7 +687,6 @@ def atualizar_situacao_lei(request):
     return JsonResponse({"error": "Método não permitido"}, status=405)
 
 @login_required
-@csrf_exempt
 def adicionar_modelo(request):
     if request.method == "POST":
         try:
@@ -723,6 +701,7 @@ def adicionar_modelo(request):
             return JsonResponse({"error": "Erro ao processar a solicitação JSON"}, status=400)
     return JsonResponse({"error": "Método não permitido"}, status=405)
 
+@login_required
 def atividade_registro_anterior(request, pk):
     # Obter o registro atual
     current_record = get_object_or_404(AtividadeRegistro, id=pk)
@@ -734,6 +713,7 @@ def atividade_registro_anterior(request, pk):
         # Se não houver registro anterior, redirecionar para o atual ou para uma página específica
         return redirect('atividade_registro_detalhe', pk=current_record.id)
 
+@login_required
 def atividade_registro_proximo(request, pk):
     # Obter o registro atual
     current_record = get_object_or_404(AtividadeRegistro, id=pk)
@@ -930,6 +910,39 @@ def _aplicar_usuarios_adicionais(registro, post_data):
         )
 
 
+def _salvar_anexos_atividade(registro, files):
+    """Persiste fotos e listas de presença enviadas no request.
+
+    Cria instâncias de AtividadeRegistroFoto e AtividadeRegistroListaPresenca
+    a partir dos arquivos enviados em ``request.FILES``. É seguro chamar
+    mesmo quando não há arquivos — itera sobre listas vazias e não faz nada.
+
+    Se ``PIL.UnidentifiedImageError`` for levantado por um arquivo inválido
+    no campo ``fotos`` (ex.: um .txt enviado como imagem), o erro é logado
+    e o arquivo é pulado — a transação não é abortada. Isso preserva o
+    contrato de "salvar qualquer dado" no fluxo de rascunho.
+
+    Args:
+        registro: Instância de AtividadeRegistro já persistida (tem pk).
+        files: ``request.FILES`` ou qualquer objeto com ``.getlist()``.
+    """
+    for foto in files.getlist('fotos'):
+        try:
+            AtividadeRegistroFoto.objects.create(
+                atividade_registro=registro, foto=foto
+            )
+        except Exception as exc:
+            logger.warning(
+                'P2-T4: erro ao salvar foto "%s" para registro %s: %s: %s',
+                getattr(foto, 'name', '?'), registro.pk,
+                type(exc).__name__, exc,
+            )
+    for lista in files.getlist('lista_presenca'):
+        AtividadeRegistroListaPresenca.objects.create(
+            atividade_registro=registro, arquivo=lista
+        )
+
+
 def _salvar_rascunho(request, form, template):
     """A1 v2: persiste o registro sem nenhuma validação.
 
@@ -977,6 +990,7 @@ def _salvar_rascunho(request, form, template):
                 return _render_form_v2_para_criacao(request, form, template)
         # Bypass any model-level validation: chamar save direto sem full_clean
         instance.save()
+        _salvar_anexos_atividade(instance, request.FILES)
         _aplicar_usuarios_adicionais(instance, request.POST)
         _salvar_indicadores(instance, request.POST)
         # M2M (form.save_m2m só funciona com instance válida)
@@ -1322,10 +1336,7 @@ def _atividade_registro_process(request, template='atividade_registro_form.html'
                 if submit_action == 'finalizar':
                     atividade_registro.finalizar()
 
-                for foto in request.FILES.getlist('fotos'):
-                    AtividadeRegistroFoto.objects.create(atividade_registro=atividade_registro, foto=foto)
-                for lista in request.FILES.getlist('lista_presenca'):
-                    AtividadeRegistroListaPresenca.objects.create(atividade_registro=atividade_registro, arquivo=lista)
+                _salvar_anexos_atividade(atividade_registro, request.FILES)
 
                 # One dict per indicador_id, keyed by tipo
                 pessoas_map          = {}  # {id: {total_pessoas, homens, mulheres, jovens, ...}}
@@ -1721,98 +1732,103 @@ def _atividade_registro_process(request, template='atividade_registro_form.html'
 
     _foco_options = [{"value": v, "label": l} for v, l in FOCO_CHOICES]
 
-    indicadores_config = {
-        "pessoas": [
-            {"name": "total_pessoas", "type": "number", "label": "Total de Pessoas"},
-            {"name": "homens", "type": "number", "label": "Homens", "desag_key": "desag_homens"},
-            {"name": "mulheres", "type": "number", "label": "Mulheres", "desag_key": "desag_mulheres"},
-            {"name": "jovens", "type": "number", "label": "Jovens", "desag_key": "desag_jovens"},
-            {"name": "pct_indigenas", "type": "number", "label": "Indígenas", "desag_key": "desag_pct_indigenas"},
-            {"name": "pct_extrativistas", "type": "number", "label": "Extrativistas", "desag_key": "desag_pct_extrativistas"},
-            {"name": "pct_quilombolas", "type": "number", "label": "Quilombolas", "desag_key": "desag_pct_quilombolas"},
-            {"name": "servidor_publico", "type": "number", "label": "Servidor Público", "desag_key": "desag_servidor_publico"},
-            {"name": "foco", "type": "select", "label": "Foco", "options": _foco_options, "desag_key": "tem_foco"},
-        ],
-        "organizacoes": [
-            {"name": "total_organizacoes", "type": "number", "label": "Total de Organizações"},
-            {"name": "org_sociedade_civil", "type": "number", "label": "Sociedade Civil", "desag_key": "desag_org_sc"},
-            {"name": "org_indigenas", "type": "number", "label": "Org. Indígenas", "desag_key": "desag_org_indigenas"},
-            {"name": "org_extrativistas", "type": "number", "label": "Org. Extrativistas", "desag_key": "desag_org_extrativistas"},
-            {"name": "org_governo", "type": "number", "label": "Governo", "desag_key": "desag_org_governo"},
-            {"name": "foco", "type": "select", "label": "Foco", "options": _foco_options, "desag_key": "tem_foco"},
-        ],
-        "area": [
-            {"name": "ha_restrito", "type": "number", "label": "Área restrita (ha)", "step": "0.01", "desag_key": "desag_restrito"},
-            {"name": "tis", "type": "checkbox", "label": "TIs", "options": [{'value': t.id, 'label': t.nome} for t in tis_list], "desag_key": "desag_ti"},
-            {"name": "ucs", "type": "checkbox", "label": "UCs", "options": [{'value': u.id, 'label': u.nome} for u in ucs_list], "desag_key": "desag_uc"},
-            {"name": "pas", "type": "checkbox", "label": "PAs", "options": [{'value': p.id, 'label': p.nome} for p in pas_list], "desag_key": "desag_pa"},
-            {"name": "tucs", "type": "checkbox", "label": "TUCs", "options": [{'value': t.id, 'label': t.nome} for t in tucs_list], "desag_key": "desag_tuc"},
-        ],
-        "areas_protegidas": [
-            {"name": "tis", "type": "checkbox", "label": "TIs", "options": [{'value': t.id, 'label': t.nome} for t in tis_list], "desag_key": "desag_ti"},
-            {"name": "ucs", "type": "checkbox", "label": "UCs", "options": [{'value': u.id, 'label': u.nome} for u in ucs_list], "desag_key": "desag_uc"},
-            {"name": "pas", "type": "checkbox", "label": "PAs", "options": [{'value': p.id, 'label': p.nome} for p in pas_list], "desag_key": "desag_pa"},
-            {"name": "tucs", "type": "checkbox", "label": "TUCs", "options": [{'value': t.id, 'label': t.nome} for t in tucs_list], "desag_key": "desag_tuc"},
-        ],
-        "eventos": [
-            {"name": "formacoes", "type": "number", "label": "Formações", "desag_key": "desag_formacoes"},
-            {"name": "seminarios", "type": "number", "label": "Seminários", "desag_key": "desag_seminarios"},
-            {"name": "encontros", "type": "number", "label": "Encontros", "desag_key": "desag_encontros"},
-            {"name": "reunioes", "type": "number", "label": "Reuniões", "desag_key": "desag_reunioes"},
-            {"name": "participantes", "type": "number", "label": "Participantes", "desag_key": "desag_participantes"},
-        ],
-        "redes": [
-            {"name": "nome", "type": "text", "label": "Nome da Rede"},
-            {"name": "tipo", "type": "select", "label": "Tipo", "options": [{"value": v, "label": l} for v, l in REDE_TIPO_CHOICES]},
-            {"name": "quantidade", "type": "number", "label": "Quantidade"},
-        ],
-        "pequenos_projetos": [
-            {"name": "quantidade", "type": "number", "label": "Quantidade"},
-            {"name": "tipo", "type": "text", "label": "Tipo"},
-            {"name": "tema", "type": "text", "label": "Tema"},
-            {"name": "valor_total", "type": "number", "label": "Valor Total (R$)", "step": "0.01"},
-        ],
-        "fundos": [
-            {"name": "quantidade", "type": "number", "label": "Quantidade"},
-            {"name": "valor_total", "type": "number", "label": "Valor Total (R$)", "step": "0.01"},
-            {"name": "tipo", "type": "text", "label": "Tipo"},
-        ],
-        "leis_politicas": [
-            {"name": "leis", "type": "checkbox", "label": "Leis", "options": [{'value': l.id, 'label': str(l)} for l in leis]},
-        ],
-        "planos": [
-            {"name": "situacao_nova", "type": "select", "label": "Situação após esta atividade",
-             "options": [{"value": s, "label": l} for s, l in Plano.SITUACAO_CHOICES]},
-        ],
-        "parcerias": [
-            {"name": "parcerias", "type": "checkbox", "label": "Parcerias", "options": [{'value': p.id, 'label': f"{p.nome} - {p.tipo}"} for p in parcerias]},
-        ],
-        "produtos": [
-            {"name": "produtos", "type": "checkbox", "label": "Produtos", "options": [{'value': p.id, 'label': p.nome} for p in produtos]},
-        ],
-        "contratos": [
-            {"name": "contratos", "type": "checkbox", "label": "Contratos", "options": [{'value': c.id, 'label': str(c)} for c in contratos]},
-        ],
-        "mobilizados": [
-            {"name": "valor_mobilizado", "type": "number", "label": "Valor Mobilizado"},
-            {"name": "tipo_apoio", "type": "select", "label": "Tipo de Apoio", "options": [
-                {"value": "Contribuição em dinheiro", "label": "Contribuição em dinheiro"},
-                {"value": "Voluntariado", "label": "Voluntariado"},
-                {"value": "Doação do tempo dos funcionários", "label": "Doação do tempo dos funcionários"},
-                {"value": "Doação de suprimentos, equipamentos", "label": "Doação de suprimentos, equipamentos"},
-                {"value": "Propriedade intelectual", "label": "Propriedade intelectual"},
-            ]},
-            {"name": "fonte_apoio", "type": "select", "label": "Fonte de Apoio", "options": [
-                {"value": "Renda proveniente da atividades/projeto", "label": "Renda proveniente da atividades/projeto"},
-                {"value": "Empresas", "label": "Empresas"},
-                {"value": "Fundação privada", "label": "Fundação privada"},
-                {"value": "Outros doadores (incluindo multilaterais)", "label": "Outros doadores (incluindo multilaterais)"},
-                {"value": "Outras organizações sem fins lucrativos", "label": "Outras organizações sem fins lucrativos"},
-                {"value": "Indivíduo de alta renda/Investidor anjo", "label": "Indivíduo de alta renda/Investidor anjo"},
-                {"value": "OUTRO (especifique)", "label": "OUTRO (especifique)"},
-            ]},
-        ],
-    }
+    # DI-0: form v2 usa a função consolidada (que tem 'planos': []).
+    # Form v1 (legado) mantém o inline dict original — não refatorar.
+    if 'v2' in template:
+        indicadores_config = _build_indicadores_config()
+    else:
+        indicadores_config = {
+            "pessoas": [
+                {"name": "total_pessoas", "type": "number", "label": "Total de Pessoas"},
+                {"name": "homens", "type": "number", "label": "Homens", "desag_key": "desag_homens"},
+                {"name": "mulheres", "type": "number", "label": "Mulheres", "desag_key": "desag_mulheres"},
+                {"name": "jovens", "type": "number", "label": "Jovens", "desag_key": "desag_jovens"},
+                {"name": "pct_indigenas", "type": "number", "label": "Indígenas", "desag_key": "desag_pct_indigenas"},
+                {"name": "pct_extrativistas", "type": "number", "label": "Extrativistas", "desag_key": "desag_pct_extrativistas"},
+                {"name": "pct_quilombolas", "type": "number", "label": "Quilombolas", "desag_key": "desag_pct_quilombolas"},
+                {"name": "servidor_publico", "type": "number", "label": "Servidor Público", "desag_key": "desag_servidor_publico"},
+                {"name": "foco", "type": "select", "label": "Foco", "options": _foco_options, "desag_key": "tem_foco"},
+            ],
+            "organizacoes": [
+                {"name": "total_organizacoes", "type": "number", "label": "Total de Organizações"},
+                {"name": "org_sociedade_civil", "type": "number", "label": "Sociedade Civil", "desag_key": "desag_org_sc"},
+                {"name": "org_indigenas", "type": "number", "label": "Org. Indígenas", "desag_key": "desag_org_indigenas"},
+                {"name": "org_extrativistas", "type": "number", "label": "Org. Extrativistas", "desag_key": "desag_org_extrativistas"},
+                {"name": "org_governo", "type": "number", "label": "Governo", "desag_key": "desag_org_governo"},
+                {"name": "foco", "type": "select", "label": "Foco", "options": _foco_options, "desag_key": "tem_foco"},
+            ],
+            "area": [
+                {"name": "ha_restrito", "type": "number", "label": "Área restrita (ha)", "step": "0.01"},
+                {"name": "tis", "type": "checkbox", "label": "TIs", "options": [{'value': t.id, 'label': t.nome} for t in tis_list], "desag_key": "desag_ti"},
+                {"name": "ucs", "type": "checkbox", "label": "UCs", "options": [{'value': u.id, 'label': u.nome} for u in ucs_list], "desag_key": "desag_uc"},
+                {"name": "pas", "type": "checkbox", "label": "PAs", "options": [{'value': p.id, 'label': p.nome} for p in pas_list], "desag_key": "desag_pa"},
+                {"name": "tucs", "type": "checkbox", "label": "TUCs", "options": [{'value': t.id, 'label': t.nome} for t in tucs_list], "desag_key": "desag_tuc"},
+            ],
+            "areas_protegidas": [
+                {"name": "tis", "type": "checkbox", "label": "TIs", "options": [{'value': t.id, 'label': t.nome} for t in tis_list], "desag_key": "desag_ti"},
+                {"name": "ucs", "type": "checkbox", "label": "UCs", "options": [{'value': u.id, 'label': u.nome} for u in ucs_list], "desag_key": "desag_uc"},
+                {"name": "pas", "type": "checkbox", "label": "PAs", "options": [{'value': p.id, 'label': p.nome} for p in pas_list], "desag_key": "desag_pa"},
+                {"name": "tucs", "type": "checkbox", "label": "TUCs", "options": [{'value': t.id, 'label': t.nome} for t in tucs_list], "desag_key": "desag_tuc"},
+            ],
+            "eventos": [
+                {"name": "formacoes", "type": "number", "label": "Formações", "desag_key": "desag_formacoes"},
+                {"name": "seminarios", "type": "number", "label": "Seminários", "desag_key": "desag_seminarios"},
+                {"name": "encontros", "type": "number", "label": "Encontros", "desag_key": "desag_encontros"},
+                {"name": "reunioes", "type": "number", "label": "Reuniões", "desag_key": "desag_reunioes"},
+                {"name": "participantes", "type": "number", "label": "Participantes", "desag_key": "desag_participantes"},
+            ],
+            "redes": [
+                {"name": "nome", "type": "text", "label": "Nome da Rede"},
+                {"name": "tipo", "type": "select", "label": "Tipo", "options": [{"value": v, "label": l} for v, l in REDE_TIPO_CHOICES]},
+                {"name": "quantidade", "type": "number", "label": "Quantidade"},
+            ],
+            "pequenos_projetos": [
+                {"name": "quantidade", "type": "number", "label": "Quantidade"},
+                {"name": "tipo", "type": "text", "label": "Tipo"},
+                {"name": "tema", "type": "text", "label": "Tema"},
+                {"name": "valor_total", "type": "number", "label": "Valor Total (R$)", "step": "0.01"},
+            ],
+            "fundos": [
+                {"name": "quantidade", "type": "number", "label": "Quantidade"},
+                {"name": "valor_total", "type": "number", "label": "Valor Total (R$)", "step": "0.01"},
+                {"name": "tipo", "type": "text", "label": "Tipo"},
+            ],
+            "leis_politicas": [
+                {"name": "leis", "type": "checkbox", "label": "Leis", "options": [{'value': l.id, 'label': str(l)} for l in leis]},
+            ],
+            "planos": [
+                {"name": "situacao_nova", "type": "select", "label": "Situação após esta atividade",
+                 "options": [{"value": s, "label": l} for s, l in Plano.SITUACAO_CHOICES]},
+            ],
+            "parcerias": [
+                {"name": "parcerias", "type": "checkbox", "label": "Parcerias", "options": [{'value': p.id, 'label': f"{p.nome} - {p.tipo}"} for p in parcerias]},
+            ],
+            "produtos": [
+                {"name": "produtos", "type": "checkbox", "label": "Produtos", "options": [{'value': p.id, 'label': p.nome} for p in produtos]},
+            ],
+            "contratos": [
+                {"name": "contratos", "type": "checkbox", "label": "Contratos", "options": [{'value': c.id, 'label': str(c)} for c in contratos]},
+            ],
+            "mobilizados": [
+                {"name": "valor_mobilizado", "type": "number", "label": "Valor Mobilizado"},
+                {"name": "tipo_apoio", "type": "select", "label": "Tipo de Apoio", "options": [
+                    {"value": "Contribuição em dinheiro", "label": "Contribuição em dinheiro"},
+                    {"value": "Voluntariado", "label": "Voluntariado"},
+                    {"value": "Doação do tempo dos funcionários", "label": "Doação do tempo dos funcionários"},
+                    {"value": "Doação de suprimentos, equipamentos", "label": "Doação de suprimentos, equipamentos"},
+                    {"value": "Propriedade intelectual", "label": "Propriedade intelectual"},
+                ]},
+                {"name": "fonte_apoio", "type": "select", "label": "Fonte de Apoio", "options": [
+                    {"value": "Renda proveniente da atividades/projeto", "label": "Renda proveniente da atividades/projeto"},
+                    {"value": "Empresas", "label": "Empresas"},
+                    {"value": "Fundação privada", "label": "Fundação privada"},
+                    {"value": "Outros doadores (incluindo multilaterais)", "label": "Outros doadores (incluindo multilaterais)"},
+                    {"value": "Outras organizações sem fins lucrativos", "label": "Outras organizações sem fins lucrativos"},
+                    {"value": "Indivíduo de alta renda/Investidor anjo", "label": "Indivíduo de alta renda/Investidor anjo"},
+                    {"value": "OUTRO (especifique)", "label": "OUTRO (especifique)"},
+                ]},
+            ],
+        }
 
     produtos_options = [{'value': p.id, 'label': p.nome} for p in produtos]
 
@@ -2255,6 +2271,7 @@ def atividade_registro_editar_view(request, pk):
                     instance.status = AtividadeRegistro.STATUS_RASCUNHO
                 instance.pk = registro.pk  # garantir que é atualização, não novo
                 instance.save()
+                _salvar_anexos_atividade(instance, request.FILES)
                 _salvar_indicadores(instance, request.POST)
             _aplicar_usuarios_adicionais(instance, request.POST)
             messages.success(request, 'Rascunho atualizado com sucesso.')
@@ -2286,7 +2303,9 @@ def atividade_registro_editar_view(request, pk):
         if form.is_valid():
             with transaction.atomic():
                 registro = form.save()
+                _salvar_anexos_atividade(registro, request.FILES)
                 _aplicar_usuarios_adicionais(registro, request.POST)
+                _salvar_indicadores(registro, request.POST)
                 if submit_action == 'finalizar':
                     registro.finalizar()
             messages.success(request, 'Registro atualizado.')

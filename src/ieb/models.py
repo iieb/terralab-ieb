@@ -6,6 +6,9 @@ from django.core.exceptions import ValidationError
 from django.utils import timezone
 from PIL import Image
 import os
+import logging
+
+logger = logging.getLogger(__name__)
 
 # Create your models here.
 # MOVIMENTO INDÍGENA
@@ -766,19 +769,25 @@ class AtividadeRegistroFoto(models.Model):
     def save(self, *args, **kwargs):
         super().save(*args, **kwargs)
         if self.foto:
-            img_path = self.foto.path
-            with Image.open(img_path) as img:
-                if img.mode == 'RGBA':
-                    img = img.convert('RGB')
-                img.thumbnail((300, 300))
-                thumbnail_dir = os.path.join(os.path.dirname(img_path), 'thumbnails')
-                if not os.path.exists(thumbnail_dir):
-                    os.makedirs(thumbnail_dir)
-                thumbnail_path = os.path.join(thumbnail_dir, os.path.basename(img_path))
-                img.save(thumbnail_path, format='JPEG', quality=85)
-                self.foto_thumbnail.name = os.path.join('fotos/thumbnails/', os.path.basename(img_path))
-            super().save(update_fields=['foto_thumbnail'])
-
+            try:
+                img_path = self.foto.path
+                with Image.open(img_path) as img:
+                    if img.mode == 'RGBA':
+                        img = img.convert('RGB')
+                    img.thumbnail((300, 300))
+                    thumbnail_dir = os.path.join(os.path.dirname(img_path), 'thumbnails')
+                    if not os.path.exists(thumbnail_dir):
+                        os.makedirs(thumbnail_dir)
+                    thumbnail_path = os.path.join(thumbnail_dir, os.path.basename(img_path))
+                    img.save(thumbnail_path, format='JPEG', quality=85)
+                    self.foto_thumbnail.name = os.path.join('fotos/thumbnails/', os.path.basename(img_path))
+                    # Use update_fields para evitar loop infinito (save chama save)
+                    type(self).objects.filter(pk=self.pk).update(foto_thumbnail=self.foto_thumbnail)
+            except Exception:
+                logger.exception(
+                    'Erro ao gerar thumbnail para AtividadeRegistroFoto pk=%s (foto=%s)',
+                    self.pk, getattr(self.foto, 'name', '?'),
+                )
     def __str__(self):
         return f"Foto - {self.atividade_registro}"
 
@@ -1152,6 +1161,10 @@ class Plano(models.Model):
     tis = models.ManyToManyField(TIs, related_name='planos', blank=True,
                                   verbose_name='Terras Indígenas')
 
+    class Meta:
+        verbose_name = 'Plano (catálogo)'
+        verbose_name_plural = 'Planos (catálogo)'
+
     def __str__(self):
         return f"{self.nome} - {self.tipo} - {self.situacao}"
 
@@ -1174,10 +1187,46 @@ class Planos(models.Model):
     )
 
     class Meta:
+        verbose_name = 'Registro de plano'
+        verbose_name_plural = 'Registros de plano'
         constraints = _satellite_constraints('planos')
 
     def save(self, *args, **kwargs):
+        """Propaga situacao_nova para Plano.situacao e cria PlanoHistorico.
+
+        Decisão D1-B (2026-06-15): o registro de atividade é autoritativo.
+        Quando o usuário salva um registro indicando uma nova situação do
+        plano, essa situação propaga para o catálogo (Plano.situacao) e
+        um PlanoHistorico é criado para auditoria.
+
+        A view anterior /atualizar_situacao_plano/ era código morto (nenhum
+        JS a chamava) e foi removida em T3.
+        """
+        is_new = self._state.adding
+        if is_new and self.plano_id and self.situacao_nova:
+            # Capturar situacao_anterior ANTES do save do satélite.
+            # select_for_update() previne race condition no audit trail:
+            # duas escritas concorrentes para o mesmo Plano serializam
+            # em vez de cada uma gravar a mesma situacao_anterior.
+            # Os callers (_salvar_rascunho, _atividade_registro_process)
+            # já rodam em transaction.atomic(), requisito do lock.
+            self.situacao_anterior = Plano.objects.select_for_update().get(
+                pk=self.plano_id
+            ).situacao
         super().save(*args, **kwargs)
+        # Propagar para o catálogo e criar histórico
+        # self.plano pode ser None se FK SET_NULL (plano deletado)
+        if (is_new and self.plano_id and self.plano is not None
+                and self.situacao_nova):
+            if self.situacao_anterior != self.situacao_nova:
+                self.plano.situacao = self.situacao_nova
+                self.plano.save(update_fields=['situacao'])
+                PlanoHistorico.objects.create(
+                    plano=self.plano,
+                    situacao_anterior=self.situacao_anterior,
+                    situacao_nova=self.situacao_nova,
+                    usuario=self.atividade_registro.usuario,
+                )
 
     def __str__(self):
         nome = self.plano.nome if self.plano else '?'

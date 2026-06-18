@@ -1,0 +1,88 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Entrar · Terralab IEB</title>
+  <link rel="stylesheet" href="{% static 'ieb/css/login.css' %}">
+</head>
+<body>
+  <main class="login-shell">
+    <section class="login-brand" aria-label="Identidade do Terralab IEB">
+      <div class="login-brand__overlay"></div>
+      <div class="login-brand__content">
+        <span class="login-kicker">Terralab IEB</span>
+        <h1>Portal de gestão e monitoramento</h1>
+        <p>
+          Acesse o sistema para registrar atividades, acompanhar indicadores e
+          revisar informações do projeto.
+        </p>
+        <div class="login-brand__badges">
+          <span>Danida</span>
+          <span>Monitoramento</span>
+          <span>Relatórios</span>
+        </div>
+      </div>
+    </section>
+
+    <section class="login-panel">
+      <div class="login-panel__texture login-panel__texture--top" aria-hidden="true"></div>
+      <div class="login-panel__texture" aria-hidden="true"></div>
+      <div class="login-card">
+        <div class="login-branding">
+          <img
+            src="{% static 'ieb/images/IEB-logo.svg' %}"
+            alt="Logo do IEB"
+            class="login-logo"
+          >
+          <div>
+            <p class="login-eyebrow">Acesso restrito</p>
+            <h2>Entrar no portal</h2>
+          </div>
+        </div>
+
+        {% if form.non_field_errors %}
+          <div class="login-alert" role="alert">
+            {{ form.non_field_errors }}
+          </div>
+        {% endif %}
+
+        <form method="post" action="{% url 'account_login' %}" class="login-form">
+          {% csrf_token %}
+          <input type="hidden" name="{{ redirect_field_name }}" value="{{ redirect_field_value }}">
+
+          <div class="field-group">
+            <label for="id_login">Nome de usuário</label>
+            {{ form.login }}
+            {{ form.login.errors }}
+          </div>
+
+          <div class="field-group">
+            <label for="id_password">Senha</label>
+            {{ form.password }}
+            {{ form.password.errors }}
+          </div>
+
+          <div class="login-options">
+            <label class="checkbox-row" for="id_remember">
+              {{ form.remember }}
+              <span>Lembrar de mim</span>
+            </label>
+            <a href="{% url 'account_reset_password' %}">Esqueceu sua senha?</a>
+          </div>
+
+          <button type="submit" class="login-button">Entrar</button>
+        </form>
+
+        <p class="login-footer">
+          Ainda não tem conta?
+          {% url 'account_signup' as signup_url %}{% if signup_url %}
+          <a href="{{ signup_url }}">Cadastrar-se</a>
+          {% endif %}
+        </p>
+      </div>
+    </section>
+  </main>
+</body>
+</html>

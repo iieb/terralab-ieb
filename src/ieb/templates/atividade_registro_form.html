@@ -68,11 +68,11 @@
 
                 {{ form.fotos.errors }}
                 <label for="id_fotos">Fotos: <span style="color: red;">{{ form.fotos.errors }}</span></label>
-                {{ form.fotos }}
+                <input type="file" id="id_fotos" name="fotos" multiple accept="image/*">
 
                 {{ form.lista_presenca.errors }}
-                <label for="id_lista_presenca">Lista de Presença: <span style="color: red;">{{ form.fotos.errors }}</span></label>
-                {{ form.lista_presenca }}
+                <label for="id_lista_presenca">Lista de Presença: <span style="color: red;">{{ form.lista_presenca.errors }}</span></label>
+                <input type="file" id="id_lista_presenca" name="lista_presenca" multiple>
             </div>
 
             <div class="section">
@@ -101,9 +101,7 @@
          data-url-equipes-adicionais="{% url 'load_equipes_adicionais' %}"
          data-url-atividades="{% url 'load_atividades' %}"
          data-url-indicadores="{% url 'load_indicadores' %}"
-         data-url-adicionar-parceria="{% url 'adicionar_parceria' %}"
-         data-url-atualizar-situacao-plano="{% url 'atualizar_situacao_plano' %}"
-         data-url-adicionar-plano="{% url 'adicionar_plano' %}"></div>
+         data-url-adicionar-parceria="{% url 'adicionar_parceria' %}"></div>
 
     <script>
         const indicadoresConfig = {{ indicadores_config|safe }};
