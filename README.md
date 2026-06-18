@@ -72,31 +72,29 @@ cp .env.example .env
 # docker compose up -d --build
 
 #
-
+#
 # ─── ATUALIZAR O SERVIDOR ────────────────────────────────────────────
 #
 # Sempre que puxar mudanças do Git (git pull), NUNCA use "docker compose restart".
 # O restart mantém imagens antigas e não reexecuta os scripts de entrada do Nginx.
 #
-# Comando correto:
+# ● Se a mudança for SÓ no Python (views/models/forms/etc), basta:
 #
-#   git pull
-#   docker compose -f docker-compose.yml -f docker-compose.https.yml up -d --build
+#     git pull
+#     docker compose up -d --build django
 #
-# Isso:
-#   - reconstrói as imagens com o código novo (--build)
-#   - recria os containers com as configurações atualizadas
-#   - expõe a porta 443 (necessária para HTTPS)
-#   - monta os volumes de certificados e o container certbot
+#   Isso reconstrói só a imagem do Django e reinicia apenas esse container.
+#   Nginx, banco, celery e rabbitmq continuam rodando — é bem mais rápido.
 #
-# Se estiver em HTTP-only (sem override https.yml), use:
+# ● Se a mudança incluir nginx, templates estáticos, ou o Dockerfile de outro serviço:
 #
-#   docker compose up -d --build
+#     docker compose up -d --build
 #
-# Mas lembre: TLS_DEV_MODE=true no .env e a porta 443 não fica exposta.
-# produção: bootstrap de cert + nginx HTTPS
-# docker compose -f docker-compose.yml -f docker-compose.https.yml up -d --build
-```
+# ● Se estiver com TLS/HTTPS ativo (TLS_DEV_MODE=false):
+#
+#     docker compose -f docker-compose.yml -f docker-compose.https.yml up -d --build
+#
+#
 
 Esse fluxo faz o Nginx:
 
