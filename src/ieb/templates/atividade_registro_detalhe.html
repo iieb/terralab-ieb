@@ -155,7 +155,7 @@
 
     {% for ap in areas_protegidas %}
     <div class="indicator-card">
-      <div class="indicator-title">{{ ap.indicador.nome|default:ap.indicador_financiador.nome|default:"Áreas Protegidas" }}</div>
+      <div class="indicator-title">{% if ap.indicador %}{{ ap.indicador.nome }}{% elif ap.indicador_financiador %}{{ ap.indicador_financiador.nome }}{% else %}Áreas Protegidas{% endif %}</div>
       {% if ap.tis.count or ap.ucs.count or ap.pas.count or ap.tucs.count %}
       <p class="indicator-extra">
         {% if ap.tis.count %}<span class="break-tag break-ti">TI {{ ap.tis.count }}</span>{% endif %}
