@@ -53,6 +53,12 @@
     </div>
     {% endif %}
 
+    {% if erros_fields %}
+    <script>
+    window.__errosFields = {{ erros_fields|safe }};
+    </script>
+    {% endif %}
+
     <form method="post" enctype="multipart/form-data" id="main-form" novalidate>
         {% csrf_token %}
         {{ form.non_field_errors }}

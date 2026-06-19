@@ -179,9 +179,12 @@ FIELD_STEP = {
 }
 
 
-def _first_error_step(form):
+def _first_error_step(form, erros_indicadores=None):
+    """Retorna a step do primeiro erro, considerando erros de indicadores."""
     for field_name in form.errors:
         return FIELD_STEP.get(field_name, 1)
+    if erros_indicadores:
+        return 3  # Indicadores é step 3
     return 1
 
 
@@ -293,7 +296,7 @@ def _build_instance_from_form_data(form, user):
     return instance
 
 
-def _build_bound_state(form):
+def _build_bound_state(form, erros_indicadores=None):
     if not form.is_bound:
         return {}
     indicadores = {}
@@ -334,7 +337,7 @@ def _build_bound_state(form):
         'equipe_projeto': form.data.get('equipe_projeto', ''),
         'equipe_adicional': form.data.getlist('equipe_adicional'),
         'indicadores': indicadores,
-        'step': _first_error_step(form),
+        'step': _first_error_step(form, erros_indicadores),
         'projeto_options': projeto_options,
         'componente_options': componente_options,
         'atividade_options': atividade_options,

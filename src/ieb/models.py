@@ -955,6 +955,24 @@ class Pessoas(models.Model):
             raise ValidationError(
                 {'total_pessoas': 'Total de pessoas deve ser maior que zero'}
             )
+
+        # Validação individual: cada campo opcional ≤ total_pessoas
+        campos_validar = [
+            ('homens', 'Homens'),
+            ('mulheres', 'Mulheres'),
+            ('jovens', 'Jovens'),
+            ('pct_indigenas', 'Indígenas'),
+            ('pct_extrativistas', 'Extrativistas'),
+            ('pct_quilombolas', 'Quilombolas'),
+            ('servidor_publico', 'Servidor Público'),
+        ]
+        for field_name, field_label in campos_validar:
+            valor = getattr(self, field_name)
+            if valor is not None and valor > self.total_pessoas:
+                raise ValidationError({
+                    field_name: f'{field_label} ({valor}) não pode exceder total de pessoas ({self.total_pessoas})'
+                })
+
         if self.homens is not None and self.mulheres is not None:
             soma = self.homens + self.mulheres
             total = self.total_pessoas or 0

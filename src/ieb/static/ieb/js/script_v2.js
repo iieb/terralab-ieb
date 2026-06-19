@@ -354,6 +354,25 @@ document.addEventListener('DOMContentLoaded', function () {
             if (targetStep >= 1 && targetStep <= totalSteps) {
                 goToStep(targetStep);
             }
+
+            // Destacar campos com erro de validação (D18)
+            if (window.__errosFields && window.__errosFields.length > 0) {
+                window.__errosFields.forEach(name => {
+                    const el = document.querySelector(`[name="${name}"]`);
+                    if (el) {
+                        el.classList.add('invalid');
+                        el.style.borderColor = '#dc3545';
+                    }
+                });
+                // Scroll para o primeiro campo com erro
+                setTimeout(() => {
+                    const firstErr = document.querySelector('.invalid');
+                    if (firstErr) {
+                        firstErr.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                        firstErr.focus();
+                    }
+                }, 300);
+            }
         } catch (err) {
             console.error('Erro ao reidratar formulário:', err);
         }
@@ -586,7 +605,7 @@ document.addEventListener('DOMContentLoaded', function () {
             const input = document.createElement('input');
             input.type = field.type;
             input.name = fieldName;
-            input.placeholder = field.label;
+            input.placeholder = field.placeholder || field.label;
             if (field.step) input.step = field.step;
             wrapper.appendChild(input);
 

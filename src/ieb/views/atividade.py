@@ -76,9 +76,9 @@ def _build_indicadores_config():
             {"name": "homens", "type": "number", "label": "Homens", "desag_key": "desag_homens"},
             {"name": "mulheres", "type": "number", "label": "Mulheres", "desag_key": "desag_mulheres"},
             {"name": "jovens", "type": "number", "label": "Jovens", "desag_key": "desag_jovens"},
-            {"name": "pct_indigenas", "type": "number", "label": "Indígenas", "desag_key": "desag_pct_indigenas"},
-            {"name": "pct_extrativistas", "type": "number", "label": "Extrativistas", "desag_key": "desag_pct_extrativistas"},
-            {"name": "pct_quilombolas", "type": "number", "label": "Quilombolas", "desag_key": "desag_pct_quilombolas"},
+            {"name": "pct_indigenas", "type": "number", "label": "Indígenas", "placeholder": "Nº efetivo de indígenas", "desag_key": "desag_pct_indigenas"},
+            {"name": "pct_extrativistas", "type": "number", "label": "Extrativistas", "placeholder": "Nº efetivo de extrativistas", "desag_key": "desag_pct_extrativistas"},
+            {"name": "pct_quilombolas", "type": "number", "label": "Quilombolas", "placeholder": "Nº efetivo de quilombolas", "desag_key": "desag_pct_quilombolas"},
             {"name": "servidor_publico", "type": "number", "label": "Servidor Público", "desag_key": "desag_servidor_publico"},
             {"name": "foco", "type": "select", "label": "Foco", "options": _foco_options, "desag_key": "tem_foco"},
         ],
@@ -122,7 +122,7 @@ def _criar_pessoas(atividade_registro, indicador=None, indicador_financiador=Non
     try:
         p.full_clean()
     except ValidationError as e:
-        return None, str(e)
+        return None, e
     p.save()
     return p, None
 
@@ -525,6 +525,7 @@ def _atividade_registro_process(request, template='atividade_registro_form.html'
         }, status=403)
 
     erros_indicadores = []
+    erros_fields = []
     if request.method == 'POST':
         form = AtividadeRegistroForm(request.POST, request.FILES)
         submit_action = request.POST.get('submit_action', '')
@@ -960,8 +961,16 @@ def _atividade_registro_process(request, template='atividade_registro_form.html'
 
             if erros_pessoas and submit_action == 'finalizar':
                 erros_indicadores = erros_pessoas
+                erros_fields = []
                 for e in erros_pessoas:
                     messages.error(request, e['erro'])
+                    # Extrai field names do ValidationError para highlight no form
+                    err_msg = e['erro']
+                    if hasattr(err_msg, 'message_dict'):
+                        prefix = 'indicadores_fin_' if str(e.get('id', '')).startswith('fin_') else 'indicadores_'
+                        for field_name in err_msg.message_dict:
+                            if field_name != '__all__':
+                                erros_fields.append(f'{prefix}{e["id"]}_{field_name}')
             else:
                 # Email notification outside the atomic block (side effect)
                 try:
@@ -1088,7 +1097,7 @@ def _atividade_registro_process(request, template='atividade_registro_form.html'
 
     produtos_options = [{'value': p.id, 'label': p.nome} for p in produtos]
 
-    bound_state = _build_bound_state(form)
+    bound_state = _build_bound_state(form, erros_indicadores=erros_indicadores)
     return render(request, template, {
         'form': form,
         'indicadores_config': indicadores_config,
@@ -1096,6 +1105,7 @@ def _atividade_registro_process(request, template='atividade_registro_form.html'
         'bound_state': bound_state,
         'bound_state_json': _build_bound_state_json(bound_state),
         'erros_indicadores': erros_indicadores,
+        'erros_fields': erros_fields,
     })
 
 
