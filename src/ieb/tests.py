@@ -3438,7 +3438,7 @@ class SalvarIndicadoresTests(TestCase):
         inst, err = _criar_pessoas(registro, total_pessoas=0)
         self.assertIsNone(inst)
         self.assertIsNotNone(err)
-        self.assertIn('Total de pessoas deve ser maior que zero', err)
+        self.assertIn('Total de pessoas deve ser maior que zero', str(err))
         self.assertEqual(Pessoas.objects.filter(atividade_registro=registro).count(), 0)
 
     def test_criar_pessoas_homens_excedem_total_retorna_erro(self):
@@ -3457,7 +3457,7 @@ class SalvarIndicadoresTests(TestCase):
         inst, err = _criar_pessoas(registro, total_pessoas=10, homens=3, mulheres=3)
         self.assertIsNone(inst)
         self.assertIsNotNone(err)
-        self.assertIn('deve ser igual a total_pessoas', err)
+        self.assertIn('deve ser igual a total_pessoas', str(err))
         self.assertEqual(Pessoas.objects.filter(atividade_registro=registro).count(), 0)
 
     def test_criar_pessoas_soma_igual_total_salva_ok(self):
@@ -3588,6 +3588,94 @@ class SalvarIndicadoresTests(TestCase):
         self.assertIn(ti, a.tis.all())
         self.assertIn(uc, a.ucs.all())
         self.assertAlmostEqual(a.total_ha, 500.5 + 123.4 + 567.8)
+
+    def test_salvar_indicador_area_restrito_apenas(self):
+        """Issue #3: modo restrito — só ha_restrito, sem M2M. total_ha = ha_restrito."""
+        from ieb.views import _salvar_indicadores
+        ind = Indicador.objects.filter(tipo='area').first()
+        self.assertIsNotNone(ind, 'Necessita indicador tipo=area no DB')
+        Meta.objects.create(
+            atividade=self.atividade, indicador=ind,
+            base=0, meta=1000, data=date.today(),
+        )
+        registro = self._criar_registro()
+        ha_key = f'indicadores_{ind.pk}_ha_restrito'
+
+        post = type('Post', (), {
+            '__iter__': lambda s: iter([ha_key]),
+            '__contains__': lambda s, k: True,
+            '__getitem__': lambda s, k: {ha_key: '750.0'}.get(k, ''),
+            'getlist': lambda s, k: [],
+        })()
+
+        _salvar_indicadores(registro, post)
+
+        a = Area.objects.get(atividade_registro=registro)
+        self.assertEqual(a.ha_restrito, 750.0)
+        self.assertEqual(a.tis.count(), 0)
+        self.assertEqual(a.ucs.count(), 0)
+        self.assertAlmostEqual(a.total_ha, 750.0)
+
+    def test_salvar_indicador_area_direto_sem_ha_restrito(self):
+        """Issue #3: modo direto — só tis selecionadas, sem ha_restrito.
+        total_ha deve ser a soma das áreas das tis, sem dupla contagem."""
+        from ieb.views import _salvar_indicadores
+        ind = Indicador.objects.filter(tipo='area').first()
+        self.assertIsNotNone(ind, 'Necessita indicador tipo=area no DB')
+        Meta.objects.create(
+            atividade=self.atividade, indicador=ind,
+            base=0, meta=1000, data=date.today(),
+        )
+        registro = self._criar_registro()
+        ti1 = TIs.objects.create(
+            nome='TI Alfa', area=200.0, fase='Regularizada', etnia='X',
+            municipio='M', uf='UF', modalidade='TI')
+        ti2 = TIs.objects.create(
+            nome='TI Beta', area=300.0, fase='Regularizada', etnia='Y',
+            municipio='N', uf='UF', modalidade='TI')
+
+        ti_key = f'indicadores_{ind.pk}_tis'
+        m2m_data = {ti_key: [str(ti1.pk), str(ti2.pk)]}
+        post = type('Post', (), {
+            '__iter__': lambda s: iter([ti_key]),
+            '__contains__': lambda s, k: True,
+            '__getitem__': lambda s, k: '',
+            'getlist': lambda s, k: m2m_data.get(k, []),
+        })()
+
+        _salvar_indicadores(registro, post)
+
+        a = Area.objects.get(atividade_registro=registro)
+        self.assertIsNone(a.ha_restrito, 'ha_restrito deve ser None no modo direto')
+        self.assertIn(ti1, a.tis.all())
+        self.assertIn(ti2, a.tis.all())
+        # total_ha = soma das áreas (200 + 300), sem dupla contagem
+        self.assertAlmostEqual(a.total_ha, 500.0)
+
+    def test_indicadores_config_area_has_mode(self):
+        """Issue #3: config consolidada de 'area' tem 'mode' nos fields."""
+        from ieb.views import _build_indicadores_config
+        cfg = _build_indicadores_config()['area']
+        ha_field = next((f for f in cfg if f['name'] == 'ha_restrito'), None)
+        tis_field = next((f for f in cfg if f['name'] == 'tis'), None)
+        self.assertIsNotNone(ha_field, 'Config deve ter field ha_restrito')
+        self.assertIsNotNone(tis_field, 'Config deve ter field tis')
+        self.assertEqual(ha_field.get('mode'), 'restrito')
+        self.assertEqual(tis_field.get('mode'), 'direto')
+
+    def test_indicadores_config_area_options_have_area(self):
+        """Issue #3: options de TIs/UCs/PAs/TUCs incluem 'area' para auto-cálculo no JS."""
+        from ieb.views import _build_indicadores_config
+        # Criar uma TI de teste para garantir que há pelo menos uma option
+        TIs.objects.create(
+            nome='TI Config Test', area=42.5, fase='X', etnia='Y',
+            municipio='Z', uf='UF', modalidade='M')
+        cfg = _build_indicadores_config()['area']
+        tis_field = next((f for f in cfg if f['name'] == 'tis'), None)
+        self.assertIsNotNone(tis_field)
+        self.assertTrue(len(tis_field['options']) > 0, 'Deve haver options de TIs')
+        self.assertIn('area', tis_field['options'][0],
+                      'Cada option de TI deve incluir chave "area"')
 
     # ── Planos ───────────────────────────────────────────────────────────
 
