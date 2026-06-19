@@ -524,6 +524,7 @@ def _atividade_registro_process(request, template='atividade_registro_form.html'
             'usuario': request.user,
         }, status=403)
 
+    erros_indicadores = []
     if request.method == 'POST':
         form = AtividadeRegistroForm(request.POST, request.FILES)
         submit_action = request.POST.get('submit_action', '')
@@ -565,6 +566,7 @@ def _atividade_registro_process(request, template='atividade_registro_form.html'
 
         if form.is_valid():
             # Bug A fix: only one form.save(); all DB writes inside atomic block
+            erros_pessoas = []
             with transaction.atomic():
                 form.instance.usuario = request.user
                 if not form.instance.equipe_projeto_id and 'equipe_projeto' not in request.POST:
@@ -783,7 +785,6 @@ def _atividade_registro_process(request, template='atividade_registro_form.html'
                         inst.save()  # recalcula totais do model legado, quando houver
 
                 # ── Indicador base — criação dos objetos ────────────────────────
-                erros_pessoas = []
                 for ind_id, data in pessoas_map.items():
                     ind = indicadores_por_id.get(ind_id)
                     _, err = _criar_pessoas(atividade_registro, indicador=ind, **data)
@@ -953,14 +954,22 @@ def _atividade_registro_process(request, template='atividade_registro_form.html'
                         Mobilizados.objects.create(atividade_registro=atividade_registro, indicador_financiador=ind_fin, **data)
 
                 email_organizacao = form.cleaned_data.get('email_organizacao')
+                # D18: bloqueia finalizar se há erros de validação de Pessoas
+                if erros_pessoas and submit_action == 'finalizar':
+                    transaction.set_rollback(True)
 
-            # Email notification outside the atomic block (side effect)
-            try:
-                enviar_email_notificacao(atividade_registro.id, email_organizacao)
-            except Exception as e:
-                print(f"Aviso: falha ao enviar e-mail de notificação: {e}")
-            messages.success(request, 'Registro de atividade salvo com sucesso!')
-            return redirect('atividade_registro_detalhe', pk=atividade_registro.pk)
+            if erros_pessoas and submit_action == 'finalizar':
+                erros_indicadores = erros_pessoas
+                for e in erros_pessoas:
+                    messages.error(request, e['erro'])
+            else:
+                # Email notification outside the atomic block (side effect)
+                try:
+                    enviar_email_notificacao(atividade_registro.id, email_organizacao)
+                except Exception as e:
+                    print(f"Aviso: falha ao enviar e-mail de notificação: {e}")
+                messages.success(request, 'Registro de atividade salvo com sucesso!')
+                return redirect('atividade_registro_detalhe', pk=atividade_registro.pk)
         else:
             messages.error(request, f'Erro ao salvar: {form.errors.as_text()}')
     else:
@@ -1086,6 +1095,7 @@ def _atividade_registro_process(request, template='atividade_registro_form.html'
         'produtos_options': produtos_options,
         'bound_state': bound_state,
         'bound_state_json': _build_bound_state_json(bound_state),
+        'erros_indicadores': erros_indicadores,
     })
 
 
