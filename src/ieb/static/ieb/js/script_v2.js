@@ -546,8 +546,9 @@ document.addEventListener('DOMContentLoaded', function () {
         //   - desag_restrito=True (e direto/indireto=False)  → só fields mode="restrito" (ha_restrito)
         //   - desag_direto/indireto=True (e restrito=False)   → só fields mode="direto"   (tis/ucs/pas/tucs)
         //   - ambos True ou ambos False                       → mostra tudo (backward compat)
-        const isRestrito = desag.desag_restrito && !desag.desag_direto && !desag.desag_indireto;
-        const isDireto   = (desag.desag_direto || desag.desag_indireto) && !desag.desag_restrito;
+        // Guard: só aplica para tipo='area' (Greptile review PR #25)
+        const isRestrito = item.tipo === 'area' && desag.desag_restrito && !desag.desag_direto && !desag.desag_indireto;
+        const isDireto   = item.tipo === 'area' && (desag.desag_direto || desag.desag_indireto) && !desag.desag_restrito;
         if (isRestrito || isDireto) {
             const targetMode = isRestrito ? 'restrito' : 'direto';
             activeConfig = activeConfig.filter(f => !f.mode || f.mode === targetMode);
