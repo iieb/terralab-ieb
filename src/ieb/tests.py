@@ -3454,7 +3454,7 @@ class SalvarIndicadoresTests(TestCase):
         """D18 T3: homens + mulheres != total_pessoas retorna erro."""
         from ieb.views.atividade import _criar_pessoas
         registro = self._criar_registro()
-        inst, err = _criar_pessoas(registro, total_pessoas=5, homens=3, mulheres=3)
+        inst, err = _criar_pessoas(registro, total_pessoas=10, homens=3, mulheres=3)
         self.assertIsNone(inst)
         self.assertIsNotNone(err)
         self.assertIn('deve ser igual a total_pessoas', err)
