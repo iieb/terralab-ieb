@@ -952,8 +952,18 @@ class Pessoas(models.Model):
     def clean(self):
         super().clean()
         if self.homens is not None and self.mulheres is not None:
-            if self.homens + self.mulheres > (self.total_pessoas or 0):
-                raise ValidationError('homens + mulheres nao pode exceder total_pessoas')
+            soma = self.homens + self.mulheres
+            total = self.total_pessoas or 0
+            if soma > total:
+                raise ValidationError(
+                    f'homens + mulheres não pode exceder total_pessoas '
+                    f'(soma: {soma}, total: {total})'
+                )
+            if total and soma != total:
+                raise ValidationError(
+                    f'homens + mulheres deve ser igual a total_pessoas '
+                    f'(soma: {soma}, total: {total})'
+                )
 
     def __str__(self):
         return f"{self.atividade_registro} - {self.total_pessoas}"
