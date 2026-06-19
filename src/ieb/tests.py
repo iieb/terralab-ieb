@@ -3431,6 +3431,44 @@ class SalvarIndicadoresTests(TestCase):
         self.assertEqual(p.mulheres, 70)
         self.assertEqual(p.indicador_id, ind.pk)
 
+    def test_criar_pessoas_total_zero_retorna_erro(self):
+        """D18 T4: total_pessoas=0 retorna erro, não salva."""
+        from ieb.views.atividade import _criar_pessoas
+        registro = self._criar_registro()
+        inst, err = _criar_pessoas(registro, total_pessoas=0)
+        self.assertIsNone(inst)
+        self.assertIsNotNone(err)
+        self.assertIn('Total de pessoas deve ser maior que zero', err)
+        self.assertEqual(Pessoas.objects.filter(atividade_registro=registro).count(), 0)
+
+    def test_criar_pessoas_homens_excedem_total_retorna_erro(self):
+        """D18 T2: homens > total_pessoas retorna erro, não salva."""
+        from ieb.views.atividade import _criar_pessoas
+        registro = self._criar_registro()
+        inst, err = _criar_pessoas(registro, total_pessoas=5, homens=10, mulheres=None)
+        self.assertIsNone(inst)
+        self.assertIsNotNone(err)
+        self.assertEqual(Pessoas.objects.filter(atividade_registro=registro).count(), 0)
+
+    def test_criar_pessoas_soma_diferente_total_retorna_erro(self):
+        """D18 T3: homens + mulheres != total_pessoas retorna erro."""
+        from ieb.views.atividade import _criar_pessoas
+        registro = self._criar_registro()
+        inst, err = _criar_pessoas(registro, total_pessoas=5, homens=3, mulheres=3)
+        self.assertIsNone(inst)
+        self.assertIsNotNone(err)
+        self.assertIn('deve ser igual a total_pessoas', err)
+        self.assertEqual(Pessoas.objects.filter(atividade_registro=registro).count(), 0)
+
+    def test_criar_pessoas_soma_igual_total_salva_ok(self):
+        """D18 T3: homens + mulheres == total_pessoas salva sem erro."""
+        from ieb.views.atividade import _criar_pessoas
+        registro = self._criar_registro()
+        inst, err = _criar_pessoas(registro, total_pessoas=5, homens=3, mulheres=2)
+        self.assertIsNone(err)
+        self.assertIsNotNone(inst)
+        self.assertEqual(Pessoas.objects.filter(atividade_registro=registro).count(), 1)
+
     # ── Organizações ─────────────────────────────────────────────────────
 
     def test_salvar_indicador_organizacoes_ieb(self):
