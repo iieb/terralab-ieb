@@ -12,6 +12,7 @@ from django.contrib import messages
 from django.contrib.auth import get_user_model
 from django.contrib.auth.decorators import login_required
 from django.views.decorators.http import require_POST
+from django.core.exceptions import ValidationError
 
 from ..forms import AtividadeRegistroForm
 from ..models import (
@@ -103,6 +104,27 @@ def _build_indicadores_config():
         ],
         "planos": [],
     }
+
+
+def _criar_pessoas(atividade_registro, indicador=None, indicador_financiador=None, **data):
+    """Cria Pessoas com validação via full_clean(). Retorna (instance, None) ou (None, str_erro).
+
+    Rascunho: caller ignora o erro (aceita dados parciais/inconsistentes).
+    Finalizar: caller bloqueia o save se erro não-None.
+    """
+    dados = {'atividade_registro': atividade_registro}
+    if indicador:
+        dados['indicador'] = indicador
+    if indicador_financiador:
+        dados['indicador_financiador'] = indicador_financiador
+    dados.update(data)
+    p = Pessoas(**dados)
+    try:
+        p.full_clean()
+    except ValidationError as e:
+        return None, str(e)
+    p.save()
+    return p, None
 
 
 def _salvar_indicadores(atividade_registro, post_data):
@@ -272,10 +294,13 @@ def _salvar_indicadores(atividade_registro, post_data):
                 d['plano_id'] = _int(value)
 
     # ── Criação dos objetos ─────────────────────────────────────────────
+    errors = []
     # Indicadores IEB
     for ind_id, data in pessoas_map.items():
         ind = indicadores_por_id.get(ind_id)
-        Pessoas.objects.create(atividade_registro=ar, indicador=ind, **data)
+        _, err = _criar_pessoas(ar, indicador=ind, **data)
+        if err:
+            errors.append({'tipo': 'pessoas', 'id': ind_id, 'erro': err})
 
     for ind_id, data in organizacoes_map.items():
         ind = indicadores_por_id.get(ind_id)
@@ -305,7 +330,9 @@ def _salvar_indicadores(atividade_registro, post_data):
     # IndicadoresFinanciador
     for fin_id, data in fin_pessoas_map.items():
         ind_fin = indicadores_fin_por_id.get(fin_id)
-        Pessoas.objects.create(atividade_registro=ar, indicador_financiador=ind_fin, **data)
+        _, err = _criar_pessoas(ar, indicador_financiador=ind_fin, **data)
+        if err:
+            errors.append({'tipo': 'pessoas', 'id': fin_id, 'erro': err})
 
     for fin_id, data in fin_organizacoes_map.items():
         ind_fin = indicadores_fin_por_id.get(fin_id)
@@ -319,6 +346,8 @@ def _salvar_indicadores(atividade_registro, post_data):
         ind_fin = indicadores_fin_por_id.get(fin_id)
         if data.get('quantidade'):
             Fundo.objects.create(atividade_registro=ar, indicador_financiador=ind_fin, **data)
+
+    return errors
 
 
 from django.views.decorators.csrf import csrf_exempt
@@ -754,9 +783,12 @@ def _atividade_registro_process(request, template='atividade_registro_form.html'
                         inst.save()  # recalcula totais do model legado, quando houver
 
                 # ── Indicador base — criação dos objetos ────────────────────────
+                erros_pessoas = []
                 for ind_id, data in pessoas_map.items():
                     ind = indicadores_por_id.get(ind_id)
-                    Pessoas.objects.create(atividade_registro=atividade_registro, indicador=ind, **data)
+                    _, err = _criar_pessoas(atividade_registro, indicador=ind, **data)
+                    if err:
+                        erros_pessoas.append({'tipo': 'pessoas', 'id': ind_id, 'erro': err})
 
                 for ind_id, data in organizacoes_map.items():
                     ind = indicadores_por_id.get(ind_id)
@@ -845,7 +877,9 @@ def _atividade_registro_process(request, template='atividade_registro_form.html'
                 # ── IndicadorFinanciador — criação paralela ─────────────────────
                 for fin_id, data in fin_pessoas_map.items():
                     ind_fin = indicadores_fin_por_id.get(fin_id)
-                    Pessoas.objects.create(atividade_registro=atividade_registro, indicador_financiador=ind_fin, **data)
+                    _, err = _criar_pessoas(atividade_registro, indicador_financiador=ind_fin, **data)
+                    if err:
+                        erros_pessoas.append({'tipo': 'pessoas', 'id': fin_id, 'erro': err})
 
                 for fin_id, data in fin_organizacoes_map.items():
                     ind_fin = indicadores_fin_por_id.get(fin_id)
