@@ -348,6 +348,12 @@ document.addEventListener('DOMContentLoaded', function () {
                 await loadAndSelectSubatividade(state.atividade, state.subatividade);
                 await loadAndRenderIndicadores(state.projeto, state.atividade);
                 applyIndicadoresValores(state.indicadores_valores);
+                // Issue #3 / Greptile P1: recalcular totais de área após hidratação
+                // applyIndicadoresValores seta input.checked sem disparar 'change',
+                // então o event listener que recalcula o total nunca roda.
+                document.querySelectorAll('input[type="checkbox"][data-area]:checked').forEach(cb => {
+                    cb.dispatchEvent(new Event('change', { bubbles: true }));
+                });
             }
 
             const targetStep = Number(state.step || 1);
