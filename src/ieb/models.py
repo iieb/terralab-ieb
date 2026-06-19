@@ -951,6 +951,10 @@ class Pessoas(models.Model):
 
     def clean(self):
         super().clean()
+        if not self.total_pessoas or self.total_pessoas <= 0:
+            raise ValidationError(
+                {'total_pessoas': 'Total de pessoas deve ser maior que zero'}
+            )
         if self.homens is not None and self.mulheres is not None:
             soma = self.homens + self.mulheres
             total = self.total_pessoas or 0
