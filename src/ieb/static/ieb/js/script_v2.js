@@ -348,6 +348,12 @@ document.addEventListener('DOMContentLoaded', function () {
                 await loadAndSelectSubatividade(state.atividade, state.subatividade);
                 await loadAndRenderIndicadores(state.projeto, state.atividade);
                 applyIndicadoresValores(state.indicadores_valores);
+                // Issue #3 / Greptile P1: recalcular totais de área após hidratação
+                // applyIndicadoresValores seta input.checked sem disparar 'change',
+                // então o event listener que recalcula o total nunca roda.
+                document.querySelectorAll('input[type="checkbox"][data-area]:checked').forEach(cb => {
+                    cb.dispatchEvent(new Event('change', { bubbles: true }));
+                });
             }
 
             const targetStep = Number(state.step || 1);
@@ -538,7 +544,22 @@ document.addEventListener('DOMContentLoaded', function () {
 
         const prefix = item.is_fin ? `indicadores_fin_${item.id}` : `indicadores_${item.id}`;
         const desag = item.desagregacoes || {};
-        const activeConfig = config.filter(f => !f.desag_key || desag[f.desag_key]);
+
+        // Filtro por desag_key (comportamento existente) + mode (Issue #3: area restrito vs direto)
+        let activeConfig = config.filter(f => !f.desag_key || desag[f.desag_key]);
+
+        // Filtrar por modo para indicadores tipo 'area':
+        //   - desag_restrito=True (e direto/indireto=False)  → só fields mode="restrito" (ha_restrito)
+        //   - desag_direto/indireto=True (e restrito=False)   → só fields mode="direto"   (tis/ucs/pas/tucs)
+        //   - ambos True ou ambos False                       → mostra tudo (backward compat)
+        // Guard: só aplica para tipo='area' (Greptile review PR #25)
+        const isRestrito = item.tipo === 'area' && desag.desag_restrito && !desag.desag_direto && !desag.desag_indireto;
+        const isDireto   = item.tipo === 'area' && (desag.desag_direto || desag.desag_indireto) && !desag.desag_restrito;
+        if (isRestrito || isDireto) {
+            const targetMode = isRestrito ? 'restrito' : 'direto';
+            activeConfig = activeConfig.filter(f => !f.mode || f.mode === targetMode);
+        }
+
         const numericFields = activeConfig.filter(f => f.type === 'number');
         const otherFields   = activeConfig.filter(f => f.type !== 'number');
 
@@ -589,6 +610,33 @@ document.addEventListener('DOMContentLoaded', function () {
             body.appendChild(renderField(field, `${prefix}_${field.name}`));
         });
 
+        // Issue #3: em modo direto (area), mostrar total HA auto-calculado como UI read-only.
+        // NÃO cria input[name=ha_restrito] — o backend já calcula total_ha a partir do M2M.
+        // Enviar ha_restrito no POST causaria dupla contagem (atividade.py:172 + signals.py:96).
+        if (isDireto) {
+            const totalDisplay = document.createElement('div');
+            totalDisplay.className = 'area-total-ha';
+            totalDisplay.style.cssText = 'margin-top: 12px; padding: 8px 12px; background: #e8f5e9; border-left: 4px solid #2e7d32; font-weight: bold; color: #2e7d32;';
+            totalDisplay.textContent = 'Total calculado: 0,00 ha';
+            body.appendChild(totalDisplay);
+
+            const recalcularTotal = () => {
+                let total = 0;
+                body.querySelectorAll('input[type="checkbox"][data-area]:checked').forEach(cb => {
+                    total += parseFloat(cb.dataset.area) || 0;
+                });
+                totalDisplay.textContent = `Total calculado: ${total.toLocaleString('pt-BR', {minimumFractionDigits: 2, maximumFractionDigits: 2})} ha`;
+            };
+            // Event delegation no body do card
+            body.addEventListener('change', (e) => {
+                if (e.target.type === 'checkbox' && e.target.dataset.area) {
+                    recalcularTotal();
+                }
+            });
+            // Cálculo inicial (pode haver valores pré-selecionados via hydrate)
+            recalcularTotal();
+        }
+
         card.appendChild(body);
         return card;
     }
@@ -625,10 +673,14 @@ document.addEventListener('DOMContentLoaded', function () {
             field.options.forEach(option => {
                 const div = document.createElement('div');
                 div.className = 'checkbox-option';
+                // Issue #3: incluir data-area nos checkboxes territoriais (tis/ucs/pas/tucs)
+                // para permitir auto-cálculo do total HA no modo direto
+                const dataAreaAttr = (option.area !== undefined && option.area !== null)
+                    ? ` data-area="${option.area}"` : '';
                 div.innerHTML = `
                     <input type="checkbox" id="${fieldName}_${option.value}"
-                           name="${fieldName}" value="${option.value}">
-                    <label for="${fieldName}_${option.value}">${option.label}</label>
+                           name="${fieldName}" value="${option.value}"${dataAreaAttr}>
+                    <label for="${fieldName}_${option.value}">${option.label}${option.area ? ` (${Number(option.area).toLocaleString('pt-BR', {minimumFractionDigits: 0, maximumFractionDigits: 2})} ha)` : ''}</label>
                 `;
                 wrapper.appendChild(div);
             });

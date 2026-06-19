@@ -65,10 +65,10 @@ def _build_indicadores_config():
         ('publico', 'Público'), ('privado', 'Privado'),
         ('internacional', 'Internacional'), ('misto', 'Misto'),
     ]]
-    tis_list = list(TIs.objects.values('id', 'nome'))
-    ucs_list = list(UC.objects.values('id', 'nome'))
-    pas_list = list(PA.objects.values('id', 'nome'))
-    tucs_list = list(TUC.objects.values('id', 'nome'))
+    tis_list = list(TIs.objects.values('id', 'nome', 'area'))
+    ucs_list = list(UC.objects.values('id', 'nome', 'area'))
+    pas_list = list(PA.objects.values('id', 'nome', 'area'))
+    tucs_list = list(TUC.objects.values('id', 'nome', 'area'))
 
     return {
         "pessoas": [
@@ -91,11 +91,11 @@ def _build_indicadores_config():
             {"name": "foco", "type": "select", "label": "Foco", "options": _foco_options, "desag_key": "tem_foco"},
         ],
         "area": [
-            {"name": "ha_restrito", "type": "number", "label": "Área restrita (ha)", "step": "0.01"},
-            {"name": "tis", "type": "checkbox", "label": "TIs", "options": [{'value': t['id'], 'label': t['nome']} for t in tis_list], "desag_key": "desag_ti"},
-            {"name": "ucs", "type": "checkbox", "label": "UCs", "options": [{'value': u['id'], 'label': u['nome']} for u in ucs_list], "desag_key": "desag_uc"},
-            {"name": "pas", "type": "checkbox", "label": "PAs", "options": [{'value': p['id'], 'label': p['nome']} for p in pas_list], "desag_key": "desag_pa"},
-            {"name": "tucs", "type": "checkbox", "label": "TUCs", "options": [{'value': t['id'], 'label': t['nome']} for t in tucs_list], "desag_key": "desag_tuc"},
+            {"name": "ha_restrito", "type": "number", "label": "Área restrita (ha)", "step": "0.01", "mode": "restrito"},
+            {"name": "tis", "type": "checkbox", "label": "TIs", "options": [{'value': t['id'], 'label': t['nome'], 'area': t.get('area') or 0} for t in tis_list], "desag_key": "desag_ti", "mode": "direto"},
+            {"name": "ucs", "type": "checkbox", "label": "UCs", "options": [{'value': u['id'], 'label': u['nome'], 'area': u.get('area') or 0} for u in ucs_list], "desag_key": "desag_uc", "mode": "direto"},
+            {"name": "pas", "type": "checkbox", "label": "PAs", "options": [{'value': p['id'], 'label': p['nome'], 'area': p.get('area') or 0} for p in pas_list], "desag_key": "desag_pa", "mode": "direto"},
+            {"name": "tucs", "type": "checkbox", "label": "TUCs", "options": [{'value': t['id'], 'label': t['nome'], 'area': t.get('area') or 0} for t in tucs_list], "desag_key": "desag_tuc", "mode": "direto"},
         ],
         "fundos": [
             {"name": "quantidade", "type": "number", "label": "Quantidade"},
