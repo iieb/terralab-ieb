@@ -42,6 +42,23 @@
         </div>
     </div>
 
+    {% if erros_indicadores %}
+    <div class="alert alert-danger" style="margin: 1rem 0; padding: 1rem; background: #fdecea; border: 1px solid #f5c6cb; border-radius: 4px;">
+      <strong>Erros de validação nos indicadores:</strong>
+      <ul style="margin: 0.5rem 0 0 1rem;">
+      {% for erro in erros_indicadores %}
+        <li>{{ erro.erro }}</li>
+      {% endfor %}
+      </ul>
+    </div>
+    {% endif %}
+
+    {% if erros_fields %}
+    <script>
+    window.__errosFields = {{ erros_fields|safe }};
+    </script>
+    {% endif %}
+
     <form method="post" enctype="multipart/form-data" id="main-form" novalidate>
         {% csrf_token %}
         {{ form.non_field_errors }}

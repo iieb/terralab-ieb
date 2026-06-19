@@ -12,9 +12,10 @@ from django.contrib import messages
 from django.contrib.auth import get_user_model
 from django.contrib.auth.decorators import login_required
 from django.views.decorators.http import require_POST
+from django.core.exceptions import ValidationError
 
-from .forms import AtividadeRegistroForm
-from .models import (
+from ..forms import AtividadeRegistroForm
+from ..models import (
     Programa, Projeto, Componente, Atividade, EquipeProjeto,
     Indicador, IndicadorFinanciador, Meta, MetaFinanciador,
     AtividadeRegistro, AtividadeRegistroFoto, AtividadeRegistroListaPresenca,
@@ -28,7 +29,7 @@ from .models import (
     REDE_TIPO_CHOICES,
     INDICADOR_TIPO_CHOICES,
 )
-from .utils.permissoes import (
+from ..utils.permissoes import (
     pode_editar_rascunho,
     pode_finalizar,
     pode_reabrir,
@@ -36,8 +37,21 @@ from .utils.permissoes import (
     user_pode_ver_registro,
     user_pode_criar_no_projeto,
 )
-from .utils.identidade import get_equipe_usuario
+from ..utils.identidade import get_equipe_usuario
 from django.db import models as django_models
+from .helpers import *  # noqa: F401, F403
+from .helpers import (  # noqa: F401, F403 — explicit imports for _-prefixed names
+    _aplicar_usuarios_adicionais,
+    _build_bound_state,
+    _build_bound_state_from_instance,
+    _build_bound_state_json,
+    _build_instance_from_form_data,
+    _derivar_equipe_projeto_do_usuario,
+    _salvar_anexos_atividade,
+)
+from .ajax import *  # noqa: F401, F403
+from .dashboard import *  # noqa: F401, F403
+from .entidades import *  # noqa: F401, F403
 
 
 def _build_indicadores_config():
@@ -51,10 +65,10 @@ def _build_indicadores_config():
         ('publico', 'Público'), ('privado', 'Privado'),
         ('internacional', 'Internacional'), ('misto', 'Misto'),
     ]]
-    tis_list = list(TIs.objects.values('id', 'nome'))
-    ucs_list = list(UC.objects.values('id', 'nome'))
-    pas_list = list(PA.objects.values('id', 'nome'))
-    tucs_list = list(TUC.objects.values('id', 'nome'))
+    tis_list = list(TIs.objects.values('id', 'nome', 'area'))
+    ucs_list = list(UC.objects.values('id', 'nome', 'area'))
+    pas_list = list(PA.objects.values('id', 'nome', 'area'))
+    tucs_list = list(TUC.objects.values('id', 'nome', 'area'))
 
     return {
         "pessoas": [
@@ -62,9 +76,9 @@ def _build_indicadores_config():
             {"name": "homens", "type": "number", "label": "Homens", "desag_key": "desag_homens"},
             {"name": "mulheres", "type": "number", "label": "Mulheres", "desag_key": "desag_mulheres"},
             {"name": "jovens", "type": "number", "label": "Jovens", "desag_key": "desag_jovens"},
-            {"name": "pct_indigenas", "type": "number", "label": "Indígenas", "desag_key": "desag_pct_indigenas"},
-            {"name": "pct_extrativistas", "type": "number", "label": "Extrativistas", "desag_key": "desag_pct_extrativistas"},
-            {"name": "pct_quilombolas", "type": "number", "label": "Quilombolas", "desag_key": "desag_pct_quilombolas"},
+            {"name": "pct_indigenas", "type": "number", "label": "Indígenas", "placeholder": "Nº efetivo de indígenas", "desag_key": "desag_pct_indigenas"},
+            {"name": "pct_extrativistas", "type": "number", "label": "Extrativistas", "placeholder": "Nº efetivo de extrativistas", "desag_key": "desag_pct_extrativistas"},
+            {"name": "pct_quilombolas", "type": "number", "label": "Quilombolas", "placeholder": "Nº efetivo de quilombolas", "desag_key": "desag_pct_quilombolas"},
             {"name": "servidor_publico", "type": "number", "label": "Servidor Público", "desag_key": "desag_servidor_publico"},
             {"name": "foco", "type": "select", "label": "Foco", "options": _foco_options, "desag_key": "tem_foco"},
         ],
@@ -77,11 +91,11 @@ def _build_indicadores_config():
             {"name": "foco", "type": "select", "label": "Foco", "options": _foco_options, "desag_key": "tem_foco"},
         ],
         "area": [
-            {"name": "ha_restrito", "type": "number", "label": "Área restrita (ha)", "step": "0.01"},
-            {"name": "tis", "type": "checkbox", "label": "TIs", "options": [{'value': t['id'], 'label': t['nome']} for t in tis_list], "desag_key": "desag_ti"},
-            {"name": "ucs", "type": "checkbox", "label": "UCs", "options": [{'value': u['id'], 'label': u['nome']} for u in ucs_list], "desag_key": "desag_uc"},
-            {"name": "pas", "type": "checkbox", "label": "PAs", "options": [{'value': p['id'], 'label': p['nome']} for p in pas_list], "desag_key": "desag_pa"},
-            {"name": "tucs", "type": "checkbox", "label": "TUCs", "options": [{'value': t['id'], 'label': t['nome']} for t in tucs_list], "desag_key": "desag_tuc"},
+            {"name": "ha_restrito", "type": "number", "label": "Área restrita (ha)", "step": "0.01", "mode": "restrito"},
+            {"name": "tis", "type": "checkbox", "label": "TIs", "options": [{'value': t['id'], 'label': t['nome'], 'area': t.get('area') or 0} for t in tis_list], "desag_key": "desag_ti", "mode": "direto"},
+            {"name": "ucs", "type": "checkbox", "label": "UCs", "options": [{'value': u['id'], 'label': u['nome'], 'area': u.get('area') or 0} for u in ucs_list], "desag_key": "desag_uc", "mode": "direto"},
+            {"name": "pas", "type": "checkbox", "label": "PAs", "options": [{'value': p['id'], 'label': p['nome'], 'area': p.get('area') or 0} for p in pas_list], "desag_key": "desag_pa", "mode": "direto"},
+            {"name": "tucs", "type": "checkbox", "label": "TUCs", "options": [{'value': t['id'], 'label': t['nome'], 'area': t.get('area') or 0} for t in tucs_list], "desag_key": "desag_tuc", "mode": "direto"},
         ],
         "fundos": [
             {"name": "quantidade", "type": "number", "label": "Quantidade"},
@@ -90,6 +104,27 @@ def _build_indicadores_config():
         ],
         "planos": [],
     }
+
+
+def _criar_pessoas(atividade_registro, indicador=None, indicador_financiador=None, **data):
+    """Cria Pessoas com validação via full_clean(). Retorna (instance, None) ou (None, str_erro).
+
+    Rascunho: caller ignora o erro (aceita dados parciais/inconsistentes).
+    Finalizar: caller bloqueia o save se erro não-None.
+    """
+    dados = {'atividade_registro': atividade_registro}
+    if indicador:
+        dados['indicador'] = indicador
+    if indicador_financiador:
+        dados['indicador_financiador'] = indicador_financiador
+    dados.update(data)
+    p = Pessoas(**dados)
+    try:
+        p.full_clean()
+    except ValidationError as e:
+        return None, e
+    p.save()
+    return p, None
 
 
 def _salvar_indicadores(atividade_registro, post_data):
@@ -259,10 +294,13 @@ def _salvar_indicadores(atividade_registro, post_data):
                 d['plano_id'] = _int(value)
 
     # ── Criação dos objetos ─────────────────────────────────────────────
+    errors = []
     # Indicadores IEB
     for ind_id, data in pessoas_map.items():
         ind = indicadores_por_id.get(ind_id)
-        Pessoas.objects.create(atividade_registro=ar, indicador=ind, **data)
+        _, err = _criar_pessoas(ar, indicador=ind, **data)
+        if err:
+            errors.append({'tipo': 'pessoas', 'id': ind_id, 'erro': err})
 
     for ind_id, data in organizacoes_map.items():
         ind = indicadores_por_id.get(ind_id)
@@ -292,7 +330,9 @@ def _salvar_indicadores(atividade_registro, post_data):
     # IndicadoresFinanciador
     for fin_id, data in fin_pessoas_map.items():
         ind_fin = indicadores_fin_por_id.get(fin_id)
-        Pessoas.objects.create(atividade_registro=ar, indicador_financiador=ind_fin, **data)
+        _, err = _criar_pessoas(ar, indicador_financiador=ind_fin, **data)
+        if err:
+            errors.append({'tipo': 'pessoas', 'id': fin_id, 'erro': err})
 
     for fin_id, data in fin_organizacoes_map.items():
         ind_fin = indicadores_fin_por_id.get(fin_id)
@@ -306,6 +346,8 @@ def _salvar_indicadores(atividade_registro, post_data):
         ind_fin = indicadores_fin_por_id.get(fin_id)
         if data.get('quantidade'):
             Fundo.objects.create(atividade_registro=ar, indicador_financiador=ind_fin, **data)
+
+    return errors
 
 
 from django.views.decorators.csrf import csrf_exempt
@@ -323,201 +365,11 @@ from django.core.mail.backends.smtp import EmailBackend
 import os
 from io import BytesIO
 
-def normalize_string(s):
-    # Remover acentos e caracteres especiais
-    s = unicodedata.normalize('NFD', s)
-    s = s.encode('ascii', 'ignore').decode('utf-8')
-    # Converter para minúsculas e substituir espaços por underscores
-    s = re.sub(r'\s+', '_', s.lower())
-    return s
-
 @login_required
 def atividade_registro_view(request):
     return _atividade_registro_process(request, template='atividade_registro_form.html')
 
 
-@login_required
-def load_componentes(request):
-    projeto_id = request.GET.get('projeto')
-    if not projeto_id or not str(projeto_id).isdigit():
-        return JsonResponse([], safe=False)
-    componentes = Componente.objects.filter(projeto_id=projeto_id).all()
-    componente_data = [{'id': componente.id, 'nome': str(componente)} for componente in componentes]
-    return JsonResponse(componente_data, safe=False)
-
-
-@login_required
-def load_atividades(request):
-    componente_id = request.GET.get('componente')
-    if not componente_id or not str(componente_id).isdigit():
-        return JsonResponse([], safe=False)
-    atividades = Atividade.objects.filter(componente_id=componente_id).all()
-    atividade_data = [{'id': atividade.id, 'nome': str(atividade)} for atividade in atividades]
-    return JsonResponse(atividade_data, safe=False)
-
-
-@login_required
-def load_subatividades(request):
-    atividade_id = request.GET.get('atividade')
-    if not atividade_id or not str(atividade_id).isdigit():
-        return JsonResponse([], safe=False)
-    from .models import Subatividade
-    subatividades = Subatividade.objects.filter(atividade_id=atividade_id)
-    data = [{'id': s.id, 'nome': str(s)} for s in subatividades]
-    return JsonResponse(data, safe=False)
-
-
-@login_required
-def load_equipes(request):
-    projeto_id = request.GET.get('projeto')
-    if not projeto_id or not str(projeto_id).isdigit():
-        return JsonResponse([], safe=False)
-    equipes = EquipeProjeto.objects.filter(projeto_id=projeto_id).all()
-    equipes_data = [{'id': equipe.id, 'nome': str(equipe)} for equipe in equipes]
-    return JsonResponse(equipes_data, safe=False)
-
-
-@login_required
-def load_equipes_adicionais(request):
-    projeto_id = request.GET.get('projeto')
-    if not projeto_id or not str(projeto_id).isdigit():
-        return JsonResponse([], safe=False)
-    equipes = EquipeProjeto.objects.filter(projeto_id=projeto_id).all()
-    return JsonResponse(list(equipes.values('id', 'equipe__nome')), safe=False)
-
-
-@login_required
-def load_projeto_organizacoes(request):
-    projeto_id = request.GET.get('projeto')
-
-    # Validate parameter early
-    if not projeto_id or not str(projeto_id).isdigit():
-        return JsonResponse([], safe=False)
-
-    organizacoes = (
-        Instituicao.objects
-        .filter(equipe__equipeprojeto__projeto_id=projeto_id)
-        .filter(equipe__membroequipe__user__isnull=False)
-        .distinct()
-        .order_by('sigla', 'nome')
-    )
-    data = [
-        {
-            'id': org.id,
-            'nome': org.nome,
-            'sigla': org.sigla,
-            'label': org.sigla or org.nome,
-        }
-        for org in organizacoes
-    ]
-    return JsonResponse(data, safe=False)
-
-
-@login_required
-def load_projeto_usuarios(request):
-    projeto_id = request.GET.get('projeto')
-    instituicao_id = request.GET.get('instituicao')
-
-    # Validate parameters early
-    if not projeto_id or not str(projeto_id).isdigit():
-        return JsonResponse([], safe=False)
-    if not instituicao_id or not str(instituicao_id).isdigit():
-        return JsonResponse([], safe=False)
-
-    User = get_user_model()
-    usuarios = (
-        User.objects
-        .select_related('membroequipe__equipe', 'membroequipe__equipe__instituicao')
-        .filter(
-            membroequipe__equipe__equipeprojeto__projeto_id=projeto_id,
-            membroequipe__equipe__instituicao_id=instituicao_id,
-        )
-        .distinct()
-        .order_by('first_name', 'last_name', 'username')
-    )
-    # Single query: pre-fetch EquipeProjeto IDs to avoid N+1
-    ep_map = dict(
-        EquipeProjeto.objects
-        .filter(projeto_id=projeto_id, equipe__membroequipe__user__in=usuarios)
-        .values_list('equipe__membroequipe__user_id', 'id')
-    )
-    data = []
-    for user in usuarios:
-        equipe = user.membroequipe.equipe
-        ep_id = ep_map.get(user.id)
-        if ep_id is None:
-            continue  # skip if no EquipeProjeto found (shouldn't happen, but safe)
-        nome = user.get_full_name() or user.username
-        org_label = equipe.instituicao.sigla or equipe.instituicao.nome
-        cargo = equipe.cargo or ''
-        label = f'{nome} — {cargo} ({org_label})' if cargo else f'{nome} ({org_label})'
-        data.append({
-            'user_id': user.id,
-            'equipe_projeto_id': ep_id,
-            'nome': nome,
-            'username': user.username,
-            'email': user.email,
-            'cargo': cargo,
-            'organizacao': org_label,
-            'label': label,
-        })
-    return JsonResponse(data, safe=False)
-
-@login_required
-def load_indicadores(request):
-    atividade_id = request.GET.get('atividade')
-    projeto_id = request.GET.get('projeto')
-
-    # Indicadores base
-    base_qs = Indicador.objects.all()
-    if projeto_id:
-        base_qs = base_qs.filter(projeto_indicadores__projeto_id=projeto_id)
-    if atividade_id:
-        base_qs = base_qs.filter(meta__atividade_id=atividade_id)
-
-    # Indicadores de financiador
-    fin_qs = IndicadorFinanciador.objects.all()
-    if projeto_id:
-        fin_qs = fin_qs.filter(projeto_indicadores_fin__projeto_id=projeto_id)
-    if atividade_id:
-        fin_qs = fin_qs.filter(metas__atividade_id=atividade_id)
-
-    planos_qs = Plano.objects.all()
-    if projeto_id:
-        planos_qs = planos_qs.filter(tis__projetoti__projeto_id=projeto_id).distinct()
-    available_plans = list(planos_qs.values('id', 'nome', 'situacao', 'tipo'))
-
-    DESAG_FIELDS = [
-        'desag_homens', 'desag_mulheres', 'desag_jovens',
-        'desag_pct', 'desag_pct_indigenas', 'desag_pct_extrativistas', 'desag_pct_quilombolas',
-        'desag_servidor_publico', 'tem_foco',
-        'desag_org_sc', 'desag_org_indigenas', 'desag_org_extrativistas', 'desag_org_governo',
-        'desag_restrito', 'desag_direto', 'desag_indireto',
-        'desag_ti', 'desag_uc', 'desag_pa', 'desag_tuc',
-        'desag_formacoes', 'desag_seminarios', 'desag_encontros', 'desag_reunioes',
-        'desag_participantes',
-    ]
-
-    data = [
-        {
-            'id': i.id, 'nome': i.nome, 'tipo': i.tipo,
-            'available_plans': available_plans if i.tipo == 'planos' else None,
-            'financiador_nome': None, 'is_fin': False,
-            'desagregacoes': {f: getattr(i, f) for f in DESAG_FIELDS},
-        }
-        for i in base_qs.distinct()
-    ] + [
-        {
-            'id': i.id, 'nome': i.nome, 'tipo': i.tipo,
-            'available_plans': available_plans if i.tipo == 'planos' else None,
-            'financiador_nome': i.financiador.sigla, 'is_fin': True,
-            'desagregacoes': {f: getattr(i, f) for f in DESAG_FIELDS},
-        }
-        for i in fin_qs.select_related('financiador').distinct()
-    ]
-    return JsonResponse(data, safe=False)
-
-@login_required
 def atividade_registro_detalhe_view(request, pk):
     atividade_registro = get_object_or_404(AtividadeRegistro, pk=pk)
 
@@ -549,159 +401,6 @@ def atividade_registro_detalhe_view(request, pk):
     })
 
 @login_required
-def teste_parcerias_view(request):
-    parcerias = Parceria.objects.all()
-    return render(request, 'teste_parcerias.html', {'parcerias': parcerias})
-
-@login_required
-def adicionar_parceria(request):
-    if request.method == "POST":
-        try:
-            data = json.loads(request.body)
-        except json.JSONDecodeError:
-            return JsonResponse({"error": "Erro ao processar a solicitação JSON"}, status=400)
-
-        nome = data.get("nome")
-        tipo = data.get("tipo")
-        if nome and tipo:
-            nova_parceria = Parceria.objects.create(nome=nome, tipo=tipo)
-            return JsonResponse({"id": nova_parceria.id, "nome": nova_parceria.nome, "tipo": nova_parceria.tipo})
-        else:
-            return JsonResponse({"error": "Nome e tipo não fornecidos"}, status=400)
-    return JsonResponse({"error": "Método não permitido"}, status=405)
-
-@login_required
-def adicionar_produto(request):
-    if request.method == "POST":
-        try:
-            data = json.loads(request.body)
-        except json.JSONDecodeError:
-            return JsonResponse({"error": "Erro ao processar a solicitação JSON"}, status=400)
-
-        nome = data.get("nome")
-        if nome:
-            novo_produto = Produto.objects.create(nome=nome)
-            return JsonResponse({"id": novo_produto.id, "nome": novo_produto.nome})
-        else:
-            return JsonResponse({"error": "Nome não fornecido"}, status=400)
-    return JsonResponse({"error": "Método não permitido"}, status=405)
-
-@login_required
-def adicionar_contrato(request):
-    if request.method == "POST":
-        try:
-            data = json.loads(request.body)
-        except json.JSONDecodeError:
-            return JsonResponse({"error": "Erro ao processar a solicitação JSON"}, status=400)
-
-        nome = data.get("nome")
-        estado = data.get("estado")
-        produtos_ids = data.get("produtos", [])
-
-        if nome and estado:
-            novo_contrato = Contrato.objects.create(nome=nome, estado=estado)
-            if produtos_ids:
-                novo_contrato.produtos.set(produtos_ids)
-            return JsonResponse({
-                "id": novo_contrato.id,
-                "nome": novo_contrato.nome,
-                "estado": novo_contrato.get_estado_display(),
-                "produtos": list(novo_contrato.produtos.values('id', 'nome'))
-            })
-        else:
-            return JsonResponse({"error": "Nome e estado não fornecidos"}, status=400)
-    return JsonResponse({"error": "Método não permitido"}, status=405)
-
-@login_required
-def atualizar_estado_contrato(request):
-    # W1-T4: restrito a admin/staff (catálogo)
-    if not request.user.is_staff:
-        return JsonResponse({"error": "Apenas administradores podem alterar estado de contratos."}, status=403)
-    if request.method == "POST":
-        try:
-            data = json.loads(request.body)
-            contrato_id = data.get('contrato_id')
-            novo_estado = data.get('estado')
-
-            contrato = get_object_or_404(Contrato, id=contrato_id)
-
-            # Atualizar o estado atual do contrato
-            contrato.estado = novo_estado
-            contrato.save()
-
-            return JsonResponse({"success": True})
-        except Exception as e:
-            return JsonResponse({"success": False, "error": str(e)})
-    return JsonResponse({"error": "Método não permitido"}, status=405)
-
-@login_required
-def adicionar_lei(request):
-    if request.method == "POST":
-        try:
-            data = json.loads(request.body)
-        except json.JSONDecodeError:
-            return JsonResponse({"error": "Erro ao processar a solicitação JSON"}, status=400)
-
-        nome = data.get("nome")
-        tipo = data.get("tipo")
-        situacao = data.get("situacao")
-
-        if nome and tipo and situacao:
-            nova_lei = Lei.objects.create(nome=nome, tipo=tipo, situacao=situacao)
-            return JsonResponse({
-                "id": nova_lei.id,
-                "nome": nova_lei.nome,
-                "tipo": nova_lei.tipo,
-                "situacao": nova_lei.situacao,
-            })
-        else:
-            return JsonResponse({"error": "Dados incompletos"}, status=400)
-    return JsonResponse({"error": "Método não permitido"}, status=405)
-
-@login_required
-def atualizar_situacao_lei(request):
-    if request.method == "POST":
-        try:
-            data = json.loads(request.body)
-            lei_id = data.get('lei_id')
-            nova_situacao = data.get('situacao')
-
-            lei = get_object_or_404(Lei, id=lei_id)
-            situacao_anterior = lei.situacao
-
-            # Atualizar a situação atual da lei
-            lei.situacao = nova_situacao
-            lei.save()
-
-            # Registrar no histórico (se o modelo LeiHistorico estiver sendo usado)
-            LeiHistorico.objects.create(
-                lei=lei,
-                situacao_anterior=situacao_anterior,
-                situacao_nova=nova_situacao,
-                usuario=request.user  # Ajuste conforme necessário
-            )
-
-            return JsonResponse({"success": True})
-        except Exception as e:
-            return JsonResponse({"success": False, "error": str(e)})
-    return JsonResponse({"error": "Método não permitido"}, status=405)
-
-@login_required
-def adicionar_modelo(request):
-    if request.method == "POST":
-        try:
-            data = json.loads(request.body)
-            nome = data.get("nome")
-            if nome:
-                novo_modelo = Modelo.objects.create(nome=nome)
-                return JsonResponse({"id": novo_modelo.id, "nome": novo_modelo.nome})
-            else:
-                return JsonResponse({"error": "Nome não fornecido"}, status=400)
-        except json.JSONDecodeError:
-            return JsonResponse({"error": "Erro ao processar a solicitação JSON"}, status=400)
-    return JsonResponse({"error": "Método não permitido"}, status=405)
-
-@login_required
 def atividade_registro_anterior(request, pk):
     # Obter o registro atual
     current_record = get_object_or_404(AtividadeRegistro, id=pk)
@@ -712,6 +411,7 @@ def atividade_registro_anterior(request, pk):
     else:
         # Se não houver registro anterior, redirecionar para o atual ou para uma página específica
         return redirect('atividade_registro_detalhe', pk=current_record.id)
+
 
 @login_required
 def atividade_registro_proximo(request, pk):
@@ -724,223 +424,12 @@ def atividade_registro_proximo(request, pk):
     else:
         # Se não houver próximo registro, redirecionar para o atual ou para uma página específica
         return redirect('atividade_registro_detalhe', pk=current_record.id)
-    
-
-def gerar_pdf(template_src, context_dict):
-    # Adiciona 'request': None ao contexto para que os blocos {% if request %} não sejam renderizados
-    context_dict.update({'request': None})
-
-    template_str = render_to_string(template_src, context_dict)
-    result = BytesIO()
-
-    # Cria o PDF a partir do HTML renderizado
-    pdf = pisa.CreatePDF(BytesIO(template_str.encode("utf-8")), dest=result)
-
-    # Verifica se o PDF foi criado com sucesso
-    if not pdf.err:
-        return result.getvalue()  # Retorna o conteúdo do PDF
-    return None
-
-def enviar_email_notificacao(atividade_registro_id, email_organizacao):
-    atividade_registro = AtividadeRegistro.objects.get(id=atividade_registro_id)
-
-    pdf_context = {
-        'atividade_registro': atividade_registro,
-        'fotos': atividade_registro.fotos_set.all(),
-        'listas_presenca': atividade_registro.listas_presenca_set.all(),
-        'pessoas': Pessoas.objects.filter(atividade_registro=atividade_registro),
-        'organizacoes': Organizacoes.objects.filter(atividade_registro=atividade_registro),
-        'area': Area.objects.filter(atividade_registro=atividade_registro),
-        'areas_protegidas': AreasProtegidas.objects.filter(atividade_registro=atividade_registro),
-        'eventos': Evento.objects.filter(atividade_registro=atividade_registro),
-        'fundos': Fundo.objects.filter(atividade_registro=atividade_registro),
-        'parcerias': Parcerias.objects.filter(atividade_registro=atividade_registro).first(),
-        'planos': Planos.objects.filter(atividade_registro=atividade_registro).select_related('plano'),
-        'produtos': Produtos.objects.filter(atividade_registro=atividade_registro).first(),
-        'contratos': Contratos.objects.filter(atividade_registro=atividade_registro).first(),
-        'leis': Leis.objects.filter(atividade_registro=atividade_registro).first(),
-        'mobilizados': Mobilizados.objects.filter(atividade_registro=atividade_registro).first(),
-        'modelos': AtividadeRegistroModelo.objects.filter(atividade_registro=atividade_registro).select_related('modelo'),
-    }
-
-    pdf_content = gerar_pdf('atividade_registro_pdf.html', pdf_context)
-
-    if pdf_content is None:
-        print("Erro ao gerar o PDF do relatório.")
-        return
-
-    # Configurar o backend SMTP explicitamente
-    backend = EmailBackend(
-        host=settings.EMAIL_HOST,
-        port=settings.EMAIL_PORT,
-        username=settings.EMAIL_HOST_USER,
-        password=settings.EMAIL_HOST_PASSWORD,
-        use_tls=settings.EMAIL_USE_TLS,
-        fail_silently=False,
-    )
-
-    # Construir a mensagem de e-mail
-    subject = 'Novo Registro de Atividade'
-    message = f"""
-    Um novo registro de atividade foi feito:
-
-    Projeto: {atividade_registro.projeto}
-    Atividade: {atividade_registro.atividade}
-    Data de Início: {atividade_registro.data_inicio}
-    Data Final: {atividade_registro.data_final}
-    Descrição: {atividade_registro.descricao}
-    Local: {atividade_registro.local}
-
-    Em anexo está o relatório detalhado em PDF.
-
-    Por favor, veja os detalhes no sistema.
-    """
-
-    # Definir destinatários (T7 — A1 v2 2026-06-10)
-    # Email do form (campo email_organizacao) + MONITORING_EMAIL.
-    # NOTA: A instituição/equipe_projeto/projeto não têm campo email no
-    # schema atual. Quando forem adicionados (decisão 2026-06-10), basta
-    # acrescentar `recipient_list.append(...)` aqui.
-    recipient_list = []
-    if email_organizacao:
-        recipient_list.append(email_organizacao)
-    if getattr(settings, 'MONITORING_EMAIL', None):
-        recipient_list.append(settings.MONITORING_EMAIL)
-    # Remover duplicatas
-    recipient_list = list(dict.fromkeys(recipient_list))
-
-    # Criar o email
-    email = EmailMessage(
-        subject=subject,
-        body=message,
-        from_email=settings.DEFAULT_FROM_EMAIL,
-        to=recipient_list,
-        connection=backend
-    )
-
-    # Montar nome do PDF
-    def _slug(text):
-        text = unicodedata.normalize('NFKD', str(text)).encode('ascii', 'ignore').decode('ascii')
-        text = re.sub(r'[^\w]', '_', text)
-        return re.sub(r'_+', '_', text).strip('_')
-
-    ar = atividade_registro
-    partes = [_slug(ar.projeto.nome_fant), _slug(ar.atividade.codigo)]
-    if ar.subatividade:
-        partes.append(_slug(ar.subatividade.codigo))
-    partes.append(ar.data_inicio.strftime('%Y%m%d'))
-    partes.append(_slug(ar.equipe_projeto.equipe.nome))
-    pdf_filename = '_'.join(partes) + '.pdf'
-
-    # Anexar o PDF ao e-mail
-    email.attach(pdf_filename, pdf_content, 'application/pdf')
-
-    # Enviar o e-mail
-    email.send()
-
-def _derivar_equipe_projeto_do_usuario(user, projeto):
-    """Tenta derivar equipe_projeto a partir do vínculo User→Equipe do user.
-
-    Retorna o primeiro EquipeProjeto (junção Equipe×Projeto) do user
-    que bate com o projeto do registro, ou None se:
-    - user não tem MembroEquipe vinculado
-    - a Equipe do user não está em nenhum EquipeProjeto desse projeto
-    - a EquipeProjeto do user é None
-    """
-    if user is None or projeto is None:
-        return None
-    try:
-        membro = user.membroequipe
-    except ObjectDoesNotExist:
-        return None
-    return membro.equipe.equipeprojeto_set.filter(projeto=projeto).first()
 
 
 @login_required
 def atividade_registro_view_v2(request):
     """Versão v2 do formulário de registro — mesmo processamento, novo template."""
     return _atividade_registro_process(request, template='atividade_registro_form_v2.html')
-
-
-FIELD_STEP = {
-    'projeto': 1, 'componente': 1, 'atividade': 1, 'subatividade': 1,
-    'equipe_projeto': 1, 'data_inicio': 1, 'data_final': 1, 'local': 1,
-    'descricao': 2, 'fotos': 2, 'lista_presenca': 2, 'equipe_adicional': 2,
-    'email_organizacao': 3,
-}
-
-
-def _first_error_step(form):
-    for field_name in form.errors:
-        return FIELD_STEP.get(field_name, 1)
-    return 1
-
-
-def _equipes_projeto_from_usuarios_adicionais(projeto_id, user_ids):
-    """Converte Django User IDs selecionados no modal para EquipeProjeto.
-
-    UI G1-T5 trabalha com User via MembroEquipe, mas o modelo persistente
-    existente armazena EquipeProjeto em AtividadeRegistro.equipe_adicional.
-    IDs de usuários fora do projeto são ignorados pela filtragem projeto+equipe.
-    """
-    ids = [uid for uid in user_ids if uid]
-    if not projeto_id or not ids:
-        return EquipeProjeto.objects.none()
-
-    return (
-        EquipeProjeto.objects
-        .select_related('equipe', 'equipe__instituicao')
-        .filter(
-            projeto_id=projeto_id,
-            equipe__membroequipe__user_id__in=ids,
-        )
-        .distinct()
-    )
-
-
-def _aplicar_usuarios_adicionais(registro, post_data):
-    """Aplica seleção nova do modal em AtividadeRegistro.equipe_adicional."""
-    usuarios_adicionais_ids = post_data.getlist('usuarios_adicionais')
-    if usuarios_adicionais_ids:
-        registro.equipe_adicional.set(
-            _equipes_projeto_from_usuarios_adicionais(
-                registro.projeto_id,
-                usuarios_adicionais_ids,
-            )
-        )
-
-
-def _salvar_anexos_atividade(registro, files):
-    """Persiste fotos e listas de presença enviadas no request.
-
-    Cria instâncias de AtividadeRegistroFoto e AtividadeRegistroListaPresenca
-    a partir dos arquivos enviados em ``request.FILES``. É seguro chamar
-    mesmo quando não há arquivos — itera sobre listas vazias e não faz nada.
-
-    Se ``PIL.UnidentifiedImageError`` for levantado por um arquivo inválido
-    no campo ``fotos`` (ex.: um .txt enviado como imagem), o erro é logado
-    e o arquivo é pulado — a transação não é abortada. Isso preserva o
-    contrato de "salvar qualquer dado" no fluxo de rascunho.
-
-    Args:
-        registro: Instância de AtividadeRegistro já persistida (tem pk).
-        files: ``request.FILES`` ou qualquer objeto com ``.getlist()``.
-    """
-    for foto in files.getlist('fotos'):
-        try:
-            AtividadeRegistroFoto.objects.create(
-                atividade_registro=registro, foto=foto
-            )
-        except Exception as exc:
-            logger.warning(
-                'P2-T4: erro ao salvar foto "%s" para registro %s: %s: %s',
-                getattr(foto, 'name', '?'), registro.pk,
-                type(exc).__name__, exc,
-            )
-    for lista in files.getlist('lista_presenca'):
-        AtividadeRegistroListaPresenca.objects.create(
-            atividade_registro=registro, arquivo=lista
-        )
 
 
 def _salvar_rascunho(request, form, template):
@@ -1005,47 +494,6 @@ def _salvar_rascunho(request, form, template):
     )
 
 
-def _build_instance_from_form_data(form, user):
-    """Monta uma instance de AtividadeRegistro a partir de form.data sem validação.
-
-    Usado quando o form falha full_clean() e precisamos salvar um rascunho parcial.
-    """
-    from .models import AtividadeRegistro
-    instance = AtividadeRegistro()
-    instance.usuario = user
-    # Campos simples (str/int) — atribui diretamente do POST
-    field_map = {
-        'projeto': 'projeto_id',
-        'componente': 'componente_id',
-        'atividade': 'atividade_id',
-        'subatividade': 'subatividade_id',
-        'equipe_projeto': 'equipe_projeto_id',
-        'data_inicio': 'data_inicio',
-        'data_final': 'data_final',
-        'local': 'local',
-        'descricao': 'descricao',
-        'desafios': 'desafios',
-        'propostas': 'propostas',
-        'sucesso': 'sucesso',
-        'melhores_praticas': 'melhores_praticas',
-        'comentarios': 'comentarios',
-        'email_organizacao': 'email_organizacao',
-    }
-    data = form.data
-    date_fields = {'data_inicio', 'data_final'}
-    for form_field, attr in field_map.items():
-        value = data.get(form_field, '')
-        if value:
-            if form_field in date_fields:
-                from datetime import date
-                try:
-                    value = date.fromisoformat(value)
-                except (ValueError, TypeError):
-                    continue
-            setattr(instance, attr, value)
-    return instance
-
-
 def _render_form_v2_para_criacao(request, form, template, bound_state=None):
     """Renderiza o template v2 com form vazio/com instance, com bound_state opcional."""
     parcerias    = Parceria.objects.all()
@@ -1068,212 +516,6 @@ def _render_form_v2_para_criacao(request, form, template, bound_state=None):
     })
 
 
-def _build_bound_state(form):
-    if not form.is_bound:
-        return {}
-    indicadores = {}
-    for key in form.data:
-        if key.startswith('indicadores_'):
-            values = form.data.getlist(key)
-            indicadores[key] = values[0] if len(values) == 1 else values
-
-    projeto_id = form.data.get('projeto', '')
-    componente_id = form.data.get('componente', '')
-    atividade_id = form.data.get('atividade', '')
-
-    from .models import Subatividade
-
-    projeto_options = form.fields['projeto'].queryset
-    componente_options = (
-        Componente.objects.filter(projeto_id=projeto_id).order_by('codigo')
-        if projeto_id and str(projeto_id).isdigit() else Componente.objects.none()
-    )
-    atividade_options = (
-        Atividade.objects.filter(componente_id=componente_id).order_by('codigo')
-        if componente_id and str(componente_id).isdigit() else Atividade.objects.none()
-    )
-    subatividade_options = (
-        Subatividade.objects.filter(atividade_id=atividade_id).order_by('id')
-        if atividade_id and str(atividade_id).isdigit() else Subatividade.objects.none()
-    )
-    equipe_projeto_options = (
-        EquipeProjeto.objects.filter(projeto_id=projeto_id)
-        if projeto_id and str(projeto_id).isdigit() else EquipeProjeto.objects.none()
-    )
-
-    return {
-        'projeto': projeto_id,
-        'componente': componente_id,
-        'atividade': atividade_id,
-        'subatividade': form.data.get('subatividade', ''),
-        'equipe_projeto': form.data.get('equipe_projeto', ''),
-        'equipe_adicional': form.data.getlist('equipe_adicional'),
-        'indicadores': indicadores,
-        'step': _first_error_step(form),
-        'projeto_options': projeto_options,
-        'componente_options': componente_options,
-        'atividade_options': atividade_options,
-        'subatividade_options': subatividade_options,
-        'equipe_projeto_options': equipe_projeto_options,
-    }
-
-
-def _build_bound_state_json(bound_state):
-    """Versão JSON-serializável do bound_state (sem QuerySets)."""
-    if not bound_state:
-        return {}
-    return {k: v for k, v in bound_state.items() if not k.endswith('_options')}
-
-
-def _build_bound_state_from_ids(projeto_id, componente_id, atividade_id, subatividade_id, equipe_projeto_id=None):
-    """Helper compartilhado. POST: lê de form.data. GET (edição/criação pós-save): lê do instance.
-
-    Retorna o shape que o template v2 espera: ids, *_options (QuerySets filtrados) e step=1.
-    """
-    from .models import Subatividade
-    projeto_id = projeto_id or ''
-    componente_id = componente_id or ''
-    atividade_id = atividade_id or ''
-    return {
-        'projeto': projeto_id,
-        'componente': componente_id,
-        'atividade': atividade_id,
-        'subatividade': subatividade_id or '',
-        'equipe_projeto': equipe_projeto_id or '',
-        'equipe_adicional': [],
-        'indicadores': {},
-        'step': 1,
-        'projeto_options': Projeto.objects.all(),
-        'componente_options': (
-            Componente.objects.filter(projeto_id=projeto_id).order_by('codigo')
-            if projeto_id and str(projeto_id).isdigit() else Componente.objects.none()
-        ),
-        'atividade_options': (
-            Atividade.objects.filter(componente_id=componente_id).order_by('codigo')
-            if componente_id and str(componente_id).isdigit() else Atividade.objects.none()
-        ),
-        'subatividade_options': (
-            Subatividade.objects.filter(atividade_id=atividade_id).order_by('id')
-            if atividade_id and str(atividade_id).isdigit() else Subatividade.objects.none()
-        ),
-        'equipe_projeto_options': (
-            EquipeProjeto.objects.filter(projeto_id=projeto_id)
-            if projeto_id and str(projeto_id).isdigit() else EquipeProjeto.objects.none()
-        ),
-    }
-
-
-def _build_bound_state_from_form(form):
-    """Constrói bound_state a partir de um form bound (POST path)."""
-    return _build_bound_state_from_ids(
-        form.data.get('projeto'),
-        form.data.get('componente'),
-        form.data.get('atividade'),
-        form.data.get('subatividade'),
-        form.data.get('equipe_projeto'),
-    )
-
-
-def _build_bound_state_from_instance(registro):
-    """Constrói bound_state a partir de uma instance persistida (GET edit / POST rascunho).
-
-    T4 — A1 v2 (2026-06-10): edição de rascunho precisa reidratar selects
-    dependentes. POST de rascunho também precisa (usuário fica no form,
-    então selects devem aparecer com valores salvos).
-    """
-    state = _build_bound_state_from_ids(
-        registro.projeto_id,
-        registro.componente_id,
-        registro.atividade_id,
-        registro.subatividade_id,
-        registro.equipe_projeto_id,
-    )
-    # G1-T5: reidratar usuarios_adicionais a partir de equipe_adicional (M2M)
-    if registro.pk:
-        usuarios_info = []
-        User = get_user_model()
-        for ep in registro.equipe_adicional.select_related(
-            'equipe__instituicao'
-        ).all():
-            membro = MembroEquipe.objects.filter(
-                equipe=ep.equipe
-            ).select_related('user', 'equipe__instituicao').first()
-            if membro and membro.user:
-                user = membro.user
-                nome = user.get_full_name() or user.username
-                org = ep.equipe.instituicao.sigla or ep.equipe.instituicao.nome
-                cargo = ep.equipe.cargo or ''
-                label = f'{nome} — {cargo} ({org})' if cargo else f'{nome} ({org})'
-                usuarios_info.append({
-                    'user_id': user.id,
-                    'equipe_projeto_id': ep.id,
-                    'label': label,
-                })
-        state['usuarios_adicionais_info'] = usuarios_info
-
-        indicadores_valores = {}
-
-        def _prefix(obj):
-            if obj.indicador_financiador_id:
-                return f'indicadores_fin_{obj.indicador_financiador_id}'
-            return f'indicadores_{obj.indicador_id}'
-
-        for p in Pessoas.objects.filter(atividade_registro=registro):
-            prefix = _prefix(p)
-            for field in (
-                'total_pessoas', 'homens', 'mulheres', 'jovens',
-                'pct_indigenas', 'pct_extrativistas', 'pct_quilombolas',
-                'servidor_publico', 'foco',
-            ):
-                value = getattr(p, field)
-                if value not in (None, ''):
-                    indicadores_valores[f'{prefix}_{field}'] = value
-
-        for o in Organizacoes.objects.filter(atividade_registro=registro):
-            prefix = _prefix(o)
-            for field in (
-                'total_organizacoes', 'org_sociedade_civil', 'org_indigenas',
-                'org_extrativistas', 'org_governo', 'foco',
-            ):
-                value = getattr(o, field)
-                if value not in (None, ''):
-                    indicadores_valores[f'{prefix}_{field}'] = value
-
-        for a in Area.objects.filter(atividade_registro=registro):
-            prefix = _prefix(a)
-            if a.ha_restrito is not None:
-                indicadores_valores[f'{prefix}_ha_restrito'] = a.ha_restrito
-            tis = list(a.tis.values_list('id', flat=True))
-            ucs = list(a.ucs.values_list('id', flat=True))
-            pas = list(a.pas.values_list('id', flat=True))
-            tucs = list(a.tucs.values_list('id', flat=True))
-            if tis:
-                indicadores_valores[f'{prefix}_tis'] = tis
-            if ucs:
-                indicadores_valores[f'{prefix}_ucs'] = ucs
-            if pas:
-                indicadores_valores[f'{prefix}_pas'] = pas
-            if tucs:
-                indicadores_valores[f'{prefix}_tucs'] = tucs
-
-        for f in Fundo.objects.filter(atividade_registro=registro):
-            prefix = _prefix(f)
-            for field in ('quantidade', 'valor_total', 'tipo'):
-                value = getattr(f, field)
-                if value not in (None, ''):
-                    indicadores_valores[f'{prefix}_{field}'] = value
-
-        for pl in Planos.objects.filter(atividade_registro=registro):
-            prefix = _prefix(pl)
-            if pl.plano_id:
-                indicadores_valores[f'{prefix}_plano_id'] = pl.plano_id
-            if pl.situacao_nova:
-                indicadores_valores[f'{prefix}_situacao_nova'] = pl.situacao_nova
-
-        state['indicadores_valores'] = indicadores_valores
-    return state
-
-
 def _atividade_registro_process(request, template='atividade_registro_form.html'):
     # D2 G1: bloquear formulário para usuário sem equipe
     from ieb.utils.permissoes import user_pode_acessar_formulario
@@ -1282,6 +524,8 @@ def _atividade_registro_process(request, template='atividade_registro_form.html'
             'usuario': request.user,
         }, status=403)
 
+    erros_indicadores = []
+    erros_fields = []
     if request.method == 'POST':
         form = AtividadeRegistroForm(request.POST, request.FILES)
         submit_action = request.POST.get('submit_action', '')
@@ -1323,6 +567,7 @@ def _atividade_registro_process(request, template='atividade_registro_form.html'
 
         if form.is_valid():
             # Bug A fix: only one form.save(); all DB writes inside atomic block
+            erros_pessoas = []
             with transaction.atomic():
                 form.instance.usuario = request.user
                 if not form.instance.equipe_projeto_id and 'equipe_projeto' not in request.POST:
@@ -1543,7 +788,9 @@ def _atividade_registro_process(request, template='atividade_registro_form.html'
                 # ── Indicador base — criação dos objetos ────────────────────────
                 for ind_id, data in pessoas_map.items():
                     ind = indicadores_por_id.get(ind_id)
-                    Pessoas.objects.create(atividade_registro=atividade_registro, indicador=ind, **data)
+                    _, err = _criar_pessoas(atividade_registro, indicador=ind, **data)
+                    if err:
+                        erros_pessoas.append({'tipo': 'pessoas', 'id': ind_id, 'erro': err})
 
                 for ind_id, data in organizacoes_map.items():
                     ind = indicadores_por_id.get(ind_id)
@@ -1632,7 +879,9 @@ def _atividade_registro_process(request, template='atividade_registro_form.html'
                 # ── IndicadorFinanciador — criação paralela ─────────────────────
                 for fin_id, data in fin_pessoas_map.items():
                     ind_fin = indicadores_fin_por_id.get(fin_id)
-                    Pessoas.objects.create(atividade_registro=atividade_registro, indicador_financiador=ind_fin, **data)
+                    _, err = _criar_pessoas(atividade_registro, indicador_financiador=ind_fin, **data)
+                    if err:
+                        erros_pessoas.append({'tipo': 'pessoas', 'id': fin_id, 'erro': err})
 
                 for fin_id, data in fin_organizacoes_map.items():
                     ind_fin = indicadores_fin_por_id.get(fin_id)
@@ -1706,14 +955,30 @@ def _atividade_registro_process(request, template='atividade_registro_form.html'
                         Mobilizados.objects.create(atividade_registro=atividade_registro, indicador_financiador=ind_fin, **data)
 
                 email_organizacao = form.cleaned_data.get('email_organizacao')
+                # D18: bloqueia finalizar se há erros de validação de Pessoas
+                if erros_pessoas and submit_action == 'finalizar':
+                    transaction.set_rollback(True)
 
-            # Email notification outside the atomic block (side effect)
-            try:
-                enviar_email_notificacao(atividade_registro.id, email_organizacao)
-            except Exception as e:
-                print(f"Aviso: falha ao enviar e-mail de notificação: {e}")
-            messages.success(request, 'Registro de atividade salvo com sucesso!')
-            return redirect('atividade_registro_detalhe', pk=atividade_registro.pk)
+            if erros_pessoas and submit_action == 'finalizar':
+                erros_indicadores = erros_pessoas
+                erros_fields = []
+                for e in erros_pessoas:
+                    messages.error(request, e['erro'])
+                    # Extrai field names do ValidationError para highlight no form
+                    err_msg = e['erro']
+                    if hasattr(err_msg, 'message_dict'):
+                        prefix = 'indicadores_fin_' if str(e.get('id', '')).startswith('fin_') else 'indicadores_'
+                        for field_name in err_msg.message_dict:
+                            if field_name != '__all__':
+                                erros_fields.append(f'{prefix}{e["id"]}_{field_name}')
+            else:
+                # Email notification outside the atomic block (side effect)
+                try:
+                    enviar_email_notificacao(atividade_registro.id, email_organizacao)
+                except Exception as e:
+                    print(f"Aviso: falha ao enviar e-mail de notificação: {e}")
+                messages.success(request, 'Registro de atividade salvo com sucesso!')
+                return redirect('atividade_registro_detalhe', pk=atividade_registro.pk)
         else:
             messages.error(request, f'Erro ao salvar: {form.errors.as_text()}')
     else:
@@ -1832,393 +1097,15 @@ def _atividade_registro_process(request, template='atividade_registro_form.html'
 
     produtos_options = [{'value': p.id, 'label': p.nome} for p in produtos]
 
-    bound_state = _build_bound_state(form)
+    bound_state = _build_bound_state(form, erros_indicadores=erros_indicadores)
     return render(request, template, {
         'form': form,
         'indicadores_config': indicadores_config,
         'produtos_options': produtos_options,
         'bound_state': bound_state,
         'bound_state_json': _build_bound_state_json(bound_state),
-    })
-
-
-def apresentacao_moore(request):
-    return render(request, 'apresentacao_moore.html')
-
-
-# ---------------------------------------------------------------------------
-# DASHBOARD DE MONITORAMENTO
-# ---------------------------------------------------------------------------
-
-DANIDA_SCOPE_TYPES = ['pessoas', 'organizacoes', 'area', 'fundos', 'planos']
-PIE_COLORS = ['#5b8f5f', '#d39c52', '#8b6f47', '#7b8cde', '#c97b84', '#6f9e9a']
-
-
-def _danida_projects_queryset():
-    return Projeto.objects.filter(
-        Q(financiadores__sigla__icontains='danida') |
-        Q(financiadores__nome__icontains='danida') |
-        Q(nome__icontains='danida') |
-        Q(nome_fant__icontains='danida')
-    ).distinct()
-
-
-def _classificar_percentual_meta(percentual):
-    if percentual >= 100:
-        return 'Atingida'
-    if percentual >= 70:
-        return 'Em atenção'
-    return 'Crítica'
-
-
-def _prioridade_status_meta(percentual):
-    if percentual < 70:
-        return 0
-    if percentual < 100:
-        return 1
-    return 2
-
-
-def _build_pie_chart(items, label_key, value_key):
-    total = sum((item.get(value_key) or 0) for item in items)
-    if not total:
-        return {
-            'total': 0,
-            'style': 'conic-gradient(#e9e4d4 0 100%)',
-            'legend': [],
-        }
-
-    current = 0
-    segments = []
-    legend = []
-    for index, item in enumerate(items):
-        value = item.get(value_key) or 0
-        if value <= 0:
-            continue
-        percent = round((value / total) * 100, 1)
-        color = PIE_COLORS[index % len(PIE_COLORS)]
-        start = current
-        end = current + percent
-        segments.append(f'{color} {start}% {end}%')
-        current = end
-        legend.append({
-            'label': item.get(label_key),
-            'value': value,
-            'percent': percent,
-            'color': color,
-        })
-
-    if legend:
-        last = legend[-1]
-        adjustment = round(100 - sum(entry['percent'] for entry in legend), 1)
-        if adjustment:
-            last['percent'] = round(last['percent'] + adjustment, 1)
-        segments[-1] = f"{last['color']} {100 - last['percent']}% 100%"
-
-    return {
-        'total': total,
-        'style': f"conic-gradient({', '.join(segments)})",
-        'legend': legend,
-    }
-
-
-@login_required
-def dash_danida_view(request):
-    """Dashboard executivo inicial para acompanhamento do escopo Danida."""
-    projeto_id = request.GET.get('projeto')
-    tipo_indicador = request.GET.get('tipo')
-    atividade_id_str = request.GET.get('atividade')
-    data_inicio = request.GET.get('data_inicio')
-    data_fim = request.GET.get('data_fim')
-
-    tipo_label_map = dict(INDICADOR_TIPO_CHOICES)
-    tipos_disponiveis = [
-        {
-            'valor': tipo,
-            'label': tipo_label_map.get(tipo, tipo.title()),
-            'selecionado': tipo == tipo_indicador,
-        }
-        for tipo in DANIDA_SCOPE_TYPES
-    ]
-    tipo_indicador_label = (
-        tipo_label_map[tipo_indicador] if tipo_indicador in DANIDA_SCOPE_TYPES else None
-    )
-
-    projetos_qs = _danida_projects_queryset().order_by('nome_fant')
-    projeto_obj = projetos_qs.filter(id=projeto_id).first() if projeto_id else None
-    atividades_qs = Atividade.objects.select_related('componente__projeto').filter(
-        componente__projeto__in=projetos_qs
-    )
-    if projeto_id:
-        atividades_qs = atividades_qs.filter(componente__projeto_id=projeto_id)
-    atividades_qs = atividades_qs.order_by('codigo', 'nome').distinct()
-    atividade_obj = atividades_qs.filter(id=atividade_id_str).first() if atividade_id_str else None
-    atividade_id_selecionada = str(atividade_obj.id) if atividade_obj else ''
-
-    registros_qs = AtividadeRegistro.objects.select_related(
-        'projeto', 'atividade', 'equipe_projeto__equipe'
-    ).filter(projeto__in=projetos_qs)
-    metas_qs = Meta.objects.select_related(
-        'atividade__componente__projeto', 'indicador'
-    ).filter(
-        atividade__componente__projeto__in=projetos_qs,
-        indicador__tipo__in=DANIDA_SCOPE_TYPES,
-    )
-
-    if projeto_id:
-        registros_qs = registros_qs.filter(projeto_id=projeto_id)
-        metas_qs = metas_qs.filter(atividade__componente__projeto_id=projeto_id)
-    if atividade_id_selecionada:
-        registros_qs = registros_qs.filter(atividade_id=atividade_id_selecionada)
-        metas_qs = metas_qs.filter(atividade_id=atividade_id_selecionada)
-    if tipo_indicador in DANIDA_SCOPE_TYPES:
-        metas_qs = metas_qs.filter(indicador__tipo=tipo_indicador)
-    if data_inicio:
-        registros_qs = registros_qs.filter(data_inicio__gte=data_inicio)
-        metas_qs = metas_qs.filter(data__gte=data_inicio)
-    if data_fim:
-        registros_qs = registros_qs.filter(data_inicio__lte=data_fim)
-        metas_qs = metas_qs.filter(data__lte=data_fim)
-
-    metas_lista = list(metas_qs)
-
-    # Meta.realizado is a costly @property (aggregation queries per instance).
-    # Pre-compute once per meta and reuse throughout to avoid N+1 overhead.
-    # TODO: Replace with batch annotation on the queryset when graduating
-    #       from prototype to production.
-    metas_realizado = {}
-    for meta in metas_lista:
-        metas_realizado[meta.id] = meta.realizado
-
-    metas_por_tipo = []
-    detalhe_metas = []
-    metas_atingidas = 0
-
-    for tipo in DANIDA_SCOPE_TYPES:
-        metas_tipo = [m for m in metas_lista if m.indicador.tipo == tipo]
-        if not metas_tipo:
-            continue
-        meta_total = sum((m.meta or 0) for m in metas_tipo)
-        realizado_total = sum(metas_realizado[m.id] for m in metas_tipo)
-        percentual = round((realizado_total / meta_total) * 100, 1) if meta_total else 0
-        metas_por_tipo.append({
-            'tipo': tipo_label_map.get(tipo, tipo.title()),
-            'quantidade_metas': len(metas_tipo),
-            'meta_total': meta_total,
-            'realizado_total': realizado_total,
-            'percentual': percentual,
-        })
-
-    for meta in sorted(
-        metas_lista,
-        key=lambda item: (
-            _prioridade_status_meta(
-                round((metas_realizado[item.id] / item.meta) * 100, 1) if item.meta else 0
-            ),
-            round((metas_realizado[item.id] / item.meta) * 100, 1) if item.meta else 0,
-            item.data,
-            item.atividade.componente.projeto.nome_fant,
-            item.atividade.codigo,
-            item.indicador.nome,
-        )
-    ):
-        realizado = metas_realizado[meta.id]
-        percentual = round((realizado / meta.meta) * 100, 1) if meta.meta else 0
-        if percentual >= 100:
-            metas_atingidas += 1
-        detalhe_metas.append({
-            'projeto': meta.atividade.componente.projeto.nome_fant,
-            'projeto_id': meta.atividade.componente.projeto.id,
-            'atividade': f"{meta.atividade.codigo} — {meta.atividade.nome}",
-            'indicador': meta.indicador.nome,
-            'tipo': meta.indicador.get_tipo_display(),
-            'meta': meta.meta,
-            'realizado': realizado,
-            'percentual': percentual,
-            'status': _classificar_percentual_meta(percentual),
-            'prazo': meta.data,
-        })
-
-    registros_por_projeto = list(
-        registros_qs.values('projeto__id', 'projeto__nome_fant')
-        .annotate(total=Count('id'))
-        .order_by('projeto__nome_fant')
-    )
-    max_registros_projeto = max((item['total'] for item in registros_por_projeto), default=0)
-    grafico_registros_por_projeto = [
-        {
-            'projeto': item['projeto__nome_fant'],
-            'total': item['total'],
-            'largura': round((item['total'] / max_registros_projeto) * 100, 1) if max_registros_projeto else 0,
-        }
-        for item in registros_por_projeto
-    ]
-    grafico_metas_por_tipo = []
-    for item in metas_por_tipo:
-        gauge_percentual = min(item['percentual'], 100)
-        gauge_rotation = -90 + (gauge_percentual * 1.8)
-        grafico_metas_por_tipo.append({
-            **item,
-            'barra_percentual': gauge_percentual,
-            'barra_percentual_css': f'{gauge_percentual:.1f}'.replace(',', '.'),
-            'gauge_percentual': gauge_percentual,
-            'gauge_rotation_css': f'{gauge_rotation:.1f}deg'.replace(',', '.'),
-        })
-    registros_por_mes_qs = list(
-        registros_qs.annotate(mes=TruncMonth('data_inicio'))
-        .values('mes')
-        .annotate(total=Count('id'))
-        .order_by('mes')
-    )
-    max_registros_mes = max((item['total'] for item in registros_por_mes_qs), default=0)
-    grafico_registros_periodo = [
-        {
-            'label': item['mes'].strftime('%m/%Y') if item['mes'] else 'Sem data',
-            'total': item['total'],
-            'altura': round((item['total'] / max_registros_mes) * 100, 1) if max_registros_mes else 0,
-        }
-        for item in registros_por_mes_qs
-    ]
-    pizza_metas_por_tipo = _build_pie_chart(grafico_metas_por_tipo, 'tipo', 'quantidade_metas')
-    pizza_registros_por_projeto = _build_pie_chart(grafico_registros_por_projeto, 'projeto', 'total')
-
-    total_metas = len(metas_lista)
-    percentual_metas_atingidas = round((metas_atingidas / total_metas) * 100, 1) if total_metas else 0
-    metas_criticas = [item for item in detalhe_metas if item['status'] == 'Crítica'][:5]
-    metas_em_atencao = [item for item in detalhe_metas if item['status'] == 'Em atenção'][:5]
-
-    context = {
-        'projetos': [
-            {
-                'id': projeto.id,
-                'nome_fant': projeto.nome_fant,
-                'selecionado': bool(projeto_obj and projeto_obj.id == projeto.id),
-            }
-            for projeto in projetos_qs
-        ],
-        'atividades_disponiveis': [
-            {
-                'id': atividade.id,
-                'nome': f"{atividade.codigo} — {atividade.nome}",
-                'selecionada': bool(atividade_obj and atividade_obj.id == atividade.id),
-            }
-            for atividade in atividades_qs
-        ],
-        'projeto_obj': projeto_obj,
-        'projeto_selecionado': projeto_id,
-        'atividade_obj': atividade_obj,
-        'atividade_selecionada': atividade_id_selecionada,
-        'tipo_indicador': tipo_indicador,
-        'tipo_indicador_label': tipo_indicador_label,
-        'tipos_disponiveis': tipos_disponiveis,
-        'data_inicio': data_inicio,
-        'data_fim': data_fim,
-        'scope_types': [tipo_label_map.get(tipo, tipo.title()) for tipo in DANIDA_SCOPE_TYPES],
-        'resumo': {
-            'total_projetos': projetos_qs.count() if not projeto_id else projetos_qs.filter(id=projeto_id).count(),
-            'total_registros': registros_qs.count(),
-            'total_metas': total_metas,
-            'indicadores_ativos': len({m.indicador_id for m in metas_lista}),
-            'metas_atingidas': metas_atingidas,
-            'percentual_metas_atingidas': percentual_metas_atingidas,
-        },
-        'metas_por_tipo': metas_por_tipo,
-        'detalhe_metas': detalhe_metas,
-        'metas_criticas': metas_criticas,
-        'metas_em_atencao': metas_em_atencao,
-        'registros_por_projeto': registros_por_projeto,
-        'grafico_metas_por_tipo': grafico_metas_por_tipo,
-        'grafico_registros_por_projeto': grafico_registros_por_projeto,
-        'grafico_registros_periodo': grafico_registros_periodo,
-        'pizza_metas_por_tipo': pizza_metas_por_tipo,
-        'pizza_registros_por_projeto': pizza_registros_por_projeto,
-        'ultimos_registros': registros_qs.order_by('-data_inicio', '-id')[:10],
-    }
-    return render(request, 'dash_danida.html', context)
-
-
-@login_required
-def ieb_index_view(request):
-    """Portal inicial do IEB — ponto de entrada autenticado em /ieb/."""
-    total_registros = AtividadeRegistro.objects.count()
-    total_metas = Meta.objects.count()
-    total_metas_financiador = MetaFinanciador.objects.count()
-    # A1: meus rascunhos ativos (do usuário logado)
-    meus_rascunhos = AtividadeRegistro.objects.filter(
-        usuario=request.user,
-        status=AtividadeRegistro.STATUS_RASCUNHO,
-    ).select_related('projeto', 'componente', 'atividade').order_by('-id')[:5]
-    context = {
-        'total_registros': total_registros,
-        'total_metas': total_metas,
-        'total_metas_financiador': total_metas_financiador,
-        'meus_rascunhos': meus_rascunhos,
-    }
-    return render(request, 'ieb_portal.html', context)
-
-
-# ─────────────────────────────────────────────────────────────────────────────
-# A1 v2 (2026-06-10) — Página "Meus Rascunhos" dedicada
-# ─────────────────────────────────────────────────────────────────────────────
-
-
-@login_required
-def meus_rascunhos_view(request):
-    """T6: página dedicada /ieb/meus-rascunhos/.
-
-    Lista todos os rascunhos ativos do usuário logado (não 5, como era na seção
-    do portal). Admin vê seção extra com rascunhos de outros usuários.
-
-    D2 G1: filtrar por equipe (não apenas por usuario).
-    """
-    is_admin_user = bool(
-        request.user and (request.user.is_staff or request.user.is_superuser)
-    )
-    user_equipe = get_equipe_usuario(request.user)
-
-    # D2 G1: se user tem equipe, filtrar rascunhos por equipe_projeto.equipe;
-    # fallback legado para rascunhos sem equipe_projeto onde usuario=request.user
-    if user_equipe:
-        meus_rascunhos = (
-            AtividadeRegistro.objects
-            .filter(
-                status=AtividadeRegistro.STATUS_RASCUNHO,
-            )
-            .filter(
-                django_models.Q(equipe_projeto__equipe=user_equipe)
-                | django_models.Q(equipe_projeto__isnull=True, usuario=request.user)
-            )
-            .select_related(
-                'projeto', 'componente', 'atividade', 'usuario',
-                'equipe_projeto__equipe__instituicao',
-            )
-            .order_by('-id')
-        )
-    else:
-        # User sem equipe: mostrar apenas rascunhos próprios (legado)
-        meus_rascunhos = (
-            AtividadeRegistro.objects
-            .filter(
-                usuario=request.user,
-                status=AtividadeRegistro.STATUS_RASCUNHO,
-            )
-            .select_related('projeto', 'componente', 'atividade', 'usuario')
-            .order_by('-id')
-        )
-
-    outros_rascunhos = None
-    if is_admin_user:
-        outros_rascunhos = (
-            AtividadeRegistro.objects
-            .filter(status=AtividadeRegistro.STATUS_RASCUNHO)
-            .exclude(usuario=request.user)
-            .select_related('projeto', 'componente', 'atividade', 'usuario')
-            .order_by('-id')[:50]  # limite sensato
-        )
-    return render(request, 'meus_rascunhos.html', {
-        'meus_rascunhos': meus_rascunhos,
-        'outros_rascunhos': outros_rascunhos,
-        'is_admin_viewer': is_admin_user,
+        'erros_indicadores': erros_indicadores,
+        'erros_fields': erros_fields,
     })
 
 
@@ -2416,134 +1303,5 @@ def atividade_registro_descartar_view(request, pk):
     registro.soft_delete()
     messages.success(request, 'Registro descartado.')
     return redirect('ieb_index')
-
-
-@login_required
-def monitoramento_registros_view(request):
-    """Listagem de AtividadeRegistro com filtros por programa, projeto, atividade e data.
-
-    D2 G1: rascunhos de outras equipes não aparecem para não-admin.
-    Finalizados visíveis para todos. Admin vê tudo.
-    """
-    is_admin_user = bool(
-        request.user and (request.user.is_staff or request.user.is_superuser)
-    )
-
-    qs = AtividadeRegistro.objects.select_related(
-        'projeto', 'componente', 'atividade', 'subatividade',
-        'equipe_projeto__equipe', 'usuario',
-    ).order_by('-data_inicio')
-
-    # D2 G1: filtrar rascunhos por equipe para não-admin
-    if not is_admin_user:
-        user_equipe = get_equipe_usuario(request.user)
-        if user_equipe:
-            qs = qs.filter(
-                django_models.Q(equipe_projeto__equipe=user_equipe)
-                | django_models.Q(usuario=request.user)
-                | django_models.Q(status=AtividadeRegistro.STATUS_FINALIZADO)
-            )
-        else:
-            # User sem equipe: só vê finalizados + próprios rascunhos
-            qs = qs.filter(
-                django_models.Q(status=AtividadeRegistro.STATUS_FINALIZADO)
-                | django_models.Q(usuario=request.user)
-            )
-
-    programa_id = request.GET.get('programa')
-    projeto_id = request.GET.get('projeto')
-    atividade_id = request.GET.get('atividade')
-    data_inicio = request.GET.get('data_inicio')
-    data_fim = request.GET.get('data_fim')
-    status = request.GET.get('status', '')
-
-    if programa_id:
-        qs = qs.filter(projeto__programas__id=programa_id)
-    if projeto_id:
-        qs = qs.filter(projeto_id=projeto_id)
-    if atividade_id:
-        qs = qs.filter(atividade_id=atividade_id)
-    if data_inicio:
-        qs = qs.filter(data_inicio__gte=data_inicio)
-    if data_fim:
-        qs = qs.filter(data_inicio__lte=data_fim)
-    # A1: filtro opcional por status
-    if status in (AtividadeRegistro.STATUS_RASCUNHO, AtividadeRegistro.STATUS_FINALIZADO):
-        qs = qs.filter(status=status)
-
-    registros = qs.distinct()
-
-    context = {
-        'registros': registros,
-        'total': registros.count(),
-        'programas': Programa.objects.filter(ativo=True).order_by('sigla'),
-        'projetos': Projeto.objects.filter(projeto_pai__isnull=True).order_by('nome_fant'),
-        'atividades': Atividade.objects.select_related('componente__projeto').order_by('codigo') if projeto_id else [],
-        'filtros': request.GET,
-        'status_choices': AtividadeRegistro.STATUS_CHOICES,
-    }
-    return render(request, 'monitoramento_registros.html', context)
-
-
-@login_required
-def monitoramento_metas_view(request):
-    """Metas por projeto com realizado e percentual de cumprimento."""
-    projeto_id = request.GET.get('projeto')
-
-    base_qs = Meta.objects.select_related(
-        'atividade__componente__projeto', 'indicador'
-    ).order_by(
-        'atividade__componente__projeto__nome_fant',
-        'atividade__codigo',
-        'indicador__nome',
-    )
-    fin_qs = MetaFinanciador.objects.select_related(
-        'atividade__componente__projeto',
-        'indicador_financiador__financiador',
-    ).order_by(
-        'atividade__componente__projeto__nome_fant',
-        'atividade__codigo',
-        'indicador_financiador__nome',
-    )
-
-    if projeto_id:
-        base_qs = base_qs.filter(atividade__componente__projeto_id=projeto_id)
-        fin_qs = fin_qs.filter(atividade__componente__projeto_id=projeto_id)
-
-    metas = []
-    for m in base_qs:
-        metas.append({
-            'projeto': m.atividade.componente.projeto.nome_fant,
-            'atividade': f"{m.atividade.codigo} — {m.atividade.nome}",
-            'indicador': m.indicador.nome,
-            'tipo': m.indicador.get_tipo_display(),
-            'financiador': None,
-            'base': m.base,
-            'meta': m.meta,
-            'realizado': m.realizado,
-            'percentual': m.percentual,
-            'data': m.data,
-        })
-    for m in fin_qs:
-        metas.append({
-            'projeto': m.atividade.componente.projeto.nome_fant,
-            'atividade': f"{m.atividade.codigo} — {m.atividade.nome}",
-            'indicador': m.indicador_financiador.nome,
-            'tipo': m.indicador_financiador.get_tipo_display(),
-            'financiador': m.indicador_financiador.financiador.sigla,
-            'base': m.base,
-            'meta': m.meta,
-            'realizado': m.realizado,
-            'percentual': m.percentual,
-            'data': m.data,
-        })
-    metas.sort(key=lambda x: (x['projeto'], x['atividade'], x['indicador']))
-
-    context = {
-        'metas': metas,
-        'projetos': Projeto.objects.filter(projeto_pai__isnull=True).order_by('nome_fant'),
-        'projeto_selecionado': projeto_id,
-    }
-    return render(request, 'monitoramento_metas.html', context)
 
 

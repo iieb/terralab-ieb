@@ -951,9 +951,41 @@ class Pessoas(models.Model):
 
     def clean(self):
         super().clean()
+        if not self.total_pessoas or self.total_pessoas <= 0:
+            raise ValidationError(
+                {'total_pessoas': 'Total de pessoas deve ser maior que zero'}
+            )
+
+        # Validação individual: cada campo opcional ≤ total_pessoas
+        campos_validar = [
+            ('homens', 'Homens'),
+            ('mulheres', 'Mulheres'),
+            ('jovens', 'Jovens'),
+            ('pct_indigenas', 'Indígenas'),
+            ('pct_extrativistas', 'Extrativistas'),
+            ('pct_quilombolas', 'Quilombolas'),
+            ('servidor_publico', 'Servidor Público'),
+        ]
+        for field_name, field_label in campos_validar:
+            valor = getattr(self, field_name)
+            if valor is not None and valor > self.total_pessoas:
+                raise ValidationError({
+                    field_name: f'{field_label} ({valor}) não pode exceder total de pessoas ({self.total_pessoas})'
+                })
+
         if self.homens is not None and self.mulheres is not None:
-            if self.homens + self.mulheres > (self.total_pessoas or 0):
-                raise ValidationError('homens + mulheres nao pode exceder total_pessoas')
+            soma = self.homens + self.mulheres
+            total = self.total_pessoas or 0
+            if soma > total:
+                raise ValidationError(
+                    f'homens + mulheres não pode exceder total_pessoas '
+                    f'(soma: {soma}, total: {total})'
+                )
+            if total and soma != total:
+                raise ValidationError(
+                    f'homens + mulheres deve ser igual a total_pessoas '
+                    f'(soma: {soma}, total: {total})'
+                )
 
     def __str__(self):
         return f"{self.atividade_registro} - {self.total_pessoas}"
