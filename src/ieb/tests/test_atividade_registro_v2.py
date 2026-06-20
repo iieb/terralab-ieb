@@ -1,6 +1,7 @@
 """Testes extraídos de tests.py — Issue #6."""
 
 from django.contrib.auth import get_user_model
+from django.core.management import call_command
 from django.test import TestCase
 from django.urls import reverse
 from ieb.models import (
@@ -11,6 +12,13 @@ from ieb.models import (
     Projeto,
     Subatividade,
 )
+from .helpers import (
+    ATIVIDADES_TEST_DATA,
+    _atividades_json_temporario,
+    _json_script,
+    _metas_json_temporario,
+    _vincular_usuario_equipe,
+)
 
 class AtividadeRegistroV2BotoesA1Test(TestCase):
     """A1 v2 (2026-06-10): confere que o template v2 tem os botões certos
@@ -18,7 +26,6 @@ class AtividadeRegistroV2BotoesA1Test(TestCase):
 
     @classmethod
     def setUpTestData(cls):
-        from django.core.management import call_command
         import tempfile, json
         cls._tmp = tempfile.NamedTemporaryFile('w', delete=False, suffix='.json')
         json.dump(ATIVIDADES_TEST_DATA, cls._tmp)
@@ -331,8 +338,10 @@ class AtividadeRegistroV2SmokeDataTest(TestCase):
 
     def test_script_v2_js_contem_funcao_hydrate_bound_state(self):
         import os
+        # __file__ = src/ieb/tests/test_atividade_registro_v2.py
+        # JS fica em src/ieb/static/ieb/js/script_v2.js
         js_path = os.path.join(
-            os.path.dirname(__file__),
+            os.path.dirname(os.path.dirname(__file__)),
             'static', 'ieb', 'js', 'script_v2.js',
         )
         with open(js_path, encoding='utf-8') as f:

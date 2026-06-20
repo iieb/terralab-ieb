@@ -20,6 +20,7 @@ from ieb.models import (
     TIs,
     UC,
 )
+from .helpers import _atividades_json_temporario, _metas_json_temporario
 
 class SetupDadosDevDanidaCommandTest(TestCase):
     def test_setup_dados_dev_danida_cria_base_minima_idempotente_com_json_externo(self):

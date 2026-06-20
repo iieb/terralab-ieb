@@ -1,13 +1,19 @@
 """Testes extraídos de tests.py — Issue #6."""
 
+from django.contrib.auth import get_user_model
 from django.core.management import call_command
 from django.core.management.base import CommandError
 from django.test import TestCase
 from django.urls import reverse
 from ieb.models import (
+    Atividade,
     AtividadeRegistro,
+    Componente,
+    EquipeProjeto,
     MembroEquipe,
+    Projeto,
 )
+from .helpers import _atividades_json_temporario, _vincular_usuario_equipe
 
 class MonitoramentoRegistrosAutorColumnTest(TestCase):
     @classmethod
