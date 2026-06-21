@@ -122,7 +122,8 @@ export function initSubmitHandler() {
             showValidationModal(errors);
             // Navegar para a etapa do primeiro erro
             if (firstErrorStep !== null && state.currentStep !== firstErrorStep) {
-                import('./navigation.js').then(m => m.goToStep(firstErrorStep));
+                import('./navigation.js').then(m => m.goToStep(firstErrorStep))
+                    .catch(impErr => console.error('Falha ao carregar navigation.js:', impErr));
             }
         }
     });
