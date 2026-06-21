@@ -29,6 +29,11 @@ export function renderUsuariosAdicionaisSelecionados() {
     if (!resumo || !inputs) return;
     resumo.innerHTML = '';
     inputs.innerHTML = '';
+    if (usuariosAdicionaisSelecionados.size === 0) {
+        inputs.innerHTML = '<input type="hidden" name="usuarios_adicionais" value="">';
+        resumo.innerHTML = '<p class="hint">Nenhum usuário adicional selecionado.</p>';
+        return;
+    }
     usuariosAdicionaisSelecionados.forEach((info, userId) => {
         const input = document.createElement('input');
         input.type = 'hidden';
@@ -55,7 +60,7 @@ export async function loadOrganizacoesEquipeAdicional(projetoId) {
     data.forEach(option => {
         const opt = document.createElement('option');
         opt.value = option.id;
-        opt.textContent = option.nome;
+        opt.textContent = option.label || option.sigla || option.nome || '';
         select.appendChild(opt);
     });
 }
@@ -68,23 +73,18 @@ export async function loadUsuariosEquipeAdicional(projetoId, instituicaoId) {
     const data = await fetchJson(`${state.urls.projetoUsuarios}?projeto=${projetoId}&instituicao=${instituicaoId}`);
     data.forEach(user => {
         const userId = user.user_id;
+        const userLabel = user.label || user.nome || '';
         const label = document.createElement('label');
         const cb = document.createElement('input');
         cb.type = 'checkbox';
+        cb.className = 'usuario-adicional-opcao';
         cb.value = userId;
-        cb.setAttribute('data-label', user.label || user.nome || '');
+        cb.setAttribute('data-label', userLabel);
         if (usuariosAdicionaisSelecionados.has(String(userId))) {
             cb.checked = true;
         }
-        cb.addEventListener('change', function () {
-            if (this.checked) {
-                usuariosAdicionaisSelecionados.set(String(userId), { label: user.label || user.nome || '' });
-            } else {
-                usuariosAdicionaisSelecionados.delete(String(userId));
-            }
-        });
         label.appendChild(cb);
-        label.appendChild(document.createTextNode(' ' + (user.label || user.nome || userId)));
+        label.appendChild(document.createTextNode(' ' + (userLabel || userId)));
         container.appendChild(label);
     });
 }
@@ -126,12 +126,14 @@ export async function loadEquipeAdicional(projetoId, equipeSelecionados) {
 
 export function abrirModalEquipeAdicional() {
     const projetoId = document.getElementById('id_projeto').value;
+    if (!projetoId) {
+        alert('Selecione um projeto antes de adicionar equipe adicional.');
+        return;
+    }
     const modal = document.getElementById('modal-equipe-adicional');
     if (!modal) return;
-    if (projetoId) {
-        loadOrganizacoesEquipeAdicional(projetoId)
-            .catch(err => console.error('Erro ao carregar organizações:', err));
-    }
+    loadOrganizacoesEquipeAdicional(projetoId)
+        .catch(err => console.error('Erro ao carregar organizações:', err));
     modal.hidden = false;
     modal.setAttribute('aria-hidden', 'false');
     modal.style.display = 'block';
@@ -146,8 +148,19 @@ export function fecharModalEquipeAdicional() {
 }
 
 export function confirmarUsuariosEquipeAdicional() {
-    fecharModalEquipeAdicional();
+    // Remove all users that appear in the current modal's checkboxes
+    // (both checked and unchecked) before re-adding the checked ones.
+    // This ensures Cancel leaves the Map untouched (no change listeners).
+    document.querySelectorAll('.usuario-adicional-opcao').forEach(input => {
+        usuariosAdicionaisSelecionados.delete(String(input.value));
+    });
+    document.querySelectorAll('.usuario-adicional-opcao:checked').forEach(input => {
+        usuariosAdicionaisSelecionados.set(String(input.value), {
+            label: input.dataset.label || input.value,
+        });
+    });
     renderUsuariosAdicionaisSelecionados();
+    fecharModalEquipeAdicional();
 }
 
 export function initEquipeAdicionalListeners() {

@@ -18,6 +18,7 @@
  *   - hydration.js (hydrateBoundState)
  */
 import { state, initStateFromDom } from './state.js';
+import { resetSelect } from './utils.js';
 import { initNavigationListeners } from './navigation.js';
 import { initValidationListeners } from './validation.js';
 import { loadAndSelectComponente, loadAndSelectAtividade, loadAndSelectSubatividade } from './ajax-loaders.js';
@@ -64,13 +65,11 @@ function initProjetoCascade() {
         const indicadores = document.getElementById('indicadores');
 
         // Reset selects dependentes
-        import('./utils.js').then(({ resetSelect }) => {
-            resetSelect(compSelect, 'Selecione um componente', true);
-            resetSelect(ativSelect, 'Selecione uma atividade', true);
-            resetSelect(subSelect, 'Selecione uma subatividade');
-            if (subGroup) subGroup.style.display = 'none';
-            if (indicadores) indicadores.innerHTML = '';
-        });
+        resetSelect(compSelect, 'Selecione um componente', true);
+        resetSelect(ativSelect, 'Selecione uma atividade', true);
+        resetSelect(subSelect, 'Selecione uma subatividade');
+        if (subGroup) subGroup.style.display = 'none';
+        if (indicadores) indicadores.innerHTML = '';
 
         if (!projetoId) return;
 
@@ -90,12 +89,10 @@ function initComponenteCascade() {
         const subGroup    = document.getElementById('subatividade-group');
         const indicadores = document.getElementById('indicadores');
 
-        import('./utils.js').then(({ resetSelect }) => {
-            resetSelect(ativSelect, 'Selecione uma atividade', true);
-            resetSelect(subSelect, 'Selecione uma subatividade');
-            if (subGroup) subGroup.style.display = 'none';
-            if (indicadores) indicadores.innerHTML = '';
-        });
+        resetSelect(ativSelect, 'Selecione uma atividade', true);
+        resetSelect(subSelect, 'Selecione uma subatividade');
+        if (subGroup) subGroup.style.display = 'none';
+        if (indicadores) indicadores.innerHTML = '';
 
         if (!compId) return;
         loadAndSelectAtividade(compId).catch(err => console.error('Falha ao carregar atividade:', err));
