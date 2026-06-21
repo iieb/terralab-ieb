@@ -5,7 +5,7 @@ from django.test import TestCase
 class BuildIndicadoresConfigTest(TestCase):
     """DI-0: garante que _build_indicadores_config() tem 'planos' (e não causa double-render).
 
-    O JS `renderIndicador()` em script_v2.js (L488-492) faz
+    O JS `renderIndicador()` em v2/indicadores.js (~L78-82) faz
         const config = indicadoresConfig[item.tipo];
         if (!config) { console.warn(...); return; }
     Se a config não tiver a chave 'planos', indicadores Danida tipo 'planos'
@@ -24,8 +24,9 @@ class BuildIndicadoresConfigTest(TestCase):
         """Anti-double-render: config de 'planos' NÃO pode ter situacao_nova/plano_id.
 
         Esses campos são responsabilidade do bloco hardcoded em
-        script_v2.js L526-556. Se o config também os definir, o JS renderiza
-        os mesmos campos duas vezes (uma do hardcoded, outra do config).
+        v2/indicadores.js (~L113-150, renderIndicador). Se o config também
+        os definir, o JS renderiza os mesmos campos duas vezes (uma do
+        hardcoded, outra do config).
         """
         from ieb.views import _build_indicadores_config
         cfg = _build_indicadores_config()['planos']

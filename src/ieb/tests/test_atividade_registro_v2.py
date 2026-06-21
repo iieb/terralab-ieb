@@ -339,16 +339,17 @@ class AtividadeRegistroV2SmokeDataTest(TestCase):
     def test_script_v2_js_contem_funcao_hydrate_bound_state(self):
         import os
         # __file__ = src/ieb/tests/test_atividade_registro_v2.py
-        # JS fica em src/ieb/static/ieb/js/script_v2.js
+        # JS fica em src/ieb/static/ieb/js/v2/hydration.js (Issue #7)
         js_path = os.path.join(
             os.path.dirname(os.path.dirname(__file__)),
-            'static', 'ieb', 'js', 'script_v2.js',
+            'static', 'ieb', 'js', 'v2', 'hydration.js',
         )
         with open(js_path, encoding='utf-8') as f:
             js_content = f.read()
 
         self.assertIn('hydrateBoundState', js_content)
-        self.assertIn('form-bound-state', js_content)
+        # 'form-bound-state' é o id do script no template (lido por readBoundState em utils.js)
+        self.assertIn('readBoundState', js_content)
 
     def test_detalhe_registro_exibe_autor_quando_setado(self):
         projeto = Projeto.objects.get(nome_fant='Dinamarca')
@@ -377,15 +378,17 @@ class AtividadeRegistroV2SmokeDataTest(TestCase):
 
     def test_script_v2_js_tolerante_a_ausencia_de_equipe_projeto(self):
         import os
+        # Issue #7: a tolerância está em v2/equipe-adicional.js
+        # (loadAndSelectEquipe checa `if (!select) return`).
         js_path = os.path.join(
-            os.path.dirname(__file__),
-            'static', 'ieb', 'js', 'script_v2.js',
+            os.path.dirname(os.path.dirname(__file__)),
+            'static', 'ieb', 'js', 'v2', 'equipe-adicional.js',
         )
         with open(js_path, encoding='utf-8') as f:
             js_content = f.read()
 
         self.assertIn("getElementById('id_equipe_projeto')", js_content)
-        self.assertIn('if (equipeSelect)', js_content)
+        self.assertIn('if (!select)', js_content)
 
     def test_post_valido_v2_sem_equipe_projeto_deriva_automático(self):
         """D2 G1: user com equipe → equipe_projeto derivado automaticamente."""
