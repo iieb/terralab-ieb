@@ -67,20 +67,24 @@ export async function loadUsuariosEquipeAdicional(projetoId, instituicaoId) {
     if (!projetoId || !instituicaoId) return;
     const data = await fetchJson(`${state.urls.projetoUsuarios}?projeto=${projetoId}&instituicao=${instituicaoId}`);
     data.forEach(user => {
+        const userId = user.user_id;
         const label = document.createElement('label');
         const cb = document.createElement('input');
         cb.type = 'checkbox';
-        cb.value = user.id;
-        cb.dataset.userLabel = user.nome;
+        cb.value = userId;
+        cb.setAttribute('data-label', user.label || user.nome || '');
+        if (usuariosAdicionaisSelecionados.has(String(userId))) {
+            cb.checked = true;
+        }
         cb.addEventListener('change', function () {
             if (this.checked) {
-                usuariosAdicionaisSelecionados.set(String(user.id), { label: user.nome });
+                usuariosAdicionaisSelecionados.set(String(userId), { label: user.label || user.nome || '' });
             } else {
-                usuariosAdicionaisSelecionados.delete(String(user.id));
+                usuariosAdicionaisSelecionados.delete(String(userId));
             }
         });
         label.appendChild(cb);
-        label.appendChild(document.createTextNode(' ' + user.nome));
+        label.appendChild(document.createTextNode(' ' + (user.label || user.nome || userId)));
         container.appendChild(label);
     });
 }
@@ -127,12 +131,17 @@ export function abrirModalEquipeAdicional() {
     if (projetoId) {
         loadOrganizacoesEquipeAdicional(projetoId);
     }
+    modal.hidden = false;
+    modal.setAttribute('aria-hidden', 'false');
     modal.style.display = 'block';
 }
 
 export function fecharModalEquipeAdicional() {
     const modal = document.getElementById('modal-equipe-adicional');
-    if (modal) modal.style.display = 'none';
+    if (!modal) return;
+    modal.hidden = true;
+    modal.setAttribute('aria-hidden', 'true');
+    modal.style.display = 'none';
 }
 
 export function confirmarUsuariosEquipeAdicional() {
