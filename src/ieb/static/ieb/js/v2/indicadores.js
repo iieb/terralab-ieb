@@ -68,7 +68,9 @@ export function renderIndicador(item, config) {
 
     const header = document.createElement('div');
     header.className = 'indicator-card-header';
-    header.innerHTML = `<h3>${item.nome}</h3>`;
+    const h3 = document.createElement('h3');
+    h3.textContent = item.nome;
+    header.appendChild(h3);
     if (item.financiador_nome) {
         const badge = document.createElement('span');
         badge.className = 'indicator-financiador-badge';
@@ -191,11 +193,17 @@ export function renderField(field, fieldName) {
         field.options.forEach(option => {
             const div = document.createElement('div');
             div.className = 'radio-option';
-            div.innerHTML = `
-                <input type="radio" id="${fieldName}_${option.value}"
-                       name="${fieldName}" value="${option.value}">
-                <label for="${fieldName}_${option.value}">${option.label}</label>
-            `;
+            const inputId = `${fieldName}_${option.value}`;
+            const input = document.createElement('input');
+            input.type = 'radio';
+            input.id = inputId;
+            input.name = fieldName;
+            input.value = option.value;
+            const lbl = document.createElement('label');
+            lbl.setAttribute('for', inputId);
+            lbl.textContent = option.label;
+            div.appendChild(input);
+            div.appendChild(lbl);
             wrapper.appendChild(div);
         });
 
@@ -204,13 +212,22 @@ export function renderField(field, fieldName) {
             const div = document.createElement('div');
             div.className = 'checkbox-option';
             // Issue #3: data-area para auto-cálculo de total HA
-            const dataAreaAttr = (option.area !== undefined && option.area !== null)
-                ? ` data-area="${option.area}"` : '';
-            div.innerHTML = `
-                <input type="checkbox" id="${fieldName}_${option.value}"
-                       name="${fieldName}" value="${option.value}"${dataAreaAttr}>
-                <label for="${fieldName}_${option.value}">${option.label}${option.area ? ` (${Number(option.area).toLocaleString('pt-BR', {minimumFractionDigits: 0, maximumFractionDigits: 2})} ha)` : ''}</label>
-            `;
+            const inputId = `${fieldName}_${option.value}`;
+            const input = document.createElement('input');
+            input.type = 'checkbox';
+            input.id = inputId;
+            input.name = fieldName;
+            input.value = option.value;
+            if (option.area !== undefined && option.area !== null) {
+                input.dataset.area = String(option.area);
+            }
+            const lbl = document.createElement('label');
+            lbl.setAttribute('for', inputId);
+            lbl.textContent = option.area
+                ? `${option.label} (${Number(option.area).toLocaleString('pt-BR', {minimumFractionDigits: 0, maximumFractionDigits: 2})} ha)`
+                : option.label;
+            div.appendChild(input);
+            div.appendChild(lbl);
             wrapper.appendChild(div);
         });
     }

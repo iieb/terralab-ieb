@@ -129,7 +129,8 @@ export function abrirModalEquipeAdicional() {
     const modal = document.getElementById('modal-equipe-adicional');
     if (!modal) return;
     if (projetoId) {
-        loadOrganizacoesEquipeAdicional(projetoId);
+        loadOrganizacoesEquipeAdicional(projetoId)
+            .catch(err => console.error('Erro ao carregar organizações:', err));
     }
     modal.hidden = false;
     modal.setAttribute('aria-hidden', 'false');

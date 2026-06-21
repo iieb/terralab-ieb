@@ -74,9 +74,9 @@ function initProjetoCascade() {
 
         if (!projetoId) return;
 
-        loadAndSelectComponente(projetoId);
-        loadAndSelectEquipe(projetoId);
-        loadEquipeAdicional(projetoId, []);
+        loadAndSelectComponente(projetoId).catch(err => console.error('Falha ao carregar componente:', err));
+        loadAndSelectEquipe(projetoId).catch(err => console.error('Falha ao carregar equipe:', err));
+        loadEquipeAdicional(projetoId, []).catch(err => console.error('Falha ao carregar equipe adicional:', err));
     });
 }
 
@@ -98,7 +98,7 @@ function initComponenteCascade() {
         });
 
         if (!compId) return;
-        loadAndSelectAtividade(compId);
+        loadAndSelectAtividade(compId).catch(err => console.error('Falha ao carregar atividade:', err));
     });
 }
 
@@ -113,8 +113,8 @@ function initAtividadeCascade() {
             if (subatividadeGroup) subatividadeGroup.style.display = 'none';
             return;
         }
-        loadAndSelectSubatividade(atividadeId);
-        loadAndRenderIndicadores(projetoId, atividadeId, indicadoresConfig);
+        loadAndSelectSubatividade(atividadeId).catch(err => console.error('Falha ao carregar subatividade:', err));
+        loadAndRenderIndicadores(projetoId, atividadeId, indicadoresConfig).catch(err => console.error('Falha ao renderizar indicadores:', err));
     });
 }
 
