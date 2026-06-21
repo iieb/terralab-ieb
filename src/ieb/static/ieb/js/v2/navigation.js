@@ -42,14 +42,14 @@ export function initNavigationListeners() {
         btn2.addEventListener('click', () => {
             import('./validation.js').then(m => {
                 if (m.validateStep(1)) goToStep(2);
-            });
+            }).catch(err => console.error('Falha ao carregar validation.js:', err));
         });
     }
     if (btn3) {
         btn3.addEventListener('click', () => {
             import('./validation.js').then(m => {
                 if (m.validateStep(2)) goToStep(3);
-            });
+            }).catch(err => console.error('Falha ao carregar validation.js:', err));
         });
     }
     if (back1) back1.addEventListener('click', () => goToStep(1));

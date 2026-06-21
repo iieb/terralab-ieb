@@ -68,8 +68,12 @@ export async function hydrateBoundState(indicadoresConfig) {
 
         const targetStep = Number(boundState.step || 1);
         if (targetStep >= 1 && targetStep <= state.totalSteps) {
-            const { goToStep } = await import('./navigation.js');
-            goToStep(targetStep);
+            try {
+                const { goToStep } = await import('./navigation.js');
+                goToStep(targetStep);
+            } catch (impErr) {
+                console.error('Falha ao carregar navigation.js para hidratação:', impErr);
+            }
         }
 
         // Destacar campos com erro de validação (D18)

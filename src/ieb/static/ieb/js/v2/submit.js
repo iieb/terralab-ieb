@@ -47,7 +47,7 @@ export function showValidationModal(errors) {
                     const el = document.getElementById('id_' + err.field);
                     if (el) { el.focus(); el.scrollIntoView({ behavior: 'smooth', block: 'center' }); }
                 }, 150);
-            });
+            }).catch(impErr => console.error('Falha ao carregar navigation.js:', impErr));
         });
         list.appendChild(li);
     });
@@ -72,7 +72,7 @@ export function showValidationModal(errors) {
                 const el = document.getElementById('id_' + first.field);
                 if (el) { el.focus(); el.scrollIntoView({ behavior: 'smooth', block: 'center' }); }
             }, 150);
-        });
+        }).catch(impErr => console.error('Falha ao carregar navigation.js:', impErr));
     });
     box.appendChild(btn);
 
@@ -111,7 +111,7 @@ export function initSubmitHandler() {
         const di = document.getElementById('id_data_inicio');
         const df = document.getElementById('id_data_final');
         if (di && df && di.value && df.value && df.value < di.value) {
-            if (!errors.find(e => e.field === 'data_final')) {
+            if (!errors.find(errItem => errItem.field === 'data_final')) {
                 errors.push({ field: 'data_final', step: 1, label: 'Data final anterior à data de início' });
                 if (firstErrorStep === null) firstErrorStep = 1;
             }

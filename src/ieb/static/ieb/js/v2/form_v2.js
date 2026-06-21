@@ -109,7 +109,8 @@ function initAtividadeCascade() {
         const atividadeId = this.value;
         const projetoId = document.getElementById('id_projeto').value;
         if (!atividadeId) {
-            document.getElementById('subatividade-group').style.display = 'none';
+            const subatividadeGroup = document.getElementById('subatividade-group');
+            if (subatividadeGroup) subatividadeGroup.style.display = 'none';
             return;
         }
         loadAndSelectSubatividade(atividadeId);

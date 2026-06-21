@@ -49,7 +49,7 @@ export async function loadAndRenderIndicadores(projetoId, atividadeId, indicador
 export function applyIndicadoresValores(valores) {
     if (!valores || typeof valores !== 'object') return;
     Object.entries(valores).forEach(([key, value]) => {
-        document.querySelectorAll(`[name^="${key}"]`).forEach(input => {
+        document.querySelectorAll(`[name="${CSS.escape(key)}"]`).forEach(input => {
             if (input.type === 'checkbox') {
                 const list = Array.isArray(value) ? value.map(String) : [String(value)];
                 input.checked = list.includes(String(input.value));

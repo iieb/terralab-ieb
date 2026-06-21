@@ -32,7 +32,7 @@ export function renderUsuariosAdicionaisSelecionados() {
     usuariosAdicionaisSelecionados.forEach((info, userId) => {
         const input = document.createElement('input');
         input.type = 'hidden';
-        input.name = 'equipe_adicional';
+        input.name = 'usuarios_adicionais';
         input.value = userId;
         inputs.appendChild(input);
 
