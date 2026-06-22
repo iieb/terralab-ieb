@@ -22,6 +22,16 @@ export function validateStep(step) {
             markValid(field);
         }
     });
+    // D07: validar campos com minlength (ex.: descrição = 80 chars)
+    stepEl.querySelectorAll('[minlength]').forEach(field => {
+        const min = parseInt(field.getAttribute('minlength'), 10);
+        if (field.value.trim() && field.value.trim().length < min) {
+            markInvalid(field);
+            valid = false;
+        } else if (field.value.trim()) {
+            markValid(field);
+        }
+    });
     // Re-verifica intervalo de datas para step 1
     if (step === 1) {
         const di = document.getElementById('id_data_inicio');

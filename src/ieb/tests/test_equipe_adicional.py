@@ -155,7 +155,7 @@ class EquipeAdicionalUsuariosModalTests(TestCase):
 
     def test_salvar_rascunho_com_usuarios_adicionais_preserva_descricao_livre(self):
         self.client.force_login(self.autor)
-        descricao_livre = 'Texto livre digitado pelo usuário; não pode receber equipe adicional.'
+        descricao_livre = 'Texto livre digitado pelo usuário; não pode receber equipe adicional nesta atividade.'
 
         resp = self.client.post(
             reverse('atividade_registro_v2'),
@@ -185,7 +185,7 @@ class EquipeAdicionalUsuariosModalTests(TestCase):
 
     def test_finalizar_com_usuarios_adicionais_converte_e_ignora_user_de_outro_projeto(self):
         self.client.force_login(self.autor)
-        descricao_livre = 'Finalização com usuários adicionais sem contaminar descrição.'
+        descricao_livre = 'Finalização com usuários adicionais sem contaminar a descrição livre do formulário.'
 
         resp = self.client.post(
             reverse('atividade_registro_v2'),

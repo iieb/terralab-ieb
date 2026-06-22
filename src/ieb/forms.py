@@ -69,8 +69,14 @@ class AtividadeRegistroForm(forms.ModelForm):
         self.fields['local'].required = False
 
         self.fields['descricao'].widget.attrs.update({
-        'placeholder': 'Descreva a atividade realizada'
+        'placeholder': 'Ex.: Reunião com lideranças da TI Yanomami sobre demarcação. Participaram 12 pessoas. Discutimos encaminhamentos para o relatório de impacto ambiental.',
+        'minlength': 80,
     })
+        self.fields['descricao'].help_text = (
+            'Descreva a atividade com no mínimo 80 caracteres. '
+            'Inclua: o que foi feito, público participante, '
+            'principais resultados e observações relevantes.'
+        )
         self.fields['local'].widget.attrs.update({
         'placeholder': 'Indique o local em que a atividade foi realizada. Aldeia - Terra Indígena'
     })
