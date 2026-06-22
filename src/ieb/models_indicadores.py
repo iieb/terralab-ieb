@@ -1,6 +1,14 @@
 from django.db import models
 
 from .models_projetos import Financiador, Atividade
+from .models_registros import AtividadeRegistro
+from .models_areas import Area, AreasProtegidas
+from .models_resultados import (
+    Pessoas, Organizacoes, Evento, Rede, PequenoProjeto, Fundo, Leis,
+)
+from .models_produtos import (
+    Planos, Parcerias, Mobilizados, Produtos, Contratos,
+)
 
 
 # GESTÃO DE PROJETOS - INDICADORES/METAS/REGISTROS
