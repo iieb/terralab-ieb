@@ -32,7 +32,7 @@ function validateMinLengthField(field, allowEmpty = false) {
     return true;
 }
 
-export function validateStep(step) {
+export function validateStep(step, strictMode = false) {
     const stepEl = document.getElementById(`step-${step}`);
     if (!stepEl) return true;
     const required = stepEl.querySelectorAll('[required]');
@@ -46,10 +46,10 @@ export function validateStep(step) {
         }
     });
     // D07: validar campos com minlength (ex.: descrição = 80 chars)
-    // allowEmpty=false — step navigation deve barrar vazio para campos
-    // que são obrigatórios no fluxo de finalização
+    // strictMode=true: bloqueia vazio (no submit)
+    // strictMode=false: só bloqueia se há conteúdo < min (na navegação entre steps)
     stepEl.querySelectorAll('[minlength]').forEach(field => {
-        if (!validateMinLengthField(field)) valid = false;
+        if (!validateMinLengthField(field, !strictMode)) valid = false;
     });
     // Re-verifica intervalo de datas para step 1
     if (step === 1) {
