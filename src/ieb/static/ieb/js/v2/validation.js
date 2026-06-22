@@ -2,6 +2,7 @@
  * validation.js — Validação por step + validação em tempo real
  *
  * Issue #7: extraído de script_v2.js (linhas 68-103, 846-867).
+ * D07: adicionado validateMinLengthField + listeners para [minlength]
  *
  * Exports:
  *   - validateStep(step): valida campos required de uma etapa
@@ -9,7 +10,29 @@
  *   - validateDatas(): validação específica de data_final >= data_inicio
  *   - initValidationListeners(): listeners de change nos required + datas
  */
-export function validateStep(step) {
+
+// D07: helper reutilizável para validação de minlength
+function validateMinLengthField(field, allowEmpty = false) {
+    const value = field.value.trim();
+    const min = parseInt(field.getAttribute('minlength'), 10);
+    if (Number.isNaN(min)) return true;
+
+    if (!value) {
+        if (allowEmpty) return true;
+        markInvalid(field);
+        return false;
+    }
+
+    if (value.length < min) {
+        markInvalid(field);
+        return false;
+    }
+
+    markValid(field);
+    return true;
+}
+
+export function validateStep(step, strictMode = false) {
     const stepEl = document.getElementById(`step-${step}`);
     if (!stepEl) return true;
     const required = stepEl.querySelectorAll('[required]');
@@ -21,6 +44,12 @@ export function validateStep(step) {
         } else {
             markValid(field);
         }
+    });
+    // D07: validar campos com minlength (ex.: descrição = 80 chars)
+    // strictMode=true: bloqueia vazio (no submit)
+    // strictMode=false: só bloqueia se há conteúdo < min (na navegação entre steps)
+    stepEl.querySelectorAll('[minlength]').forEach(field => {
+        if (!validateMinLengthField(field, !strictMode)) valid = false;
     });
     // Re-verifica intervalo de datas para step 1
     if (step === 1) {
@@ -70,6 +99,11 @@ export function initValidationListeners() {
     // Validação em tempo real nos campos required da etapa 1
     document.querySelectorAll('#step-1 [required]').forEach(field => {
         field.addEventListener('change', () => field.value.trim() ? markValid(field) : markInvalid(field));
+    });
+
+    // D07: validação em tempo real para campos com minlength
+    document.querySelectorAll('[minlength]').forEach(field => {
+        field.addEventListener('input', () => validateMinLengthField(field));
     });
 
     // Validação em tempo real de datas
