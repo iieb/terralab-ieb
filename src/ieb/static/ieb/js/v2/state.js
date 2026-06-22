@@ -22,6 +22,7 @@ export const FIELD_STEP_MAP = {
     'data_inicio':       { step: 1, label: 'Data de início' },
     'data_final':        { step: 1, label: 'Data de encerramento' },
     'local':             { step: 1, label: 'Local de realização' },
+    'regiao':            { step: 1, label: 'Região' },
     'descricao':         { step: 2, label: 'Descrição da atividade' },
     'email_organizacao': { step: 3, label: 'E-mail para notificação' },
 };
