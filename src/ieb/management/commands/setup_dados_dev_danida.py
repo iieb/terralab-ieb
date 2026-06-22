@@ -19,6 +19,7 @@ from ieb.models import (
     Instituicao,
     MembroEquipe,
     Meta,
+    OIsRegional,
     Programa,
     Projeto,
     ProjetoIndicador,
@@ -160,6 +161,17 @@ class Command(BaseCommand):
                         f'metas_export.json não encontrado em {metas_json} — metas não importadas'
                     )
                 )
+
+        # D14: seed de OIsRegional (SULAM e RR — valores iniciais)
+        _regioes = [
+            {'ois_reg': 'Amazônia Sul', 'ois_reg_sigla': 'SULAM', 'endereco': '', 'cnpj': '', 'nome_repr': '', 'cargo': ''},
+            {'ois_reg': 'Roraima', 'ois_reg_sigla': 'RR', 'endereco': '', 'cnpj': '', 'nome_repr': '', 'cargo': ''},
+        ]
+        for reg_data in _regioes:
+            OIsRegional.objects.get_or_create(
+                ois_reg_sigla=reg_data['ois_reg_sigla'],
+                defaults=reg_data,
+            )
 
         self.stdout.write(
             self.style.SUCCESS('Dados mínimos Danida/Dinamarca criados/atualizados com sucesso.')
