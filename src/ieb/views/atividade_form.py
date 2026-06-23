@@ -1,4 +1,5 @@
 from django.contrib import messages
+from django.contrib.auth.decorators import login_required
 from django.db import transaction
 from django.shortcuts import redirect, render
 
@@ -247,3 +248,14 @@ def _atividade_registro_process(request, template='atividade_registro_form.html'
         'erros_indicadores': erros_indicadores,
         'erros_fields': erros_fields,
     })
+
+
+@login_required
+def atividade_registro_view(request):
+    return _atividade_registro_process(request, template='atividade_registro_form.html')
+
+
+@login_required
+def atividade_registro_view_v2(request):
+    """Versão v2 do formulário de registro — mesmo processamento, novo template."""
+    return _atividade_registro_process(request, template='atividade_registro_form_v2.html')

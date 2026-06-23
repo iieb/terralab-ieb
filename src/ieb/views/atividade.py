@@ -72,14 +72,6 @@ from .atividade_form import *  # noqa: F401, F403
 from .atividade_status import *  # noqa: F401, F403
 
 
-@login_required
-def atividade_registro_view(request):
-    return _atividade_registro_process(request, template='atividade_registro_form.html')
-
-@login_required
-def atividade_registro_view_v2(request):
-    """Versão v2 do formulário de registro — mesmo processamento, novo template."""
-    return _atividade_registro_process(request, template='atividade_registro_form_v2.html')
 
 
 
