@@ -1,5 +1,5 @@
 from django import forms
-from .models import AtividadeRegistro, Meta, Indicador, Projeto, Subatividade, OIsRegional
+from .models import AtividadeRegistro, Meta, Indicador, Projeto, Subatividade
 
 class AtividadeRegistroForm(forms.ModelForm):
     indicadores = forms.ModelMultipleChoiceField(
@@ -22,7 +22,7 @@ class AtividadeRegistroForm(forms.ModelForm):
             'projeto', 'componente', 'atividade', 'subatividade', 'equipe_projeto',
             'data_inicio', 'data_final', 'desafios', 'propostas',
             'sucesso', 'melhores_praticas', 'equipe_adicional',
-            'descricao', 'local', 'regiao', 'comentarios',
+            'descricao', 'local', 'comentarios',
             'email_organizacao'
         ]
         widgets = {
@@ -67,17 +67,11 @@ class AtividadeRegistroForm(forms.ModelForm):
         self.fields['data_final'].required = False
         self.fields['descricao'].required = False
         self.fields['local'].required = False
-        # D14: região como select de OIsRegional — opcional para rascunho
-        self.fields['regiao'].required = False
-        self.fields['regiao'].queryset = OIsRegional.objects.all().order_by('ois_reg')
-        self.fields['regiao'].empty_label = 'Selecione a região'
-
         self.fields['descricao'].widget.attrs.update({
         'placeholder': 'Ex.: Reunião com lideranças da TI Yanomami sobre demarcação. Participaram 12 pessoas. Discutimos encaminhamentos para o relatório de impacto ambiental.',
-        'minlength': 80,
     })
         self.fields['descricao'].help_text = (
-            'Descreva a atividade com no mínimo 80 caracteres. '
+            'Descreva a atividade idealmente com pelo menos 80 caracteres. '
             'Inclua: o que foi feito, público participante, '
             'principais resultados e observações relevantes.'
         )

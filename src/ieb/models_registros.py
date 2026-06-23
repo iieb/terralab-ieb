@@ -43,13 +43,6 @@ class AtividadeRegistro(models.Model):
     melhores_praticas = models.CharField(max_length=255, blank=True)
     descricao = models.TextField(blank=True)  # A1 v2: rascunho pode ter descrição vazia
     local = models.CharField(max_length=255, blank=True)  # A1 v2: rascunho pode ter local vazio
-    # D14: região derivada de lista de seleção (CIR) — FK para OIsRegional
-    regiao = models.ForeignKey(
-        'OIsRegional',
-        on_delete=models.SET_NULL,
-        null=True,
-        blank=True,
-    )
     comentarios = models.TextField(blank=True)
     email_organizacao = models.EmailField(max_length=255, blank=True, null=True)
     usuario = models.ForeignKey(

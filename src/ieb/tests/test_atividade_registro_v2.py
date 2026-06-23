@@ -403,7 +403,7 @@ class AtividadeRegistroV2SmokeDataTest(TestCase):
             'atividade': atividade.pk,
             'data_inicio': '2026-05-01',
             'data_final': '2026-05-02',
-            'descricao': 'Registro com equipe derivada automaticamente para teste de validacao do formulario v2.',
+            'descricao': 'Registro com equipe derivada automaticamente.',
             'local': 'Local de teste',
             'email_organizacao': 'autor@example.org',
         }
@@ -411,7 +411,7 @@ class AtividadeRegistroV2SmokeDataTest(TestCase):
         response = self.client.post(reverse('atividade_registro_v2'), payload)
 
         self.assertEqual(response.status_code, 302)
-        registro = AtividadeRegistro.objects.get(descricao='Registro com equipe derivada automaticamente para teste de validacao do formulario v2.')
+        registro = AtividadeRegistro.objects.get(descricao='Registro com equipe derivada automaticamente.')
         self.assertIsNotNone(registro.equipe_projeto)
         self.assertEqual(registro.usuario, self.user)
 
@@ -461,7 +461,7 @@ class AtividadeRegistroV2SmokeDataTest(TestCase):
             'atividade': atividade.pk,
             'data_inicio': '2026-06-01',
             'data_final': '2026-06-02',
-            'descricao': 'Registro de user com MembroEquipe D2 para teste de derivacao automatica de equipe.',
+            'descricao': 'Registro de user com MembroEquipe D2.',
             'local': 'Local de teste',
             'email_organizacao': 'autor@example.org',
         }
@@ -469,7 +469,7 @@ class AtividadeRegistroV2SmokeDataTest(TestCase):
         response = self.client.post(reverse('atividade_registro_v2'), payload)
 
         self.assertEqual(response.status_code, 302)
-        registro = AtividadeRegistro.objects.get(descricao='Registro de user com MembroEquipe D2 para teste de derivacao automatica de equipe.')
+        registro = AtividadeRegistro.objects.get(descricao='Registro de user com MembroEquipe D2.')
         self.assertIsNotNone(registro.equipe_projeto)
         self.assertEqual(registro.usuario, self.user)
 
@@ -486,7 +486,7 @@ class AtividadeRegistroV2SmokeDataTest(TestCase):
             'atividade': atividade.pk,
             'data_inicio': '2026-06-10',
             'data_final': '2026-06-11',
-            'descricao': 'Registro com derivacao automatica de equipe_projeto para user com MembroEquipe D2.',
+            'descricao': 'Registro com derivacao automatica de equipe_projeto.',
             'local': 'Local de teste',
             'email_organizacao': 'autor@example.org',
         }
@@ -494,7 +494,7 @@ class AtividadeRegistroV2SmokeDataTest(TestCase):
         response = self.client.post(reverse('atividade_registro_v2'), payload)
 
         self.assertEqual(response.status_code, 302)
-        registro = AtividadeRegistro.objects.get(descricao='Registro com derivacao automatica de equipe_projeto para user com MembroEquipe D2.')
+        registro = AtividadeRegistro.objects.get(descricao='Registro com derivacao automatica de equipe_projeto.')
         self.assertEqual(registro.usuario, self.user)
         self.assertIsNotNone(registro.equipe_projeto)
 
@@ -512,7 +512,7 @@ class AtividadeRegistroV2SmokeDataTest(TestCase):
             'equipe_projeto': equipe_projeto.pk,
             'data_inicio': '2026-03-01',
             'data_final': '2026-03-02',
-            'descricao': 'Atividade de teste de autoria para verificar atribuicao de usuario logado no registro.',
+            'descricao': 'Atividade de teste de autoria.',
             'local': 'Local de teste',
             'email_organizacao': 'autor@example.org',
         }
@@ -520,7 +520,7 @@ class AtividadeRegistroV2SmokeDataTest(TestCase):
         response = self.client.post(reverse('atividade_registro_v2'), payload)
 
         self.assertEqual(response.status_code, 302)
-        registro = AtividadeRegistro.objects.get(descricao='Atividade de teste de autoria para verificar atribuicao de usuario logado no registro.')
+        registro = AtividadeRegistro.objects.get(descricao='Atividade de teste de autoria.')
         self.assertEqual(registro.usuario, self.user)
 
     def test_post_invalido_v2_preserva_campos_basicos_e_nao_cria_registro(self):

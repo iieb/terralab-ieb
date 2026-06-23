@@ -56,7 +56,7 @@ class FormV2CriarRascunhoFinalizarTest(TestCase):
             'atividade': str(atv.pk),
             'data_inicio': '2026-01-01',
             'data_final': '2026-01-10',
-            'descricao': 'Descrição de teste para validacao do formulario v2 com pelo menos oitenta caracteres.',
+            'descricao': 'desc',
             'local': 'L',
             'email_organizacao': 'a@b.com',
         }
@@ -72,7 +72,7 @@ class FormV2CriarRascunhoFinalizarTest(TestCase):
         # A1 v2 (2026-06-10): Salvar Rascunho fica no form v2 (200), não
         # redireciona para o detalhe. Critério: registro criado como rascunho.
         self.assertIn(r.status_code, [200, 302])
-        reg = AtividadeRegistro.objects.get(descricao='Descrição de teste para validacao do formulario v2 com pelo menos oitenta caracteres.')
+        reg = AtividadeRegistro.objects.get(descricao='desc')
         self.assertEqual(reg.status, 'rascunho')
         self.assertIsNone(reg.finalizado_em)
 
@@ -93,28 +93,28 @@ class FormV2CriarRascunhoFinalizarTest(TestCase):
     def test_post_botao_finalizar_cria_finalizado(self):
         self.client.force_login(self.user)
         payload = self._payload_valido()
-        payload['descricao'] = 'Descricao final para teste de finalizacao do formulario v2 do IEB com validacao completa.'
+        payload['descricao'] = 'desc-final'
         payload['submit_action'] = 'finalizar'
         r = self.client.post(
             reverse('atividade_registro_v2'),
             data=payload, HTTP_HOST='localhost',
         )
         self.assertEqual(r.status_code, 302)
-        reg = AtividadeRegistro.objects.get(descricao='Descricao final para teste de finalizacao do formulario v2 do IEB com validacao completa.')
+        reg = AtividadeRegistro.objects.get(descricao='desc-final')
         self.assertEqual(reg.status, 'finalizado')
         self.assertIsNotNone(reg.finalizado_em)
 
     def test_post_sem_botao_continua_sendo_rascunho(self):
         self.client.force_login(self.user)
         payload = self._payload_valido()
-        payload['descricao'] = 'Descricao default para teste de comportamento legado sem botao no formulario v2.'
+        payload['descricao'] = 'desc-default'
         # sem submit_action — comportamento legado
         r = self.client.post(
             reverse('atividade_registro_v2'),
             data=payload, HTTP_HOST='localhost',
         )
         self.assertEqual(r.status_code, 302)
-        reg = AtividadeRegistro.objects.get(descricao='Descricao default para teste de comportamento legado sem botao no formulario v2.')
+        reg = AtividadeRegistro.objects.get(descricao='desc-default')
         self.assertEqual(reg.status, 'rascunho')
 
     def test_salvar_rascunho_aceita_payload_minimo_com_projeto(self):
@@ -300,7 +300,7 @@ class A1ViewsTransicoesTest(TestCase):
                 'atividade': str(self.atv.pk),
                 'data_inicio': '2026-01-01',
                 'data_final': '2026-01-10',
-                'descricao': 'Rascunho editado para teste de persistencia de indicadores na edicao do formulario v2.',
+                'descricao': 'rasc editado',
                 'local': 'L',
                 'email_organizacao': 'test@example.com',
                 f'indicadores_{ind.pk}_total_pessoas': '25',
@@ -343,7 +343,7 @@ class A1ViewsTransicoesTest(TestCase):
                 'atividade': str(self.atv.pk),
                 'data_inicio': '2026-01-01',
                 'data_final': '2026-01-10',
-                'descricao': 'Rascunho com indicadores para teste de persistencia apos finalizacao do formulario v2.',
+                'descricao': 'rasc com indicadores',
                 'local': 'L',
                 'email_organizacao': 'test@example.com',
                 f'indicadores_{ind.pk}_total_pessoas': '25',
@@ -397,7 +397,7 @@ class A1ViewsTransicoesTest(TestCase):
                 'atividade': str(self.atv.pk),
                 'data_inicio': '2026-01-01',
                 'data_final': '2026-01-10',
-                'descricao': 'Rascunho com indicadores para teste de persistencia apos finalizacao do formulario v2.',
+                'descricao': 'rasc com indicadores',
                 'local': 'L',
                 'email_organizacao': 'test@example.com',
                 # Mesmos valores do indicador original — _salvar_indicadores deleta+recria
@@ -600,7 +600,7 @@ class A1ViewsTransicoesTest(TestCase):
             'atividade': str(self.atv.pk),
             'data_inicio': '2026-03-01',
             'data_final': '2026-03-15',
-            'descricao': 'Rascunho atualizado para teste de edicao e persistencia no formulario v2 do IEB.',
+            'descricao': 'rasc-atualizado',
             'local': 'Local novo',
             'submit_action': 'salvar_rascunho',
         }
@@ -610,7 +610,7 @@ class A1ViewsTransicoesTest(TestCase):
         )
         self.rascunho.refresh_from_db()
         self.assertEqual(self.rascunho.status, 'rascunho')
-        self.assertEqual(self.rascunho.descricao, 'Rascunho atualizado para teste de edicao e persistencia no formulario v2 do IEB.')
+        self.assertEqual(self.rascunho.descricao, 'rasc-atualizado')
         self.assertIsNone(self.rascunho.finalizado_em)
 
     def test_post_edicao_finalizar_muda_status(self):
@@ -622,7 +622,7 @@ class A1ViewsTransicoesTest(TestCase):
             'atividade': str(self.atv.pk),
             'data_inicio': '2026-03-01',
             'data_final': '2026-03-15',
-            'descricao': 'Rascunho finalizado para teste de transicao de estado no formulario v2 do IEB completo.',
+            'descricao': 'rasc-finalizado',
             'local': 'L',
             'email_organizacao': 'a@b.com',
             'submit_action': 'finalizar',
@@ -647,7 +647,7 @@ class A1ViewsTransicoesTest(TestCase):
             'atividade': str(self.atv.pk),
             'data_inicio': '2026-03-01',
             'data_final': '2026-03-15',
-            'descricao': 'Registro editado pelo administrador para teste de edicao no formulario v2 do IEB.',
+            'descricao': 'editado-pelo-admin',
             'local': 'L',
             'submit_action': 'salvar_rascunho',
         }
@@ -656,7 +656,7 @@ class A1ViewsTransicoesTest(TestCase):
             data=payload, HTTP_HOST='localhost',
         )
         self.rascunho.refresh_from_db()
-        self.assertEqual(self.rascunho.descricao, 'Registro editado pelo administrador para teste de edicao no formulario v2 do IEB.')
+        self.assertEqual(self.rascunho.descricao, 'editado-pelo-admin')
         self.assertEqual(self.rascunho.status, 'rascunho')
 
     def test_post_edicao_nao_duplica_registro(self):
@@ -669,7 +669,7 @@ class A1ViewsTransicoesTest(TestCase):
             'atividade': str(self.atv.pk),
             'data_inicio': '2026-03-01',
             'data_final': '2026-03-15',
-            'descricao': 'Atualizacao de rascunho para teste de edicao via formulario v2 do IEB pelo administrador.',
+            'descricao': 'update',
             'local': 'L',
             'submit_action': 'salvar_rascunho',
         }
@@ -898,7 +898,7 @@ class EmailFinalizarA1Test(TestCase):
                     'atividade': str(self.atv.pk),
                     'data_inicio': '2026-01-01',
                     'data_final': '2026-01-10',
-                    'descricao': 'Registro finalizado para teste de envio de email com dois destinatarios no formulario v2.', 'local': 'L',
+                    'descricao': 'r-fin', 'local': 'L',
                     'email_organizacao': 'org@parceiro.org',
                     'submit_action': 'finalizar',
                 }
@@ -1228,7 +1228,7 @@ class A1V21BugRegressaoTests(TestCase):
             'atividade': str(self.atv.pk),
             'data_inicio': '2026-01-01',
             'data_final': '2026-01-10',
-            'descricao': 'Atividade de teste para verificacao de criacao de rascunho e finalizacao no formulario v2.',
+            'descricao': 'Atividade de teste',
             'local': 'Local teste',
             'email_organizacao': 'test@org.br',
             'submit_action': 'finalizar',
