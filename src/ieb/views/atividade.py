@@ -1,4 +1,3 @@
-import json
 import logging
 
 logger = logging.getLogger(__name__)
@@ -9,7 +8,6 @@ from django.db.models import Count, Q
 from django.db.models.functions import TruncMonth
 from django.http import HttpResponseForbidden, JsonResponse
 from django.contrib import messages
-from django.contrib.auth import get_user_model
 from django.contrib.auth.decorators import login_required
 from django.views.decorators.http import require_POST
 from django.core.exceptions import ValidationError
@@ -21,13 +19,12 @@ from ..models import (
     AtividadeRegistro, AtividadeRegistroFoto, AtividadeRegistroListaPresenca,
     MembroEquipe, Instituicao,
     Pessoas, Organizacoes, Area, AreasProtegidas, Evento, Rede, PequenoProjeto, Fundo,
-    Leis, Planos, Parceria, Parcerias, Plano, PlanoHistorico,
+    Leis, Planos, Parceria, Parcerias, Plano,
     TIs, UC, PA, TUC,
     Produtos, Produto, Contrato, Contratos,
-    Lei, LeiHistorico, Mobilizados, Modelo, AtividadeRegistroModelo,
+    Lei, Mobilizados, Modelo, AtividadeRegistroModelo,
     FOCO_CHOICES,
     REDE_TIPO_CHOICES,
-    INDICADOR_TIPO_CHOICES,
 )
 from ..utils.permissoes import (
     pode_editar_rascunho,
@@ -67,21 +64,8 @@ from .atividade_indicadores import (  # noqa: F401
 )
 
 
-
-from django.views.decorators.csrf import csrf_exempt
-import unicodedata
-import re
-from decimal import Decimal, InvalidOperation
 from django.db import transaction
-from django.core.mail import send_mail
-from django.core.exceptions import ObjectDoesNotExist
-from django.conf import settings
-from django.template.loader import render_to_string
-from xhtml2pdf import pisa
-from django.core.mail import EmailMessage
-from django.core.mail.backends.smtp import EmailBackend
-import os
-from io import BytesIO
+
 
 @login_required
 def atividade_registro_view(request):
