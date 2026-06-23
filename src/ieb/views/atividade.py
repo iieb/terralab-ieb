@@ -525,6 +525,23 @@ def _render_sem_equipe_response(request):
     }, status=403)
 
 
+def _validar_campos_obrigatorios_finalizacao(form):
+    required_fields = {
+        'projeto': 'Projeto é obrigatório para finalizar.',
+        'componente': 'Componente é obrigatório para finalizar.',
+        'atividade': 'Atividade é obrigatório para finalizar.',
+        'data_inicio': 'Data de início é obrigatória para finalizar.',
+        'data_final': 'Data de encerramento é obrigatória para finalizar.',
+        'descricao': 'Descrição é obrigatória para finalizar.',
+        'local': 'Local de realização é obrigatório para finalizar.',
+        'email_organizacao': 'E-mail para notificação é obrigatório para finalizar.',
+    }
+    for field_name, error_msg in required_fields.items():
+        value = form.data.get(field_name, '').strip() if hasattr(form.data, 'get') else ''
+        if not value:
+            form.add_error(field_name, error_msg)
+
+
 def _atividade_registro_process(request, template='atividade_registro_form.html'):
     sem_equipe_response = _render_sem_equipe_response(request)
     if sem_equipe_response is not None:
@@ -550,20 +567,7 @@ def _atividade_registro_process(request, template='atividade_registro_form.html'
         # para submit_action vazio (comportamento legado do form v1), validamos
         # manualmente os campos obrigatórios.
         if submit_action in ('finalizar', ''):
-            required_fields = {
-                'projeto': 'Projeto é obrigatório para finalizar.',
-                'componente': 'Componente é obrigatório para finalizar.',
-                'atividade': 'Atividade é obrigatório para finalizar.',
-                'data_inicio': 'Data de início é obrigatória para finalizar.',
-                'data_final': 'Data de encerramento é obrigatória para finalizar.',
-                'descricao': 'Descrição é obrigatória para finalizar.',
-                'local': 'Local de realização é obrigatório para finalizar.',
-                'email_organizacao': 'E-mail para notificação é obrigatório para finalizar.',
-            }
-            for field_name, error_msg in required_fields.items():
-                value = form.data.get(field_name, '').strip() if hasattr(form.data, 'get') else ''
-                if not value:
-                    form.add_error(field_name, error_msg)
+            _validar_campos_obrigatorios_finalizacao(form)
 
         if form.is_valid():
             # D2 G1: verificar se user pode criar no projeto selecionado
