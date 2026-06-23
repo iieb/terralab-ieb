@@ -562,6 +562,41 @@ def _parse_float(v):
         return None
 
 
+def _new_indicadores_maps():
+    return {
+        'pessoas_map': {},
+        'organizacoes_map': {},
+        'area_map': {},
+        'areas_protegidas_map': {},
+        'eventos_map': {},
+        'redes_map': {},
+        'pequenos_projetos_map': {},
+        'fundos_map': {},
+        'planos_map': {},
+        'parcerias_map': {},
+        'produtos_map': {},
+        'contratos_map': {},
+        'leis_map': {},
+        'mobilizados_map': {},
+        'modelos_map': {},
+        'indicadores_por_id': {},
+        'fin_pessoas_map': {},
+        'fin_organizacoes_map': {},
+        'fin_area_map': {},
+        'fin_areas_protegidas_map': {},
+        'fin_eventos_map': {},
+        'fin_redes_map': {},
+        'fin_pequenos_projetos_map': {},
+        'fin_fundos_map': {},
+        'fin_parcerias_map': {},
+        'fin_produtos_map': {},
+        'fin_contratos_map': {},
+        'fin_leis_map': {},
+        'fin_mobilizados_map': {},
+        'indicadores_fin_por_id': {},
+    }
+
+
 def _atividade_registro_process(request, template='atividade_registro_form.html'):
     sem_equipe_response = _render_sem_equipe_response(request)
     if sem_equipe_response is not None:
@@ -611,39 +646,36 @@ def _atividade_registro_process(request, template='atividade_registro_form.html'
 
                 _salvar_anexos_atividade(atividade_registro, request.FILES)
 
-                # One dict per indicador_id, keyed by tipo
-                pessoas_map          = {}  # {id: {total_pessoas, homens, mulheres, jovens, ...}}
-                organizacoes_map     = {}  # {id: {total_organizacoes, org_sc, org_ind, org_ext, foco}}
-                area_map             = {}  # {id: {ha_restrito, tis, ucs, pas, tucs}}
-                areas_protegidas_map = {}  # {id: {tis, ucs, pas, tucs}}
-                eventos_map          = {}  # {id: {formacoes, seminarios, encontros, reunioes, participantes}}
-                redes_map            = {}  # {id: {nome, tipo, quantidade}}
-                pequenos_projetos_map = {} # {id: {quantidade, tipo, tema, valor_total}}
-                fundos_map           = {}  # {id: {quantidade, valor_total, tipo}}
-                planos_map           = {}  # {id: {situacao_nova, plano_id}}
-                parcerias_map        = {}  # {id: {parcerias: [ids]}}
-                produtos_map         = {}  # {id: {produtos: [ids]}}
-                contratos_map        = {}  # {id: {contratos: [ids]}}
-                leis_map             = {}  # {id: {leis: [ids]}}
-                mobilizados_map      = {}  # {id: {valor_mobilizado, tipo_apoio, fonte_apoio}}
-                modelos_map          = {}  # {id: {modelos: [], status: {}}}
-                indicadores_por_id   = {}  # {id: Indicador obj}
-
-                # Parallel maps for IndicadorFinanciador (fin_ prefix)
-                fin_pessoas_map          = {}
-                fin_organizacoes_map     = {}
-                fin_area_map             = {}
-                fin_areas_protegidas_map = {}
-                fin_eventos_map          = {}
-                fin_redes_map            = {}
-                fin_pequenos_projetos_map = {}
-                fin_fundos_map           = {}
-                fin_parcerias_map        = {}
-                fin_produtos_map         = {}
-                fin_contratos_map        = {}
-                fin_leis_map             = {}
-                fin_mobilizados_map      = {}
-                indicadores_fin_por_id   = {}  # {id: IndicadorFinanciador obj}
+                maps = _new_indicadores_maps()
+                pessoas_map = maps['pessoas_map']
+                organizacoes_map = maps['organizacoes_map']
+                area_map = maps['area_map']
+                areas_protegidas_map = maps['areas_protegidas_map']
+                eventos_map = maps['eventos_map']
+                redes_map = maps['redes_map']
+                pequenos_projetos_map = maps['pequenos_projetos_map']
+                fundos_map = maps['fundos_map']
+                planos_map = maps['planos_map']
+                parcerias_map = maps['parcerias_map']
+                produtos_map = maps['produtos_map']
+                contratos_map = maps['contratos_map']
+                leis_map = maps['leis_map']
+                mobilizados_map = maps['mobilizados_map']
+                indicadores_por_id = maps['indicadores_por_id']
+                fin_pessoas_map = maps['fin_pessoas_map']
+                fin_organizacoes_map = maps['fin_organizacoes_map']
+                fin_area_map = maps['fin_area_map']
+                fin_areas_protegidas_map = maps['fin_areas_protegidas_map']
+                fin_eventos_map = maps['fin_eventos_map']
+                fin_redes_map = maps['fin_redes_map']
+                fin_pequenos_projetos_map = maps['fin_pequenos_projetos_map']
+                fin_fundos_map = maps['fin_fundos_map']
+                fin_parcerias_map = maps['fin_parcerias_map']
+                fin_produtos_map = maps['fin_produtos_map']
+                fin_contratos_map = maps['fin_contratos_map']
+                fin_leis_map = maps['fin_leis_map']
+                fin_mobilizados_map = maps['fin_mobilizados_map']
+                indicadores_fin_por_id = maps['indicadores_fin_por_id']
 
                 for key in request.POST:
                     if not key.startswith('indicadores_'):
