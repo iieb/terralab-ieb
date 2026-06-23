@@ -597,6 +597,34 @@ def _new_indicadores_maps():
     }
 
 
+def _create_m2m_result(Model, ar, ind_or_fin, data, is_fin_flag):
+    has_restrito = data.get('ha_restrito') is not None
+    has_m2m = any(data.get(f) for f in ('tis', 'ucs', 'pas', 'tucs'))
+    if not (has_restrito or has_m2m):
+        return
+    kw = {'atividade_registro': ar}
+    if is_fin_flag:
+        kw['indicador_financiador'] = ind_or_fin
+    else:
+        kw['indicador'] = ind_or_fin
+    if 'ha_restrito' in data and hasattr(Model, 'ha_restrito'):
+        kw['ha_restrito'] = data['ha_restrito']
+    inst = Model(**kw)
+    inst.save()
+    for field in ('tis', 'ucs', 'pas', 'tucs'):
+        if data.get(field):
+            getattr(inst, field).set(data[field])
+    if Model is Area:
+        total_ha = float(getattr(inst, 'ha_restrito', None) or 0)
+        total_ha += sum(float(x or 0) for x in inst.tis.values_list('area', flat=True))
+        total_ha += sum(float(x or 0) for x in inst.ucs.values_list('area', flat=True))
+        total_ha += sum(float(x or 0) for x in inst.pas.values_list('area', flat=True))
+        total_ha += sum(float(x or 0) for x in inst.tucs.values_list('area', flat=True))
+        Area.objects.filter(pk=inst.pk).update(total_ha=total_ha)
+    else:
+        inst.save()
+
+
 def _atividade_registro_process(request, template='atividade_registro_form.html'):
     sem_equipe_response = _render_sem_equipe_response(request)
     if sem_equipe_response is not None:
@@ -806,35 +834,6 @@ def _atividade_registro_process(request, template='atividade_registro_form.html'
                         if field_name == 'valor_mobilizado': d['valor_mobilizado'] = value
                         elif field_name == 'tipo_apoio': d['tipo_apoio'] = value
                         elif field_name == 'fonte_apoio': d['fonte_apoio'] = value
-
-                # ── Helper: create M2M result (Area / AreasProtegidas) ─────────
-                def _create_m2m_result(Model, ar, ind_or_fin, data, is_fin_flag):
-                    has_restrito = data.get('ha_restrito') is not None
-                    has_m2m = any(data.get(f) for f in ('tis', 'ucs', 'pas', 'tucs'))
-                    if not (has_restrito or has_m2m):
-                        return
-                    kw = {'atividade_registro': ar}
-                    if is_fin_flag:
-                        kw['indicador_financiador'] = ind_or_fin
-                    else:
-                        kw['indicador'] = ind_or_fin
-                    if 'ha_restrito' in data and hasattr(Model, 'ha_restrito'):
-                        kw['ha_restrito'] = data['ha_restrito']
-                    inst = Model(**kw)
-                    inst.save()
-                    for field in ('tis', 'ucs', 'pas', 'tucs'):
-                        if data.get(field):
-                            getattr(inst, field).set(data[field])
-
-                    if Model is Area:
-                        total_ha = float(getattr(inst, 'ha_restrito', None) or 0)
-                        total_ha += sum(float(x or 0) for x in inst.tis.values_list('area', flat=True))
-                        total_ha += sum(float(x or 0) for x in inst.ucs.values_list('area', flat=True))
-                        total_ha += sum(float(x or 0) for x in inst.pas.values_list('area', flat=True))
-                        total_ha += sum(float(x or 0) for x in inst.tucs.values_list('area', flat=True))
-                        Area.objects.filter(pk=inst.pk).update(total_ha=total_ha)
-                    else:
-                        inst.save()  # recalcula totais do model legado, quando houver
 
                 # ── Indicador base — criação dos objetos ────────────────────────
                 for ind_id, data in pessoas_map.items():
