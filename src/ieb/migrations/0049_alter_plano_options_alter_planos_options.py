@@ -6,7 +6,7 @@ from django.db import migrations
 class Migration(migrations.Migration):
 
     dependencies = [
-        ('ieb', '0046_remove_atividaderegistro_data_final_gte_data_inicio'),
+        ('ieb', '0048_remove_atividaderegistro_regiao'),
     ]
 
     operations = [
