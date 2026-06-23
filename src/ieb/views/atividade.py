@@ -516,13 +516,19 @@ def _render_form_v2_para_criacao(request, form, template, bound_state=None):
     })
 
 
-def _atividade_registro_process(request, template='atividade_registro_form.html'):
-    # D2 G1: bloquear formulário para usuário sem equipe
+def _render_sem_equipe_response(request):
     from ieb.utils.permissoes import user_pode_acessar_formulario
-    if not user_pode_acessar_formulario(request.user):
-        return render(request, 'ieb_sem_equipe.html', {
-            'usuario': request.user,
-        }, status=403)
+    if user_pode_acessar_formulario(request.user):
+        return None
+    return render(request, 'ieb_sem_equipe.html', {
+        'usuario': request.user,
+    }, status=403)
+
+
+def _atividade_registro_process(request, template='atividade_registro_form.html'):
+    sem_equipe_response = _render_sem_equipe_response(request)
+    if sem_equipe_response is not None:
+        return sem_equipe_response
 
     erros_indicadores = []
     erros_fields = []
