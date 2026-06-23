@@ -542,6 +542,12 @@ def _validar_campos_obrigatorios_finalizacao(form):
             form.add_error(field_name, error_msg)
 
 
+def _validar_usuario_pode_criar_no_projeto(form, user):
+    if form.instance.projeto_id:
+        if not user_pode_criar_no_projeto(user, form.instance.projeto):
+            form.add_error('projeto', 'Sua equipe não está vinculada a este projeto.')
+
+
 def _atividade_registro_process(request, template='atividade_registro_form.html'):
     sem_equipe_response = _render_sem_equipe_response(request)
     if sem_equipe_response is not None:
@@ -571,9 +577,7 @@ def _atividade_registro_process(request, template='atividade_registro_form.html'
 
         if form.is_valid():
             # D2 G1: verificar se user pode criar no projeto selecionado
-            if form.instance.projeto_id:
-                if not user_pode_criar_no_projeto(request.user, form.instance.projeto):
-                    form.add_error('projeto', 'Sua equipe não está vinculada a este projeto.')
+            _validar_usuario_pode_criar_no_projeto(form, request.user)
 
         if form.is_valid():
             # Bug A fix: only one form.save(); all DB writes inside atomic block
