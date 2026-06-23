@@ -57,7 +57,7 @@ class AtividadeRegistroUploadAnexosTest(TestCase):
             'atividade': str(atv.pk),
             'data_inicio': '2026-01-01',
             'data_final': '2026-01-10',
-            'descricao': 'Descrição detalhada da atividade para teste de upload de anexos e finalização completa.',
+            'descricao': 'desc',
             'local': 'L',
             'email_organizacao': 'a@b.com',
         }
@@ -95,7 +95,7 @@ class AtividadeRegistroUploadAnexosTest(TestCase):
             data=payload, HTTP_HOST='localhost',
         )
         self.assertIn(r.status_code, [200, 302])
-        reg = AtividadeRegistro.objects.get(descricao='Descrição detalhada da atividade para teste de upload de anexos e finalização completa.')
+        reg = AtividadeRegistro.objects.get(descricao='desc')
         self._assert_anexos(reg, qtd_fotos=1, qtd_listas=1)
 
     def test_criacao_finalizar_salva_fotos_e_listas(self):
@@ -110,7 +110,7 @@ class AtividadeRegistroUploadAnexosTest(TestCase):
             data=payload, HTTP_HOST='localhost',
         )
         self.assertIn(r.status_code, [200, 302])
-        reg = AtividadeRegistro.objects.get(descricao='Descrição detalhada da atividade para teste de upload de anexos e finalização completa.')
+        reg = AtividadeRegistro.objects.get(descricao='desc')
         self._assert_anexos(reg, qtd_fotos=1, qtd_listas=1)
 
     # ── Edição ─────────────────────────────────────────────────────────
@@ -124,7 +124,7 @@ class AtividadeRegistroUploadAnexosTest(TestCase):
             reverse('atividade_registro_v2'),
             data=payload, HTTP_HOST='localhost',
         )
-        return AtividadeRegistro.objects.get(descricao='Descrição detalhada da atividade para teste de upload de anexos e finalização completa.')
+        return AtividadeRegistro.objects.get(descricao='desc')
 
     def test_edicao_rascunho_salva_fotos_e_listas(self):
         """Edição + salvar_rascunho: arquivos são persistidos."""
@@ -174,7 +174,7 @@ class AtividadeRegistroUploadAnexosTest(TestCase):
             data=payload, HTTP_HOST='localhost',
         )
         self.assertIn(r.status_code, [200, 302])
-        reg = AtividadeRegistro.objects.get(descricao='Descrição detalhada da atividade para teste de upload de anexos e finalização completa.')
+        reg = AtividadeRegistro.objects.get(descricao='desc')
         # A foto inválida foi salva no DB (super().save() roda antes do
         # thumbnail), mas o thumbnail foi pulado sem rollback. O importante
         # é que o rascunho NÃO foi abortado (contrato preservado).

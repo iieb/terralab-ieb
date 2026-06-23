@@ -105,12 +105,6 @@ export function initSubmitHandler() {
                 errors.push({ field, step: info.step, label: info.label });
                 if (firstErrorStep === null) firstErrorStep = info.step;
             }
-            // D07: validar campos com minlength (ex.: descrição = 80 chars)
-            const min = parseInt(el.getAttribute('minlength'), 10);
-            if (!Number.isNaN(min) && val && val.length < min) {
-                errors.push({ field, step: info.step, label: `${info.label} (mínimo ${min} caracteres)` });
-                if (firstErrorStep === null) firstErrorStep = info.step;
-            }
         }
 
         // Checar datas invertidas

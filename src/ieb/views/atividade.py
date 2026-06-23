@@ -559,14 +559,6 @@ def _atividade_registro_process(request, template='atividade_registro_form.html'
                 if not value:
                     form.add_error(field_name, error_msg)
 
-            # D07: descrição deve ter no mínimo 80 caracteres ao finalizar
-            desc_value = form.data.get('descricao', '').strip() if hasattr(form.data, 'get') else ''
-            if desc_value and len(desc_value) < 80:
-                form.add_error(
-                    'descricao',
-                    f'A descrição deve ter no mínimo 80 caracteres (atual: {len(desc_value)}).'
-                )
-
         if form.is_valid():
             # D2 G1: verificar se user pode criar no projeto selecionado
             if form.instance.projeto_id:
@@ -1194,14 +1186,6 @@ def atividade_registro_editar_view(request, pk):
                 value = form.data.get(field_name, '').strip() if hasattr(form.data, 'get') else ''
                 if not value:
                     form.add_error(field_name, error_msg)
-
-            # D07: descrição deve ter no mínimo 80 caracteres ao finalizar
-            desc_value = form.data.get('descricao', '').strip() if hasattr(form.data, 'get') else ''
-            if desc_value and len(desc_value) < 80:
-                form.add_error(
-                    'descricao',
-                    f'A descrição deve ter no mínimo 80 caracteres (atual: {len(desc_value)}).'
-                )
 
         if form.is_valid():
             with transaction.atomic():
