@@ -138,13 +138,13 @@ def _salvar_indicadores(atividade_registro, post_data):
     from django.db import transaction as _tx
 
     # ── Helpers de parsing ──────────────────────────────────────────────
-    def _int(v):
+    def _parse_int(v):
         try:
             return int(v)
         except (ValueError, TypeError):
             return None
 
-    def _float(v):
+    def _parse_float(v):
         try:
             return float(str(v).replace(',', '.'))
         except (ValueError, TypeError):
@@ -233,21 +233,21 @@ def _salvar_indicadores(atividade_registro, post_data):
             _m = fin_pessoas_map if is_fin else pessoas_map
             d = _m.setdefault(fin_id if is_fin else ind_id, {})
             if field_name == 'total_pessoas':
-                d['total_pessoas'] = _int(value) or 0
+                d['total_pessoas'] = _parse_int(value) or 0
             elif field_name == 'homens':
-                d['homens'] = _int(value)
+                d['homens'] = _parse_int(value)
             elif field_name == 'mulheres':
-                d['mulheres'] = _int(value)
+                d['mulheres'] = _parse_int(value)
             elif field_name == 'jovens':
-                d['jovens'] = _int(value)
+                d['jovens'] = _parse_int(value)
             elif field_name == 'pct_indigenas':
-                d['pct_indigenas'] = _int(value)
+                d['pct_indigenas'] = _parse_int(value)
             elif field_name == 'pct_extrativistas':
-                d['pct_extrativistas'] = _int(value)
+                d['pct_extrativistas'] = _parse_int(value)
             elif field_name == 'pct_quilombolas':
-                d['pct_quilombolas'] = _int(value)
+                d['pct_quilombolas'] = _parse_int(value)
             elif field_name == 'servidor_publico':
-                d['servidor_publico'] = _int(value)
+                d['servidor_publico'] = _parse_int(value)
             elif field_name == 'foco':
                 d['foco'] = value
 
@@ -255,15 +255,15 @@ def _salvar_indicadores(atividade_registro, post_data):
             _m = fin_organizacoes_map if is_fin else organizacoes_map
             d = _m.setdefault(fin_id if is_fin else ind_id, {})
             if field_name == 'total_organizacoes':
-                d['total_organizacoes'] = _int(value) or 0
+                d['total_organizacoes'] = _parse_int(value) or 0
             elif field_name == 'org_sociedade_civil':
-                d['org_sociedade_civil'] = _int(value)
+                d['org_sociedade_civil'] = _parse_int(value)
             elif field_name == 'org_indigenas':
-                d['org_indigenas'] = _int(value)
+                d['org_indigenas'] = _parse_int(value)
             elif field_name == 'org_extrativistas':
-                d['org_extrativistas'] = _int(value)
+                d['org_extrativistas'] = _parse_int(value)
             elif field_name == 'org_governo':
-                d['org_governo'] = _int(value)
+                d['org_governo'] = _parse_int(value)
             elif field_name == 'foco':
                 d['foco'] = value
 
@@ -272,7 +272,7 @@ def _salvar_indicadores(atividade_registro, post_data):
             d = _m.setdefault(fin_id if is_fin else ind_id,
                               {'tis': [], 'ucs': [], 'pas': [], 'tucs': []})
             if field_name == 'ha_restrito':
-                d['ha_restrito'] = _float(value)
+                d['ha_restrito'] = _parse_float(value)
             elif field_name in ('tis', 'ucs', 'pas', 'tucs'):
                 d[field_name].extend(post_data.getlist(key))
 
@@ -280,9 +280,9 @@ def _salvar_indicadores(atividade_registro, post_data):
             _m = fin_fundos_map if is_fin else fundos_map
             d = _m.setdefault(fin_id if is_fin else ind_id, {})
             if field_name == 'quantidade':
-                d['quantidade'] = _int(value) or 0
+                d['quantidade'] = _parse_int(value) or 0
             elif field_name == 'valor_total':
-                d['valor_total'] = _float(value)
+                d['valor_total'] = _parse_float(value)
             elif field_name == 'tipo':
                 d['tipo'] = value
 
@@ -291,7 +291,7 @@ def _salvar_indicadores(atividade_registro, post_data):
             if field_name == 'situacao_nova':
                 d['situacao_nova'] = value
             elif field_name == 'plano_id':
-                d['plano_id'] = _int(value)
+                d['plano_id'] = _parse_int(value)
 
     # ── Criação dos objetos ─────────────────────────────────────────────
     errors = []
@@ -548,6 +548,20 @@ def _validar_usuario_pode_criar_no_projeto(form, user):
             form.add_error('projeto', 'Sua equipe não está vinculada a este projeto.')
 
 
+def _parse_int(v):
+    try:
+        return int(v)
+    except (ValueError, TypeError):
+        return None
+
+
+def _parse_float(v):
+    try:
+        return float(str(v).replace(',', '.'))
+    except (ValueError, TypeError):
+        return None
+
+
 def _atividade_registro_process(request, template='atividade_registro_form.html'):
     sem_equipe_response = _render_sem_equipe_response(request)
     if sem_equipe_response is not None:
@@ -658,42 +672,33 @@ def _atividade_registro_process(request, template='atividade_registro_form.html'
                     value = request.POST[key]
                     _id   = indicador_fin_id if is_fin else indicador_id
 
-                    # ── helpers for int/float parsing ──────────────────────────
-                    def _int(v):
-                        try: return int(v)
-                        except (ValueError, TypeError): return None
-
-                    def _float(v):
-                        try: return float(str(v).replace(',', '.'))
-                        except (ValueError, TypeError): return None
-
                     if tipo == 'pessoas':
                         _m = fin_pessoas_map if is_fin else pessoas_map
                         d = _m.setdefault(_id, {})
-                        if field_name == 'total_pessoas': d['total_pessoas'] = _int(value) or 0
-                        elif field_name == 'homens': d['homens'] = _int(value)
-                        elif field_name == 'mulheres': d['mulheres'] = _int(value)
-                        elif field_name == 'jovens': d['jovens'] = _int(value)
-                        elif field_name == 'pct_indigenas': d['pct_indigenas'] = _int(value)
-                        elif field_name == 'pct_extrativistas': d['pct_extrativistas'] = _int(value)
-                        elif field_name == 'pct_quilombolas': d['pct_quilombolas'] = _int(value)
-                        elif field_name == 'servidor_publico': d['servidor_publico'] = _int(value)
+                        if field_name == 'total_pessoas': d['total_pessoas'] = _parse_int(value) or 0
+                        elif field_name == 'homens': d['homens'] = _parse_int(value)
+                        elif field_name == 'mulheres': d['mulheres'] = _parse_int(value)
+                        elif field_name == 'jovens': d['jovens'] = _parse_int(value)
+                        elif field_name == 'pct_indigenas': d['pct_indigenas'] = _parse_int(value)
+                        elif field_name == 'pct_extrativistas': d['pct_extrativistas'] = _parse_int(value)
+                        elif field_name == 'pct_quilombolas': d['pct_quilombolas'] = _parse_int(value)
+                        elif field_name == 'servidor_publico': d['servidor_publico'] = _parse_int(value)
                         elif field_name == 'foco': d['foco'] = value
 
                     elif tipo == 'organizacoes':
                         _m = fin_organizacoes_map if is_fin else organizacoes_map
                         d = _m.setdefault(_id, {})
-                        if field_name == 'total_organizacoes': d['total_organizacoes'] = _int(value) or 0
-                        elif field_name == 'org_sociedade_civil': d['org_sociedade_civil'] = _int(value)
-                        elif field_name == 'org_indigenas': d['org_indigenas'] = _int(value)
-                        elif field_name == 'org_extrativistas': d['org_extrativistas'] = _int(value)
-                        elif field_name == 'org_governo': d['org_governo'] = _int(value)
+                        if field_name == 'total_organizacoes': d['total_organizacoes'] = _parse_int(value) or 0
+                        elif field_name == 'org_sociedade_civil': d['org_sociedade_civil'] = _parse_int(value)
+                        elif field_name == 'org_indigenas': d['org_indigenas'] = _parse_int(value)
+                        elif field_name == 'org_extrativistas': d['org_extrativistas'] = _parse_int(value)
+                        elif field_name == 'org_governo': d['org_governo'] = _parse_int(value)
                         elif field_name == 'foco': d['foco'] = value
 
                     elif tipo == 'area':
                         _m = fin_area_map if is_fin else area_map
                         d = _m.setdefault(_id, {'tis': [], 'ucs': [], 'pas': [], 'tucs': []})
-                        if field_name == 'ha_restrito': d['ha_restrito'] = _float(value)
+                        if field_name == 'ha_restrito': d['ha_restrito'] = _parse_float(value)
                         elif field_name == 'tis': d['tis'].extend(request.POST.getlist(key))
                         elif field_name == 'ucs': d['ucs'].extend(request.POST.getlist(key))
                         elif field_name == 'pas': d['pas'].extend(request.POST.getlist(key))
@@ -710,38 +715,38 @@ def _atividade_registro_process(request, template='atividade_registro_form.html'
                     elif tipo == 'eventos':
                         _m = fin_eventos_map if is_fin else eventos_map
                         d = _m.setdefault(_id, {})
-                        if field_name == 'formacoes': d['formacoes'] = _int(value)
-                        elif field_name == 'seminarios': d['seminarios'] = _int(value)
-                        elif field_name == 'encontros': d['encontros'] = _int(value)
-                        elif field_name == 'reunioes': d['reunioes'] = _int(value)
-                        elif field_name == 'participantes': d['participantes'] = _int(value)
+                        if field_name == 'formacoes': d['formacoes'] = _parse_int(value)
+                        elif field_name == 'seminarios': d['seminarios'] = _parse_int(value)
+                        elif field_name == 'encontros': d['encontros'] = _parse_int(value)
+                        elif field_name == 'reunioes': d['reunioes'] = _parse_int(value)
+                        elif field_name == 'participantes': d['participantes'] = _parse_int(value)
 
                     elif tipo == 'redes':
                         _m = fin_redes_map if is_fin else redes_map
                         d = _m.setdefault(_id, {})
                         if field_name == 'nome': d['nome'] = value
                         elif field_name == 'tipo': d['tipo'] = value
-                        elif field_name == 'quantidade': d['quantidade'] = _int(value) or 0
+                        elif field_name == 'quantidade': d['quantidade'] = _parse_int(value) or 0
 
                     elif tipo == 'pequenos_projetos':
                         _m = fin_pequenos_projetos_map if is_fin else pequenos_projetos_map
                         d = _m.setdefault(_id, {})
-                        if field_name == 'quantidade': d['quantidade'] = _int(value) or 0
+                        if field_name == 'quantidade': d['quantidade'] = _parse_int(value) or 0
                         elif field_name == 'tipo': d['tipo'] = value
                         elif field_name == 'tema': d['tema'] = value
-                        elif field_name == 'valor_total': d['valor_total'] = _float(value)
+                        elif field_name == 'valor_total': d['valor_total'] = _parse_float(value)
 
                     elif tipo == 'fundos':
                         _m = fin_fundos_map if is_fin else fundos_map
                         d = _m.setdefault(_id, {})
-                        if field_name == 'quantidade': d['quantidade'] = _int(value) or 0
-                        elif field_name == 'valor_total': d['valor_total'] = _float(value)
+                        if field_name == 'quantidade': d['quantidade'] = _parse_int(value) or 0
+                        elif field_name == 'valor_total': d['valor_total'] = _parse_float(value)
                         elif field_name == 'tipo': d['tipo'] = value
 
                     elif tipo == 'planos' and not is_fin:
                         d = planos_map.setdefault(_id, {})
                         if field_name == 'situacao_nova': d['situacao_nova'] = value
-                        elif field_name == 'plano_id': d['plano_id'] = _int(value)
+                        elif field_name == 'plano_id': d['plano_id'] = _parse_int(value)
 
                     elif tipo == 'parcerias':
                         _m = fin_parcerias_map if is_fin else parcerias_map
