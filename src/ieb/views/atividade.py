@@ -625,6 +625,18 @@ def _create_m2m_result(Model, ar, ind_or_fin, data, is_fin_flag):
         inst.save()
 
 
+def _build_erros_fields_pessoas(erros_pessoas):
+    erros_fields = []
+    for e in erros_pessoas:
+        err_msg = e['erro']
+        if hasattr(err_msg, 'message_dict'):
+            prefix = 'indicadores_fin_' if str(e.get('id', '')).startswith('fin_') else 'indicadores_'
+            for field_name in err_msg.message_dict:
+                if field_name != '__all__':
+                    erros_fields.append(f'{prefix}{e["id"]}_{field_name}')
+    return erros_fields
+
+
 def _atividade_registro_process(request, template='atividade_registro_form.html'):
     sem_equipe_response = _render_sem_equipe_response(request)
     if sem_equipe_response is not None:
@@ -1011,16 +1023,9 @@ def _atividade_registro_process(request, template='atividade_registro_form.html'
 
             if erros_pessoas and submit_action == 'finalizar':
                 erros_indicadores = erros_pessoas
-                erros_fields = []
                 for e in erros_pessoas:
                     messages.error(request, e['erro'])
-                    # Extrai field names do ValidationError para highlight no form
-                    err_msg = e['erro']
-                    if hasattr(err_msg, 'message_dict'):
-                        prefix = 'indicadores_fin_' if str(e.get('id', '')).startswith('fin_') else 'indicadores_'
-                        for field_name in err_msg.message_dict:
-                            if field_name != '__all__':
-                                erros_fields.append(f'{prefix}{e["id"]}_{field_name}')
+                erros_fields = _build_erros_fields_pessoas(erros_pessoas)
             else:
                 # Email notification outside the atomic block (side effect)
                 try:
