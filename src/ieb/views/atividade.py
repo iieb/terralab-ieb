@@ -67,6 +67,7 @@ from .atividade_indicadores import (  # noqa: F401
 from django.db import transaction
 
 from .atividade_detalhe import *  # noqa: F401, F403
+from .atividade_status import *  # noqa: F401, F403
 
 
 @login_required
@@ -767,74 +768,5 @@ def _render_form_v2_para_edicao(request, form, registro, bound_state=None):
         'bound_state_json': _build_bound_state_json(bound_state or {}),
     }
     return render(request, 'atividade_registro_form_v2.html', context)
-
-
-@login_required
-@require_POST
-def atividade_registro_finalizar_view(request, pk):
-    """POST-only: finaliza um rascunho do usuário logado.
-
-    Review PR #8: valida campos obrigatórios antes de finalizar,
-    pois rascunhos podem ter campos nullable vazios.
-    """
-    # D2 G1: bloquear para usuário sem equipe
-    from ieb.utils.permissoes import user_pode_acessar_formulario
-    if not user_pode_acessar_formulario(request.user):
-        return HttpResponseForbidden(
-            'Seu usuário ainda não está vinculado a uma equipe/organização.'
-        )
-
-    registro = get_object_or_404(AtividadeRegistro, pk=pk)
-    if not pode_finalizar(registro, request.user):
-        return HttpResponseForbidden('Você não tem permissão para finalizar este registro.')
-
-    # Validar campos obrigatórios antes de finalizar
-    missing = []
-    required = {
-        'componente': 'Componente',
-        'atividade': 'Atividade',
-        'data_inicio': 'Data de início',
-        'data_final': 'Data de encerramento',
-        'descricao': 'Descrição',
-        'local': 'Local de realização',
-        'email_organizacao': 'E-mail para notificação',
-    }
-    if not registro.projeto:
-        missing.append('Projeto')
-    for field, label in required.items():
-        val = getattr(registro, field, None)
-        if not val:
-            missing.append(label)
-    if missing:
-        messages.error(request, f'Não é possível finalizar. Campos obrigatórios pendentes: {", ".join(missing)}')
-        return redirect('atividade_registro_detalhe', pk=registro.pk)
-
-    registro.finalizar()
-    messages.success(request, 'Registro finalizado.')
-    return redirect('atividade_registro_detalhe', pk=registro.pk)
-
-
-@login_required
-@require_POST
-def atividade_registro_reabrir_view(request, pk):
-    """POST-only: reabre um registro finalizado (autor ou admin)."""
-    registro = get_object_or_404(AtividadeRegistro, pk=pk)
-    if not pode_reabrir(registro, request.user):
-        return HttpResponseForbidden('Você não tem permissão para reabrir este registro.')
-    registro.reabrir()
-    messages.success(request, 'Registro reaberto como rascunho.')
-    return redirect('atividade_registro_detalhe', pk=registro.pk)
-
-
-@login_required
-@require_POST
-def atividade_registro_descartar_view(request, pk):
-    """POST-only: descarta (soft delete) um rascunho do usuário logado."""
-    registro = get_object_or_404(AtividadeRegistro, pk=pk)
-    if not pode_descartar(registro, request.user):
-        return HttpResponseForbidden('Você não tem permissão para descartar este registro.')
-    registro.soft_delete()
-    messages.success(request, 'Registro descartado.')
-    return redirect('ieb_index')
 
 
