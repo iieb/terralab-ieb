@@ -1,5 +1,5 @@
 from django import forms
-from .models import AtividadeRegistro, Meta, Indicador, Projeto, Subatividade
+from .models import AtividadeRegistro, Meta, Indicador, Projeto, Subatividade, TIs
 
 class AtividadeRegistroForm(forms.ModelForm):
     indicadores = forms.ModelMultipleChoiceField(
@@ -16,6 +16,18 @@ class AtividadeRegistroForm(forms.ModelForm):
         widget=forms.EmailInput(attrs={'placeholder': 'Digite o e-mail da organização'})
     )
 
+    # D12+D13: Checkbox "É terra indígena?" + selects de região/TI
+    eh_terra_indigena = forms.BooleanField(
+        label='É terra indígena?', required=False,
+    )
+    regiao_ti = forms.ChoiceField(
+        label='Região', required=False,
+        choices=[('', 'Selecione a região'), ('SULAM', 'SULAM'), ('RR', 'RR')],
+    )
+    ti_selecionada = forms.CharField(  # P1-B: CharField, não ChoiceField
+        required=False, widget=forms.HiddenInput(),
+    )
+
     class Meta:
         model = AtividadeRegistro
         fields = [
@@ -26,6 +38,7 @@ class AtividadeRegistroForm(forms.ModelForm):
             'email_organizacao',
             'subatividade_outro',
             'sem_controle_lista',
+            'eh_terra_indigena', 'regiao_ti', 'ti_selecionada',
         ]
         widgets = {
             'data_inicio': forms.DateInput(attrs={'type': 'date'}, format='%Y-%m-%d'),
@@ -127,6 +140,19 @@ class AtividadeRegistroForm(forms.ModelForm):
             # O texto da subatividade real está em subatividade_outro
             cleaned_data.pop('subatividade', None)
             self.errors.pop('subatividade', None)
+
+        # D12+D13: Se eh_terra_indigena, buscar TI e preencher local
+        if cleaned_data.get('eh_terra_indigena'):
+            ti_id = cleaned_data.get('ti_selecionada')
+            if not ti_id:
+                self.add_error('ti_selecionada', 'Selecione uma Terra Indígena.')
+            else:
+                try:
+                    ti = TIs.objects.get(id=int(ti_id))
+                    regiao = ti.regiao or cleaned_data.get('regiao_ti') or ''
+                    cleaned_data['local'] = f"{ti.nome} — TI ({regiao})" if regiao else f"{ti.nome} — TI"
+                except (TIs.DoesNotExist, ValueError):
+                    self.add_error('ti_selecionada', 'Terra Indígena inválida.')
 
         data_inicio = cleaned_data.get('data_inicio')
         data_final = cleaned_data.get('data_final')

@@ -150,8 +150,37 @@
 
                     <div class="field-group">
                         <label for="id_local">Local de realização <span class="required">*</span></label>
-                        {{ form.local }}
-                        {{ form.local.errors }}
+
+                        <!-- D12+D13: Checkbox "É terra indígena?" -->
+                        <div class="checkbox-field" style="margin-bottom: 10px;">
+                            <label>
+                                {{ form.eh_terra_indigena }} É terra indígena?
+                            </label>
+                        </div>
+                        {{ form.eh_terra_indigena.errors }}
+
+                        <!-- D12+D13: Grupo TI (hidden por padrão) -->
+                        <div id="local-ti-group" style="display: none; margin-bottom: 10px;">
+                            <div class="field-group">
+                                <label for="id_regiao_ti">Região</label>
+                                {{ form.regiao_ti }}
+                                {{ form.regiao_ti.errors }}
+                            </div>
+                            <div class="field-group">
+                                <label for="id_ti_selecionada_display">Terra Indígena</label>
+                                <select id="id_ti_selecionada_display" disabled>
+                                    <option value="">Selecione uma região primeiro</option>
+                                </select>
+                                {{ form.ti_selecionada }}
+                                {{ form.ti_selecionada.errors }}
+                            </div>
+                        </div>
+
+                        <!-- D12+D13: Grupo local livre (textbox original) -->
+                        <div id="local-livre-group">
+                            {{ form.local }}
+                            {{ form.local.errors }}
+                        </div>
                     </div>
 
                 </div>
@@ -329,6 +358,7 @@
      data-url-atividades="{% url 'load_atividades' %}"
      data-url-indicadores="{% url 'load_indicadores' %}"
      data-url-subatividades="{% url 'load_subatividades' %}"
+     data-url-tis="{% url 'load_tis' %}"
      data-url-adicionar-parceria="{% url 'adicionar_parceria' %}"></div>
 
 <style>
@@ -350,7 +380,7 @@
 <script>
     window.indicadoresConfig = {{ indicadores_config|safe }};
 </script>
-<script type="module" src="{% static 'ieb/js/v2/form_v2.js' %}?v={{ STATIC_VERSION|default:'5' }}"></script>
+<script type="module" src="{% static 'ieb/js/v2/form_v2.js' %}?v={{ STATIC_VERSION|default:'6' }}"></script>
 {{ produtos_options|json_script:"produtos-options-data" }}
 {{ bound_state_json|json_script:"form-bound-state" }}
 </body>

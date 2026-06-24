@@ -36,6 +36,12 @@ class OIRegLoc(models.Model):
         return f"{self.oiregional.ois_reg} - {self.oilocal.nome}"
 
 
+REGIAO_TI_CHOICES = [
+    ('SULAM', 'SULAM'),
+    ('RR', 'RR'),
+]
+
+
 class TIs(models.Model):
     nome = models.CharField(max_length=255, unique=True)
     area = models.FloatField()

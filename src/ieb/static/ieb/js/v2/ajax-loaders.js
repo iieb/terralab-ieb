@@ -61,3 +61,46 @@ export async function loadAndSelectSubatividade(atividadeId, subatividadeId) {
         group.style.display = '';
     }
 }
+
+/**
+ * D12+D13: Carrega TIs filtradas por região (SULAM ou RR).
+ * Popula o select visível (#id_ti_selecionada_display) e sincroniza
+ * o hidden field (#id_ti_selecionada) com o ID selecionado.
+ */
+export async function loadTIsPorRegiao(regiao, tiSelecionadaId) {
+    const displaySelect = document.getElementById('id_ti_selecionada_display');
+    const hiddenInput = document.getElementById('id_ti_selecionada');
+    if (!displaySelect || !hiddenInput) return;
+
+    displaySelect.innerHTML = '<option value="">Carregando...</option>';
+    displaySelect.disabled = true;
+
+    if (!regiao) {
+        displaySelect.innerHTML = '<option value="">Selecione uma região primeiro</option>';
+        return;
+    }
+
+    try {
+        const data = await fetchJson(`${state.urls.tis}?regiao=${encodeURIComponent(regiao)}`);
+        if (data.length > 0) {
+            displaySelect.innerHTML = '<option value="">Selecione uma TI</option>' +
+                data.map(t => `<option value="${t.id}">${t.nome}</option>`).join('');
+            displaySelect.disabled = false;
+            // Restaurar seleção prévia (re-render com erro)
+            if (tiSelecionadaId) {
+                displaySelect.value = String(tiSelecionadaId);
+                hiddenInput.value = String(tiSelecionadaId);
+            }
+        } else {
+            displaySelect.innerHTML = '<option value="">Nenhuma TI encontrada para esta região</option>';
+        }
+    } catch (e) {
+        displaySelect.innerHTML = '<option value="">Erro ao carregar TIs</option>';
+        console.error('Erro ao carregar TIs:', e);
+    }
+
+    // Sincronizar display → hidden
+    displaySelect.addEventListener('change', function() {
+        hiddenInput.value = this.value;
+    });
+}
