@@ -134,6 +134,13 @@ def _build_bound_state_from_instance(registro):
         registro.subatividade_id,
         registro.equipe_projeto_id,
     )
+    # D06: restaurar subatividade_outro e sem_controle_lista na edição
+    if hasattr(registro, 'subatividade_outro'):
+        state['subatividade_outro'] = registro.subatividade_outro or ''
+        if registro.subatividade_outro:
+            state['subatividade'] = 'outro'
+    if hasattr(registro, 'sem_controle_lista'):
+        state['sem_controle_lista'] = 'on' if registro.sem_controle_lista else ''
     if registro.pk:
         usuarios_info = []
         User = get_user_model()

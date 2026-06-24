@@ -58,6 +58,22 @@ export async function hydrateBoundState(indicadoresConfig) {
         }
         if (boundState.atividade) {
             await loadAndSelectSubatividade(boundState.atividade, boundState.subatividade);
+
+            // D06: restaurar toggle "Outros" e valor de subatividade_outro
+            const subSelect = document.getElementById('id_subatividade');
+            const outroGroup = document.getElementById('subatividade-outro-group');
+            const outroInput = document.getElementById('id_subatividade_outro');
+            if (subSelect && outroGroup) {
+                const isOutro = boundState.subatividade === 'outro' || (outroInput && outroInput.value);
+                if (isOutro) {
+                    subSelect.value = 'outro';
+                    outroGroup.style.display = 'block';
+                    if (outroInput && boundState.subatividade_outro) {
+                        outroInput.value = boundState.subatividade_outro;
+                    }
+                }
+            }
+
             await loadAndRenderIndicadores(boundState.projeto, boundState.atividade, indicadoresConfig);
             applyIndicadoresValores(boundState.indicadores_valores);
             // Issue #3 / Greptile P1: recalcular totais de área após hidratação

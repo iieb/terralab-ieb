@@ -113,6 +113,7 @@ def _build_instance_from_form_data(form, user):
         'atividade': 'atividade_id',
         'subatividade': 'subatividade_id',
         'equipe_projeto': 'equipe_projeto_id',
+        'subatividade_outro': 'subatividade_outro',
         'data_inicio': 'data_inicio',
         'data_final': 'data_final',
         'local': 'local',
@@ -123,7 +124,6 @@ def _build_instance_from_form_data(form, user):
         'melhores_praticas': 'melhores_praticas',
         'comentarios': 'comentarios',
         'email_organizacao': 'email_organizacao',
-        'subatividade_outro': 'subatividade_outro',
         'sem_controle_lista': 'sem_controle_lista',
     }
     data = form.data
@@ -131,6 +131,9 @@ def _build_instance_from_form_data(form, user):
     for form_field, attr in field_map.items():
         value = data.get(form_field, '')
         if value:
+            # D06: 'outro' não é FK válida — pular atribuição de subatividade_id
+            if form_field == 'subatividade' and value == 'outro':
+                continue
             if form_field in date_fields:
                 from datetime import date
                 try:

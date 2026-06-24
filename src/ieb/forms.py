@@ -33,7 +33,6 @@ class AtividadeRegistroForm(forms.ModelForm):
             'equipe_adicional': forms.CheckboxSelectMultiple,
             'subatividade_outro': forms.TextInput(attrs={
                 'placeholder': 'Descreva a subatividade realizada',
-                'style': 'display:none;',
             }),
             'desafios': forms.Textarea(attrs={'maxlength': 255}),
             'propostas': forms.Textarea(attrs={'maxlength': 255}),
@@ -118,6 +117,15 @@ class AtividadeRegistroForm(forms.ModelForm):
 
     def clean(self):
         cleaned_data = super().clean()
+
+        # D06: 'outro' não é FK válida — limpar subatividade e usar subatividade_outro
+        subatividade = cleaned_data.get('subatividade')
+        if subatividade is None and self.data.get('subatividade') == 'outro':
+            # subatividade FK falha validação quando valor é 'outro'
+            # O texto da subatividade real está em subatividade_outro
+            cleaned_data.pop('subatividade', None)
+            self.errors.pop('subatividade', None)
+
         data_inicio = cleaned_data.get('data_inicio')
         data_final = cleaned_data.get('data_final')
 
