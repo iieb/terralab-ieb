@@ -85,13 +85,15 @@ export function initSubmitHandler() {
     const mainForm = document.getElementById('main-form');
     if (!mainForm) return;
     mainForm.addEventListener('submit', function (e) {
-        // A1 v2 (2026-06-10): bypass para "Salvar Rascunho"
+        // D07 fix (2026-06-24): so validar se for "finalizar" explicito
         const submitter = e.submitter;
         const submitAction = (submitter && submitter.name === 'submit_action')
             ? submitter.value : '';
-        if (submitAction === 'salvar_rascunho') {
-            state.formDirty = false;  // impede alerta de saída
-            return;  // deixa o form submeter sem validateStep
+        if (submitAction !== 'finalizar') {
+            if (submitAction === 'salvar_rascunho') {
+                state.formDirty = false;
+            }
+            return;
         }
 
         // Coletar TODOS os erros de TODAS as etapas
