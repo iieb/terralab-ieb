@@ -444,7 +444,7 @@ class AtividadeRegistroV2SmokeDataTest(TestCase):
         response = self.client.get(reverse('atividade_registro_detalhe', kwargs={'pk': registro.pk}))
 
         self.assertEqual(response.status_code, 200)
-        self.assertContains(response, 'Responsável pelo preenchimento')
+        self.assertContains(response, 'Preenchido por:')
         self.assertContains(response, self.user.username)
         self.assertNotContains(response, 'Equipe: ')
 

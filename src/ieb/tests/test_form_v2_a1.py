@@ -890,7 +890,7 @@ class EmailFinalizarA1Test(TestCase):
         from unittest.mock import patch
 
         # Como gerar_pdf provavelmente falha no test, mockamos
-        with patch('ieb.views.helpers.gerar_pdf', return_value=b'%PDF-fake'):
+        with patch('ieb.views.helpers_notificacao.gerar_pdf', return_value=b'%PDF-fake'):
             with override_settings(MONITORING_EMAIL='monitor@ieb.org'):
                 payload = {
                     'projeto': str(self.projeto.pk),
@@ -918,7 +918,7 @@ class EmailFinalizarA1Test(TestCase):
         """T7: salvar_rascunho NÃO envia email (T3 + T7)."""
         from django.test import override_settings
         from unittest.mock import patch
-        with patch('ieb.views.atividade.enviar_email_notificacao') as mock_email:
+        with patch('ieb.views.helpers.enviar_email_notificacao') as mock_email:
             payload = {
                 'projeto': str(self.projeto.pk),
                 'submit_action': 'salvar_rascunho',
