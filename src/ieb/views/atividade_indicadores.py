@@ -111,7 +111,6 @@ def _new_indicadores_maps():
         'contratos_map': {},
         'leis_map': {},
         'mobilizados_map': {},
-        'modelos_map': {},
         'indicadores_por_id': {},
         'fin_pessoas_map': {},
         'fin_organizacoes_map': {},
@@ -165,7 +164,7 @@ def _build_erros_fields_pessoas(erros_pessoas):
     for e in erros_pessoas:
         err_msg = e['erro']
         if hasattr(err_msg, 'message_dict'):
-            prefix = 'indicadores_fin_' if str(e.get('id', '')).startswith('fin_') else 'indicadores_'
+            prefix = 'indicadores_fin_' if e.get('is_fin', False) else 'indicadores_'
             for field_name in err_msg.message_dict:
                 if field_name != '__all__':
                     erros_fields.append(f'{prefix}{e["id"]}_{field_name}')

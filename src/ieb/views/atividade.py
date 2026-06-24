@@ -339,7 +339,7 @@ def _processar_indicadores(atividade_registro, post_data):
         ind_fin = indicadores_fin_por_id.get(fin_id)
         _, err = _criar_pessoas(atividade_registro, indicador_financiador=ind_fin, **data)
         if err:
-            erros_pessoas.append({'tipo': 'pessoas', 'id': fin_id, 'erro': err})
+            erros_pessoas.append({'tipo': 'pessoas', 'id': fin_id, 'erro': err, 'is_fin': True})
 
     for fin_id, data in fin_organizacoes_map.items():
         ind_fin = indicadores_fin_por_id.get(fin_id)

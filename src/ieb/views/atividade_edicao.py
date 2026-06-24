@@ -23,6 +23,7 @@ from ..utils.permissoes import (
     user_pode_acessar_formulario,
 )
 from .atividade_config import _build_indicadores_config
+from .atividade_form import _validar_campos_obrigatorios_finalizacao
 from .atividade_indicadores import _salvar_indicadores
 from .helpers import (
     _aplicar_usuarios_adicionais,
@@ -88,20 +89,7 @@ def atividade_registro_editar_view(request, pk):
 
         # Finalizar (ou vazio): validação completa
         if submit_action in ('finalizar', ''):
-            required_fields = {
-                'projeto': 'Projeto é obrigatório para finalizar.',
-                'componente': 'Componente é obrigatório para finalizar.',
-                'atividade': 'Atividade é obrigatório para finalizar.',
-                'data_inicio': 'Data de início é obrigatória para finalizar.',
-                'data_final': 'Data de encerramento é obrigatória para finalizar.',
-                'descricao': 'Descrição é obrigatória para finalizar.',
-                'local': 'Local de realização é obrigatório para finalizar.',
-                'email_organizacao': 'E-mail para notificação é obrigatório para finalizar.',
-            }
-            for field_name, error_msg in required_fields.items():
-                value = form.data.get(field_name, '').strip() if hasattr(form.data, 'get') else ''
-                if not value:
-                    form.add_error(field_name, error_msg)
+            _validar_campos_obrigatorios_finalizacao(form)
 
         if form.is_valid():
             with transaction.atomic():
