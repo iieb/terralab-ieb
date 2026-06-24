@@ -33,6 +33,12 @@ class AtividadeRegistro(models.Model):
     componente = models.ForeignKey(Componente, on_delete=models.CASCADE, null=True, blank=True)
     atividade = models.ForeignKey(Atividade, on_delete=models.CASCADE, null=True, blank=True)
     subatividade = models.ForeignKey(Subatividade, on_delete=models.SET_NULL, null=True, blank=True)
+    # D06: texto livre quando subatividade seleciona "Outros" — não cria FK
+    subatividade_outro = models.CharField(
+        max_length=255, blank=True,
+        verbose_name='Outra subatividade',
+        help_text='Preencha se a subatividade não estiver listada acima',
+    )
     equipe_projeto = models.ForeignKey(EquipeProjeto, on_delete=models.CASCADE, null=True, blank=True)
     equipe_adicional = models.ManyToManyField(EquipeProjeto, related_name='atividades_registradas', blank=True)
     data_inicio = models.DateField(null=True, blank=True)
@@ -43,6 +49,12 @@ class AtividadeRegistro(models.Model):
     melhores_praticas = models.CharField(max_length=255, blank=True)
     descricao = models.TextField(blank=True)  # A1 v2: rascunho pode ter descrição vazia
     local = models.CharField(max_length=255, blank=True)  # A1 v2: rascunho pode ter local vazio
+    # D08: indica que não houve controle sobre a lista de presença
+    sem_controle_lista = models.BooleanField(
+        default=False,
+        verbose_name='Atividade sem controle de lista de presença',
+        help_text='Marque se não houve lista de presença nesta atividade',
+    )
     comentarios = models.TextField(blank=True)
     email_organizacao = models.EmailField(max_length=255, blank=True, null=True)
     usuario = models.ForeignKey(

@@ -23,12 +23,17 @@ class AtividadeRegistroForm(forms.ModelForm):
             'data_inicio', 'data_final', 'desafios', 'propostas',
             'sucesso', 'melhores_praticas', 'equipe_adicional',
             'descricao', 'local', 'comentarios',
-            'email_organizacao'
+            'email_organizacao',
+            'subatividade_outro',
+            'sem_controle_lista',
         ]
         widgets = {
             'data_inicio': forms.DateInput(attrs={'type': 'date'}, format='%Y-%m-%d'),
             'data_final': forms.DateInput(attrs={'type': 'date'}, format='%Y-%m-%d'),
             'equipe_adicional': forms.CheckboxSelectMultiple,
+            'subatividade_outro': forms.TextInput(attrs={
+                'placeholder': 'Descreva a subatividade realizada',
+            }),
             'desafios': forms.Textarea(attrs={'maxlength': 255}),
             'propostas': forms.Textarea(attrs={'maxlength': 255}),
             'sucesso': forms.Textarea(attrs={'maxlength': 255}),
@@ -67,6 +72,11 @@ class AtividadeRegistroForm(forms.ModelForm):
         self.fields['data_final'].required = False
         self.fields['descricao'].required = False
         self.fields['local'].required = False
+        # D06: subatividade_outro — opcional, texto livre
+        self.fields['subatividade_outro'].required = False
+        self.fields['subatividade_outro'].label = 'Qual subatividade?'
+        # D08: sem_controle_lista — opcional, booleano
+        self.fields['sem_controle_lista'].required = False
         self.fields['descricao'].widget.attrs.update({
         'placeholder': 'Ex.: Reunião com lideranças da TI Yanomami sobre demarcação. Participaram 12 pessoas. Discutimos encaminhamentos para o relatório de impacto ambiental.',
     })
@@ -107,6 +117,15 @@ class AtividadeRegistroForm(forms.ModelForm):
 
     def clean(self):
         cleaned_data = super().clean()
+
+        # D06: 'outro' não é FK válida — limpar subatividade e usar subatividade_outro
+        subatividade = cleaned_data.get('subatividade')
+        if subatividade is None and self.data.get('subatividade') == 'outro':
+            # subatividade FK falha validação quando valor é 'outro'
+            # O texto da subatividade real está em subatividade_outro
+            cleaned_data.pop('subatividade', None)
+            self.errors.pop('subatividade', None)
+
         data_inicio = cleaned_data.get('data_inicio')
         data_final = cleaned_data.get('data_final')
 

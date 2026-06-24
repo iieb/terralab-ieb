@@ -48,6 +48,8 @@ def _build_bound_state(form, erros_indicadores=None):
         'componente': componente_id,
         'atividade': atividade_id,
         'subatividade': form.data.get('subatividade', ''),
+        'subatividade_outro': form.data.get('subatividade_outro', ''),
+        'sem_controle_lista': 'on' if form.data.get('sem_controle_lista') == 'on' else '',
         'equipe_projeto': form.data.get('equipe_projeto', ''),
         'equipe_adicional': form.data.getlist('equipe_adicional'),
         'indicadores': indicadores,
@@ -81,6 +83,8 @@ def _build_bound_state_from_ids(projeto_id, componente_id, atividade_id, subativ
         'componente': componente_id,
         'atividade': atividade_id,
         'subatividade': subatividade_id or '',
+        'subatividade_outro': '',
+        'sem_controle_lista': '',
         'equipe_projeto': equipe_projeto_id or '',
         'equipe_adicional': [],
         'indicadores': {},
@@ -130,6 +134,13 @@ def _build_bound_state_from_instance(registro):
         registro.subatividade_id,
         registro.equipe_projeto_id,
     )
+    # D06: restaurar subatividade_outro e sem_controle_lista na edição
+    if hasattr(registro, 'subatividade_outro'):
+        state['subatividade_outro'] = registro.subatividade_outro or ''
+        if registro.subatividade_outro:
+            state['subatividade'] = 'outro'
+    if hasattr(registro, 'sem_controle_lista'):
+        state['sem_controle_lista'] = 'on' if registro.sem_controle_lista else ''
     if registro.pk:
         usuarios_info = []
         User = get_user_model()
