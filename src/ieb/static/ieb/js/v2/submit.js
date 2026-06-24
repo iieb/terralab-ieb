@@ -117,6 +117,13 @@ export function initSubmitHandler() {
             }
         }
 
+        // D07: validar mínimo 80 caracteres na descrição
+        const desc = document.getElementById('id_descricao');
+        if (desc && desc.value.trim().length < 80) {
+            errors.push({ field: 'descricao', step: 2, label: 'Descrição (mínimo 80 caracteres)' });
+            if (firstErrorStep === null || 2 < firstErrorStep) firstErrorStep = 2;
+        }
+
         if (errors.length > 0) {
             e.preventDefault();
             showValidationModal(errors);

@@ -77,11 +77,13 @@ class AtividadeRegistroForm(forms.ModelForm):
         self.fields['subatividade_outro'].label = 'Qual subatividade?'
         # D08: sem_controle_lista — opcional, booleano
         self.fields['sem_controle_lista'].required = False
+        # D07: minlength HTML5 + atualizar help_text com mínimo explícito
         self.fields['descricao'].widget.attrs.update({
-        'placeholder': 'Ex.: Reunião com lideranças da TI Yanomami sobre demarcação. Participaram 12 pessoas. Discutimos encaminhamentos para o relatório de impacto ambiental.',
-    })
+            'placeholder': 'Ex.: Reunião com lideranças da TI Yanomami sobre demarcação. Participaram 12 pessoas. Discutimos encaminhamentos para o relatório de impacto ambiental.',
+            'minlength': 80,
+        })
         self.fields['descricao'].help_text = (
-            'Descreva a atividade idealmente com pelo menos 80 caracteres. '
+            'Descreva a atividade — mínimo de 80 caracteres. '
             'Inclua: o que foi feito, público participante, '
             'principais resultados e observações relevantes.'
         )
