@@ -148,6 +148,11 @@ def _validar_campos_obrigatorios_finalizacao(form):
         if not value:
             form.add_error(field_name, error_msg)
 
+    # D07: validar mínimo 80 caracteres na descrição (só no finalizar)
+    desc_value = form.data.get('descricao', '')
+    if desc_value.strip() and len(desc_value.strip()) < 80:
+        form.add_error('descricao', 'A descrição deve ter pelo menos 80 caracteres.')
+
 
 def _validar_usuario_pode_criar_no_projeto(form, user):
     if form.instance.projeto_id:

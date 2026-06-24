@@ -80,4 +80,21 @@ export function initValidationListeners() {
         dataInicio.addEventListener('change', validateDatas);
         dataFinal.addEventListener('change', validateDatas);
     }
+
+    // D07: contador de caracteres em tempo real
+    initDescricaoCharCounter();
+}
+
+// D07: contador de caracteres da descrição
+function initDescricaoCharCounter() {
+    const descInput = document.getElementById('id_descricao');
+    const charCount = document.getElementById('descricao-char-count');
+    if (!descInput || !charCount) return;
+    const update = () => {
+        const len = descInput.value.length;
+        charCount.textContent = len;
+        charCount.style.color = len >= 80 ? 'green' : (len > 0 ? '#e67e22' : '#999');
+    };
+    descInput.addEventListener('input', update);
+    update(); // estado inicial
 }

@@ -185,7 +185,7 @@ class EquipeAdicionalUsuariosModalTests(TestCase):
 
     def test_finalizar_com_usuarios_adicionais_converte_e_ignora_user_de_outro_projeto(self):
         self.client.force_login(self.autor)
-        descricao_livre = 'Finalização com usuários adicionais sem contaminar descrição.'
+        descricao_livre = 'Finalização com usuários adicionais sem contaminar descrição do texto livre que deve ter mais de oitenta caracteres.'
 
         resp = self.client.post(
             reverse('atividade_registro_v2'),

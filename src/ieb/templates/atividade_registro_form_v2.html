@@ -181,6 +181,11 @@
                         <label for="id_descricao">Descrição da atividade <span class="required">*</span></label>
                         {{ form.descricao }}
                         {% if form.descricao.help_text %}<small class="hint">{{ form.descricao.help_text }}</small>{% endif %}
+                        {# D07: contador de caracteres em tempo real #}
+                        <div class="char-counter">
+                            <span id="descricao-char-count">0</span>
+                            <span class="char-counter-label">caracteres (mínimo 80)</span>
+                        </div>
                         {{ form.descricao.errors }}
                     </div>
 
@@ -326,10 +331,26 @@
      data-url-subatividades="{% url 'load_subatividades' %}"
      data-url-adicionar-parceria="{% url 'adicionar_parceria' %}"></div>
 
+<style>
+    {# D07: contador de caracteres #}
+    .char-counter {
+        margin-top: 4px;
+        font-size: 0.85em;
+        color: #999;
+    }
+    .char-counter #descricao-char-count {
+        font-weight: 600;
+        font-variant-numeric: tabular-nums;
+    }
+    .char-counter .char-counter-label {
+        margin-left: 4px;
+    }
+</style>
+
 <script>
     window.indicadoresConfig = {{ indicadores_config|safe }};
 </script>
-<script type="module" src="{% static 'ieb/js/v2/form_v2.js' %}?v={{ STATIC_VERSION|default:'3' }}"></script>
+<script type="module" src="{% static 'ieb/js/v2/form_v2.js' %}?v={{ STATIC_VERSION|default:'5' }}"></script>
 {{ produtos_options|json_script:"produtos-options-data" }}
 {{ bound_state_json|json_script:"form-bound-state" }}
 </body>

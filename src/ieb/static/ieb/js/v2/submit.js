@@ -85,13 +85,15 @@ export function initSubmitHandler() {
     const mainForm = document.getElementById('main-form');
     if (!mainForm) return;
     mainForm.addEventListener('submit', function (e) {
-        // A1 v2 (2026-06-10): bypass para "Salvar Rascunho"
+        // D07 fix (2026-06-24): so validar se for "finalizar" explicito
         const submitter = e.submitter;
         const submitAction = (submitter && submitter.name === 'submit_action')
             ? submitter.value : '';
-        if (submitAction === 'salvar_rascunho') {
-            state.formDirty = false;  // impede alerta de saída
-            return;  // deixa o form submeter sem validateStep
+        if (submitAction !== 'finalizar') {
+            if (submitAction === 'salvar_rascunho') {
+                state.formDirty = false;
+            }
+            return;
         }
 
         // Coletar TODOS os erros de TODAS as etapas
@@ -115,6 +117,13 @@ export function initSubmitHandler() {
                 errors.push({ field: 'data_final', step: 1, label: 'Data final anterior à data de início' });
                 if (firstErrorStep === null) firstErrorStep = 1;
             }
+        }
+
+        // D07: validar mínimo 80 caracteres na descrição
+        const desc = document.getElementById('id_descricao');
+        if (desc && desc.value.trim().length < 80) {
+            errors.push({ field: 'descricao', step: 2, label: 'Descrição (mínimo 80 caracteres)' });
+            if (firstErrorStep === null || 2 < firstErrorStep) firstErrorStep = 2;
         }
 
         if (errors.length > 0) {

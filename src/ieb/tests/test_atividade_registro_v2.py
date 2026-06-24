@@ -403,7 +403,7 @@ class AtividadeRegistroV2SmokeDataTest(TestCase):
             'atividade': atividade.pk,
             'data_inicio': '2026-05-01',
             'data_final': '2026-05-02',
-            'descricao': 'Registro com equipe derivada automaticamente.',
+            'descricao': 'Registro com equipe derivada automaticamente a partir do vinculo do usuario com o projeto.',
             'local': 'Local de teste',
             'email_organizacao': 'autor@example.org',
         }
@@ -411,7 +411,7 @@ class AtividadeRegistroV2SmokeDataTest(TestCase):
         response = self.client.post(reverse('atividade_registro_v2'), payload)
 
         self.assertEqual(response.status_code, 302)
-        registro = AtividadeRegistro.objects.get(descricao='Registro com equipe derivada automaticamente.')
+        registro = AtividadeRegistro.objects.get(descricao='Registro com equipe derivada automaticamente a partir do vinculo do usuario com o projeto.')
         self.assertIsNotNone(registro.equipe_projeto)
         self.assertEqual(registro.usuario, self.user)
 
@@ -461,7 +461,7 @@ class AtividadeRegistroV2SmokeDataTest(TestCase):
             'atividade': atividade.pk,
             'data_inicio': '2026-06-01',
             'data_final': '2026-06-02',
-            'descricao': 'Registro de user com MembroEquipe D2.',
+            'descricao': 'Registro de user com MembroEquipe D2 com descricao suficientemente longa para passar validacao.',
             'local': 'Local de teste',
             'email_organizacao': 'autor@example.org',
         }
@@ -469,7 +469,7 @@ class AtividadeRegistroV2SmokeDataTest(TestCase):
         response = self.client.post(reverse('atividade_registro_v2'), payload)
 
         self.assertEqual(response.status_code, 302)
-        registro = AtividadeRegistro.objects.get(descricao='Registro de user com MembroEquipe D2.')
+        registro = AtividadeRegistro.objects.get(descricao='Registro de user com MembroEquipe D2 com descricao suficientemente longa para passar validacao.')
         self.assertIsNotNone(registro.equipe_projeto)
         self.assertEqual(registro.usuario, self.user)
 
@@ -486,7 +486,7 @@ class AtividadeRegistroV2SmokeDataTest(TestCase):
             'atividade': atividade.pk,
             'data_inicio': '2026-06-10',
             'data_final': '2026-06-11',
-            'descricao': 'Registro com derivacao automatica de equipe_projeto.',
+            'descricao': 'Registro com derivacao automatica de equipe_projeto a partir do vinculo do usuario.',
             'local': 'Local de teste',
             'email_organizacao': 'autor@example.org',
         }
@@ -494,7 +494,7 @@ class AtividadeRegistroV2SmokeDataTest(TestCase):
         response = self.client.post(reverse('atividade_registro_v2'), payload)
 
         self.assertEqual(response.status_code, 302)
-        registro = AtividadeRegistro.objects.get(descricao='Registro com derivacao automatica de equipe_projeto.')
+        registro = AtividadeRegistro.objects.get(descricao='Registro com derivacao automatica de equipe_projeto a partir do vinculo do usuario.')
         self.assertEqual(registro.usuario, self.user)
         self.assertIsNotNone(registro.equipe_projeto)
 
@@ -512,7 +512,7 @@ class AtividadeRegistroV2SmokeDataTest(TestCase):
             'equipe_projeto': equipe_projeto.pk,
             'data_inicio': '2026-03-01',
             'data_final': '2026-03-02',
-            'descricao': 'Atividade de teste de autoria.',
+            'descricao': 'Atividade de teste de autoria com descrição longa para validar tamanho mínimo exigido de oitenta caracteres.',
             'local': 'Local de teste',
             'email_organizacao': 'autor@example.org',
         }
@@ -520,7 +520,7 @@ class AtividadeRegistroV2SmokeDataTest(TestCase):
         response = self.client.post(reverse('atividade_registro_v2'), payload)
 
         self.assertEqual(response.status_code, 302)
-        registro = AtividadeRegistro.objects.get(descricao='Atividade de teste de autoria.')
+        registro = AtividadeRegistro.objects.get(descricao='Atividade de teste de autoria com descrição longa para validar tamanho mínimo exigido de oitenta caracteres.')
         self.assertEqual(registro.usuario, self.user)
 
     def test_post_invalido_v2_preserva_campos_basicos_e_nao_cria_registro(self):
