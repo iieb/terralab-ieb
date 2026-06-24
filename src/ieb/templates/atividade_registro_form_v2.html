@@ -380,7 +380,7 @@
 <script>
     window.indicadoresConfig = {{ indicadores_config|safe }};
 </script>
-<script type="module" src="{% static 'ieb/js/v2/form_v2.js' %}?v={{ STATIC_VERSION|default:'6' }}"></script>
+<script type="module" src="{% static 'ieb/js/v2/form_v2.js' %}?v={{ STATIC_VERSION|default:'7' }}"></script>
 {{ produtos_options|json_script:"produtos-options-data" }}
 {{ bound_state_json|json_script:"form-bound-state" }}
 </body>

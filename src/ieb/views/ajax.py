@@ -200,8 +200,12 @@ def load_indicadores(request):
 def load_tis(request):
     """D12+D13: Retorna TIs filtradas por região (SULAM ou RR)."""
     regiao = request.GET.get('regiao', '')
+    # P2 FIX: rejeitar região inválida em vez de retornar todas as TIs
     if regiao and regiao not in ('SULAM', 'RR'):
-        regiao = ''
+        return JsonResponse(
+            {'error': f'Região inválida: {regiao}'},
+            status=400,
+        )
     tis = TIs.objects.all()
     if regiao:
         tis = tis.filter(regiao=regiao)
