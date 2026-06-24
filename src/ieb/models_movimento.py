@@ -1,4 +1,4 @@
-from django.db import models
+from django.contrib.gis.db import models
 
 
 class OIsRegional(models.Model):
@@ -44,6 +44,8 @@ class TIs(models.Model):
     municipio = models.CharField(max_length=255)
     uf = models.CharField(max_length=255)
     modalidade = models.CharField(max_length=255)
+    regiao = models.CharField(max_length=255, blank=True)
+    geom = models.MultiPolygonField(srid=4674, null=True, blank=True)
 
     def __str__(self):
         return self.nome
