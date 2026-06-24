@@ -6,6 +6,7 @@ from django.db import transaction
 from ..models import (
     Indicador,
     IndicadorFinanciador,
+    FocoAtividadeConfig,
     Pessoas,
     Organizacoes,
     Area,
@@ -337,15 +338,22 @@ def _processar_indicadores(atividade_registro, post_data):
             elif field_name == 'tipo_apoio': d['tipo_apoio'] = value
             elif field_name == 'fonte_apoio': d['fonte_apoio'] = value
 
-    # D09a: foco removido da UI, default hardcoded (inclui financiador)
+    # D09b: lookup do FocoAtividadeConfig (fallback 'soc_civil')
+    foco_default = 'soc_civil'
+    atv = atividade_registro.atividade
+    if atv:
+        config = FocoAtividadeConfig.objects.filter(atividade=atv).first()
+        if config:
+            foco_default = config.foco
+
     for data in pessoas_map.values():
-        data.setdefault('foco', 'soc_civil')
+        data.setdefault('foco', foco_default)
     for data in organizacoes_map.values():
-        data.setdefault('foco', 'soc_civil')
+        data.setdefault('foco', foco_default)
     for data in fin_pessoas_map.values():
-        data.setdefault('foco', 'soc_civil')
+        data.setdefault('foco', foco_default)
     for data in fin_organizacoes_map.values():
-        data.setdefault('foco', 'soc_civil')
+        data.setdefault('foco', foco_default)
 
     # ── Indicador base — criação dos objetos ────────────────────────
     for ind_id, data in pessoas_map.items():

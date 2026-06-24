@@ -17,6 +17,7 @@ from .models_projetos import (  # noqa: F401
 )
 from .models_indicadores import (  # noqa: F401
     Indicador, IndicadorFinanciador, Meta, MetaFinanciador,
+    FocoAtividadeConfig,
     INDICADOR_TIPO_CHOICES, SCORE_PLANO,
 )
 from .models_registros import (  # noqa: F401
