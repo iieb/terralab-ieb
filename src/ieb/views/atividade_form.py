@@ -156,7 +156,7 @@ def _validar_usuario_pode_criar_no_projeto(form, user):
 
 
 def _atividade_registro_process(request, template='atividade_registro_form.html'):
-    from .atividade import _processar_indicadores
+    from .atividade_indicadores import _processar_indicadores
     from .helpers import enviar_email_notificacao
     sem_equipe_response = _render_sem_equipe_response(request)
     if sem_equipe_response is not None:
