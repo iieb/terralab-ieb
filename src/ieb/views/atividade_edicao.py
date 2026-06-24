@@ -79,7 +79,7 @@ def atividade_registro_editar_view(request, pk):
                 instance.save()
                 _salvar_anexos_atividade(instance, request.FILES)
                 _salvar_indicadores(instance, request.POST)
-            _aplicar_usuarios_adicionais(instance, request.POST)
+                _aplicar_usuarios_adicionais(instance, request.POST)
             messages.success(request, 'Rascunho atualizado com sucesso.')
             form = AtividadeRegistroForm(instance=instance)
             bound_state = _build_bound_state_from_instance(instance)
