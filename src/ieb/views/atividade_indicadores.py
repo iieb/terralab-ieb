@@ -337,6 +337,12 @@ def _processar_indicadores(atividade_registro, post_data):
             elif field_name == 'tipo_apoio': d['tipo_apoio'] = value
             elif field_name == 'fonte_apoio': d['fonte_apoio'] = value
 
+    # D09a: foco removido da UI, default hardcoded
+    for data in pessoas_map.values():
+        data.setdefault('foco', 'soc_civil')
+    for data in organizacoes_map.values():
+        data.setdefault('foco', 'soc_civil')
+
     # ── Indicador base — criação dos objetos ────────────────────────
     for ind_id, data in pessoas_map.items():
         ind = indicadores_por_id.get(ind_id)

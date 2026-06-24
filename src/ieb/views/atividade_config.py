@@ -1,5 +1,4 @@
 from ..models import (
-    FOCO_CHOICES,
     REDE_TIPO_CHOICES,
     Plano,
     TIs,
@@ -15,7 +14,6 @@ def _build_indicadores_config():
     Chamado por _render_form_v2_para_criacao, edição v1 e edição v2.
     Fonte única para evitar divergência entre views.
     """
-    _foco_options = [{"value": v, "label": l} for v, l in FOCO_CHOICES]
     _fundo_tipo_options = [{"value": v, "label": l} for v, l in [
         ('publico', 'Público'), ('privado', 'Privado'),
         ('internacional', 'Internacional'), ('misto', 'Misto'),
@@ -35,7 +33,6 @@ def _build_indicadores_config():
             {"name": "pct_extrativistas", "type": "number", "label": "Extrativistas", "placeholder": "Nº efetivo de extrativistas", "desag_key": "desag_pct_extrativistas"},
             {"name": "pct_quilombolas", "type": "number", "label": "Quilombolas", "placeholder": "Nº efetivo de quilombolas", "desag_key": "desag_pct_quilombolas"},
             {"name": "servidor_publico", "type": "number", "label": "Servidor Público", "desag_key": "desag_servidor_publico"},
-            {"name": "foco", "type": "select", "label": "Foco", "options": _foco_options, "desag_key": "tem_foco"},
         ],
         "organizacoes": [
             {"name": "total_organizacoes", "type": "number", "label": "Total de Organizações"},
@@ -43,7 +40,6 @@ def _build_indicadores_config():
             {"name": "org_indigenas", "type": "number", "label": "Org. Indígenas", "desag_key": "desag_org_indigenas"},
             {"name": "org_extrativistas", "type": "number", "label": "Extrativistas", "desag_key": "desag_org_ext"},
             {"name": "org_governo", "type": "number", "label": "Governo", "desag_key": "desag_org_governo"},
-            {"name": "foco", "type": "select", "label": "Foco", "options": _foco_options, "desag_key": "tem_foco"},
         ],
         "area": [
             {"name": "ha_restrito", "type": "number", "label": "Área restrita (ha)", "step": "0.01", "mode": "restrito"},
@@ -62,7 +58,6 @@ def _build_indicadores_config():
 
 
 def _build_indicadores_config_legado(tis_list, ucs_list, pas_list, tucs_list, parcerias, produtos, contratos, leis):
-    _foco_options = [{"value": v, "label": l} for v, l in FOCO_CHOICES]
     return {
         "pessoas": [
             {"name": "total_pessoas", "type": "number", "label": "Total de Pessoas"},
@@ -73,7 +68,6 @@ def _build_indicadores_config_legado(tis_list, ucs_list, pas_list, tucs_list, pa
             {"name": "pct_extrativistas", "type": "number", "label": "Extrativistas", "desag_key": "desag_pct_extrativistas"},
             {"name": "pct_quilombolas", "type": "number", "label": "Quilombolas", "desag_key": "desag_pct_quilombolas"},
             {"name": "servidor_publico", "type": "number", "label": "Servidor Público", "desag_key": "desag_servidor_publico"},
-            {"name": "foco", "type": "select", "label": "Foco", "options": _foco_options, "desag_key": "tem_foco"},
         ],
         "organizacoes": [
             {"name": "total_organizacoes", "type": "number", "label": "Total de Organizações"},
@@ -81,7 +75,6 @@ def _build_indicadores_config_legado(tis_list, ucs_list, pas_list, tucs_list, pa
             {"name": "org_indigenas", "type": "number", "label": "Org. Indígenas", "desag_key": "desag_org_indigenas"},
             {"name": "org_extrativistas", "type": "number", "label": "Org. Extrativistas", "desag_key": "desag_org_extrativistas"},
             {"name": "org_governo", "type": "number", "label": "Governo", "desag_key": "desag_org_governo"},
-            {"name": "foco", "type": "select", "label": "Foco", "options": _foco_options, "desag_key": "tem_foco"},
         ],
         "area": [
             {"name": "ha_restrito", "type": "number", "label": "Área restrita (ha)", "step": "0.01"},
