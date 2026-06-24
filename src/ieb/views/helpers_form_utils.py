@@ -123,6 +123,8 @@ def _build_instance_from_form_data(form, user):
         'melhores_praticas': 'melhores_praticas',
         'comentarios': 'comentarios',
         'email_organizacao': 'email_organizacao',
+        'subatividade_outro': 'subatividade_outro',
+        'sem_controle_lista': 'sem_controle_lista',
     }
     data = form.data
     date_fields = {'data_inicio', 'data_final'}

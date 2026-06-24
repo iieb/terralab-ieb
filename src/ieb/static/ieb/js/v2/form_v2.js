@@ -48,6 +48,10 @@ document.addEventListener('DOMContentLoaded', () => {
     initCollapsibles();
     initFileUploadFeedback();
 
+    // D06 + D08: toggles
+    initSubatividadeOutroToggle();
+    initSemControleListaToggle();
+
     // Chamadas iniciais
     renderUsuariosAdicionaisSelecionados();
     hydrateBoundState(indicadoresConfig);
@@ -113,6 +117,30 @@ function initAtividadeCascade() {
         loadAndSelectSubatividade(atividadeId).catch(err => console.error('Falha ao carregar subatividade:', err));
         loadAndRenderIndicadores(projetoId, atividadeId, indicadoresConfig).catch(err => console.error('Falha ao renderizar indicadores:', err));
     });
+}
+
+// D06: toggle campo "Outros" subatividade
+function initSubatividadeOutroToggle() {
+    const subSelect = document.getElementById('id_subatividade');
+    const outroGroup = document.getElementById('subatividade-outro-group');
+    if (!subSelect || !outroGroup) return;
+    subSelect.addEventListener('change', function() {
+        const isOutro = this.value === 'outro';
+        outroGroup.style.display = isOutro ? 'block' : 'none';
+    });
+}
+
+// D08: toggle área de lista de presença
+function initSemControleListaToggle() {
+    const checkbox = document.getElementById('id_sem_controle_lista');
+    const listaArea = document.getElementById('lista-upload-area');
+    if (!checkbox || !listaArea) return;
+    const toggle = () => {
+        listaArea.style.opacity = checkbox.checked ? '0.5' : '1';
+        listaArea.style.pointerEvents = checkbox.checked ? 'none' : 'auto';
+    };
+    checkbox.addEventListener('change', toggle);
+    toggle();
 }
 
 function initCollapsibles() {

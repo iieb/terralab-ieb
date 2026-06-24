@@ -40,6 +40,8 @@ def load_subatividades(request):
     from ..models import Subatividade
     subatividades = Subatividade.objects.filter(atividade_id=atividade_id)
     data = [{'id': s.id, 'nome': str(s)} for s in subatividades]
+    # D06: opção "Outros" para texto livre
+    data.append({'id': 'outro', 'nome': 'Outros'})
     return JsonResponse(data, safe=False)
 
 

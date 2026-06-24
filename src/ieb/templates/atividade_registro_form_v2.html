@@ -118,6 +118,12 @@
                             {% endfor %}
                         </select>
                         {{ form.subatividade.errors }}
+                        {# D06: campo "Outros" — visível quando subatividade == 'outro' #}
+                        <div id="subatividade-outro-group" style="display:none; margin-top: 8px;">
+                            <label for="id_subatividade_outro">{{ form.subatividade_outro.label }}</label>
+                            {{ form.subatividade_outro }}
+                            {{ form.subatividade_outro.errors }}
+                        </div>
                     </div>
 
                     <div class="field-group" id="responsavel-registro-group">
@@ -194,6 +200,17 @@
                                 <span class="file-label">Clique ou arraste arquivos aqui</span>
                                 <input type="file" id="id_lista_presenca" name="lista_presenca" multiple>
                             </div>
+                        </div>
+                        {# D08: checkbox "sem controle de lista" #}
+                        <div class="field-group" style="margin-top: 12px;">
+                            <label class="checkbox-label" style="display: flex; align-items: center; gap: 8px; cursor: pointer;">
+                                {{ form.sem_controle_lista }}
+                                {{ form.sem_controle_lista.label }}
+                            </label>
+                            {% if form.sem_controle_lista.help_text %}
+                                <small class="hint">{{ form.sem_controle_lista.help_text }}</small>
+                            {% endif %}
+                            {{ form.sem_controle_lista.errors }}
                         </div>
                     </div>
 
