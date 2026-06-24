@@ -1,10 +1,18 @@
 # D12+D13: Adiciona campo 'regiao' em TIs + data migration por UF
+#
+# NOTA DE COMPATIBILIDADE: PR #38 também adiciona 'regiao' (max_length=255).
+# Quando o PR #38 for mergeado, remover o AddField desta migration e adicionar
+# dependência em '0051_tis_geom_tis_regiao'. Manter apenas o RunPython.
 
 from django.db import migrations, models
 
 
 def populate_ti_regiao_por_uf(apps, schema_editor):
-    """Popula o campo regiao baseado em UF existente."""
+    """Popula o campo regiao baseado em UF existente.
+    SULAM: AM, AC, RO, MT, PA, MA, TO, AP
+    RR:    RR
+    Outras UFs ficam em branco — admin pode cadastrar depois.
+    """
     TIs = apps.get_model('ieb', 'TIs')
     UF_TO_REGIAO = {
         'RR': 'RR',
@@ -21,7 +29,6 @@ def populate_ti_regiao_por_uf(apps, schema_editor):
 
 
 def reverse_populate(apps, schema_editor):
-    """Reverse: limpa o campo regiao (não pode restaurar UF → vazio)."""
     TIs = apps.get_model('ieb', 'TIs')
     TIs.objects.all().update(regiao='')
 
@@ -33,15 +40,11 @@ class Migration(migrations.Migration):
     ]
 
     operations = [
+        # max_length=255 sem choices — compatível com PR #38
         migrations.AddField(
             model_name='tis',
             name='regiao',
-            field=models.CharField(
-                blank=True,
-                choices=[('SULAM', 'SULAM'), ('RR', 'RR')],
-                max_length=10,
-                verbose_name='Região',
-            ),
+            field=models.CharField(blank=True, max_length=255),
         ),
         migrations.RunPython(populate_ti_regiao_por_uf, reverse_populate),
     ]

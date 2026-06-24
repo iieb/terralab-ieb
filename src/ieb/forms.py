@@ -22,7 +22,7 @@ class AtividadeRegistroForm(forms.ModelForm):
     )
     regiao_ti = forms.ChoiceField(
         label='Região', required=False,
-        choices=[('', 'Selecione a região'), ('SULAM', 'SULAM'), ('RR', 'RR')],
+        choices=[('', 'Selecione a região')],
     )
     ti_selecionada = forms.CharField(  # P1-B: CharField, não ChoiceField
         required=False, widget=forms.HiddenInput(),
@@ -106,6 +106,10 @@ class AtividadeRegistroForm(forms.ModelForm):
         self.fields['comentarios'].widget.attrs.update({
         'placeholder': 'Comente algo relevante sobre a realização da atividade'
     })
+
+        # D12+D13: popular choices de regiao_ti dinamicamente do BD
+        regioes = TIs.objects.exclude(regiao='').values_list('regiao', flat=True).distinct().order_by('regiao')
+        self.fields['regiao_ti'].choices = [('', 'Selecione a região')] + [(r, r) for r in regioes]
         self.fields['desafios'].widget.attrs.update({
         'placeholder': 'Algum desafio encontrado? Comente aqui...'
     })
