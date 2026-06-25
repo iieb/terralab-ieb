@@ -103,7 +103,19 @@ export async function loadTIsPorRegiao(regiao, tiSelecionadaId) {
     // P2 FIX: registrar listener apenas uma vez (evita acúmulo)
     if (!displaySelect._tiChangeListenerAdded) {
         displaySelect.addEventListener('change', function() {
-            hiddenInput.value = this.value;
+            const selectedOption = this.options[this.selectedIndex];
+            hiddenInput.value = this.value || '';
+
+            // Popular #id_local com nome da TI + região
+            const localInput = document.getElementById('id_local');
+            if (localInput && selectedOption && this.value) {
+                const nome = selectedOption.textContent || '';
+                const regiaoSelect = document.getElementById('id_regiao_ti');
+                const regiao = regiaoSelect ? regiaoSelect.value : '';
+                localInput.value = regiao
+                    ? `${nome} — TI (${regiao})`
+                    : `${nome} — TI`;
+            }
         });
         displaySelect._tiChangeListenerAdded = true;
     }
