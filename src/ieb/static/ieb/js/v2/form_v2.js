@@ -21,7 +21,7 @@ import { state, initStateFromDom } from './state.js';
 import { resetSelect } from './utils.js';
 import { initNavigationListeners } from './navigation.js';
 import { initValidationListeners } from './validation.js';
-import { loadAndSelectComponente, loadAndSelectAtividade, loadAndSelectSubatividade } from './ajax-loaders.js';
+import { loadAndSelectComponente, loadAndSelectAtividade, loadAndSelectSubatividade, loadTIsPorRegiao } from './ajax-loaders.js';
 import { loadAndSelectEquipe, loadEquipeAdicional, renderUsuariosAdicionaisSelecionados, initEquipeAdicionalListeners } from './equipe-adicional.js';
 import { loadAndRenderIndicadores, applyIndicadoresValores } from './indicadores.js';
 import { initSubmitHandler } from './submit.js';
@@ -51,6 +51,9 @@ document.addEventListener('DOMContentLoaded', () => {
     // D06 + D08: toggles
     initSubatividadeOutroToggle();
     initSemControleListaToggle();
+
+    // D12+D13: toggle terra indígena
+    initTerraIndigenaToggle();
 
     // Chamadas iniciais
     renderUsuariosAdicionaisSelecionados();
@@ -141,6 +144,43 @@ function initSemControleListaToggle() {
     };
     checkbox.addEventListener('change', toggle);
     toggle();
+}
+
+// D12+D13: toggle "É terra indígena?" — mostra/esconde selects de região/TI
+function initTerraIndigenaToggle() {
+    const checkbox    = document.getElementById('id_eh_terra_indigena');
+    const tiGroup     = document.getElementById('local-ti-group');
+    const livreGroup  = document.getElementById('local-livre-group');
+    const localInput  = document.getElementById('id_local');
+    const regiaoSelect = document.getElementById('id_regiao_ti');
+    const hiddenTi    = document.getElementById('id_ti_selecionada');
+
+    if (!checkbox || !tiGroup || !livreGroup) return;
+
+    function toggle() {
+        if (checkbox.checked) {
+            tiGroup.style.display = '';
+            livreGroup.style.display = 'none';
+            if (localInput) localInput.value = '';
+            // P2-A FIX: restaurar TIs se região já selecionada (re-render com erro)
+            if (regiaoSelect && regiaoSelect.value) {
+                const tiId = hiddenTi ? hiddenTi.value : '';
+                loadTIsPorRegiao(regiaoSelect.value, tiId);
+            }
+        } else {
+            tiGroup.style.display = 'none';
+            livreGroup.style.display = '';
+            if (hiddenTi) hiddenTi.value = '';
+        }
+    }
+
+    checkbox.addEventListener('change', toggle);
+    if (regiaoSelect) {
+        regiaoSelect.addEventListener('change', function() {
+            loadTIsPorRegiao(this.value);
+        });
+    }
+    toggle(); // init
 }
 
 function initCollapsibles() {

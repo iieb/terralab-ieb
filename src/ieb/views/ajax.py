@@ -194,3 +194,14 @@ def load_indicadores(request):
         for i in fin_qs.select_related('financiador').distinct()
     ]
     return JsonResponse(data, safe=False)
+
+
+@login_required
+def load_tis(request):
+    """D12+D13: Retorna TIs filtradas por região."""
+    regiao = request.GET.get('regiao', '')
+    tis = TIs.objects.all()
+    if regiao:
+        tis = tis.filter(regiao=regiao)
+    data = list(tis.values('id', 'nome', 'regiao').order_by('nome'))
+    return JsonResponse(data, safe=False)

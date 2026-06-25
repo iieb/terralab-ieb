@@ -61,3 +61,62 @@ export async function loadAndSelectSubatividade(atividadeId, subatividadeId) {
         group.style.display = '';
     }
 }
+
+/**
+ * D12+D13: Carrega TIs filtradas por região (SULAM ou RR).
+ * Popula o select visível (#id_ti_selecionada_display) e sincroniza
+ * o hidden field (#id_ti_selecionada) com o ID selecionado.
+ */
+export async function loadTIsPorRegiao(regiao, tiSelecionadaId) {
+    const displaySelect = document.getElementById('id_ti_selecionada_display');
+    const hiddenInput = document.getElementById('id_ti_selecionada');
+    if (!displaySelect || !hiddenInput) return;
+
+    resetSelect(displaySelect, 'Carregando...', true);
+    hiddenInput.value = '';  // P1-2 FIX: limpa TI stale ao trocar região
+
+    if (!regiao) {
+        resetSelect(displaySelect, 'Selecione uma região primeiro');
+        return;
+    }
+
+    try {
+        const data = await fetchJson(`${state.urls.tis}?regiao=${encodeURIComponent(regiao)}`);
+        if (data.length > 0) {
+            // P1 FIX: usar populateSelect (textContent) em vez de innerHTML — evita XSS
+            resetSelect(displaySelect, 'Selecione uma TI');
+            populateSelect(displaySelect, data);
+            displaySelect.disabled = false;
+            // Restaurar seleção prévia (re-render com erro)
+            if (tiSelecionadaId) {
+                displaySelect.value = String(tiSelecionadaId);
+                hiddenInput.value = String(tiSelecionadaId);
+            }
+        } else {
+            resetSelect(displaySelect, 'Nenhuma TI encontrada para esta região');
+        }
+    } catch (e) {
+        resetSelect(displaySelect, 'Erro ao carregar TIs');
+        console.error('Erro ao carregar TIs:', e);
+    }
+
+    // P2 FIX: registrar listener apenas uma vez (evita acúmulo)
+    if (!displaySelect._tiChangeListenerAdded) {
+        displaySelect.addEventListener('change', function() {
+            const selectedOption = this.options[this.selectedIndex];
+            hiddenInput.value = this.value || '';
+
+            // Popular #id_local com nome da TI + região
+            const localInput = document.getElementById('id_local');
+            if (localInput && selectedOption && this.value) {
+                const nome = selectedOption.textContent || '';
+                const regiaoSelect = document.getElementById('id_regiao_ti');
+                const regiao = regiaoSelect ? regiaoSelect.value : '';
+                localInput.value = regiao
+                    ? `${nome} — TI (${regiao})`
+                    : `${nome} — TI`;
+            }
+        });
+        displaySelect._tiChangeListenerAdded = true;
+    }
+}

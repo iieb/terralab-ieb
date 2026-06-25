@@ -37,5 +37,6 @@ export function initStateFromDom() {
     state.urls.atividades         = urlContainer.dataset.urlAtividades;
     state.urls.indicadores        = urlContainer.dataset.urlIndicadores;
     state.urls.subatividades      = urlContainer.dataset.urlSubatividades;
+    state.urls.tis                = urlContainer.dataset.urlTis;
     return true;
 }
