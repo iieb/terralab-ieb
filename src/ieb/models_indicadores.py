@@ -5,6 +5,7 @@ from .models_registros import AtividadeRegistro
 from .models_areas import Area, AreasProtegidas
 from .models_resultados import (
     Pessoas, Organizacoes, Evento, Rede, PequenoProjeto, Fundo, Leis,
+    FOCO_CHOICES,
 )
 from .models_produtos import (
     Planos, Parcerias, Mobilizados, Produtos, Contratos,
@@ -311,5 +312,28 @@ class MetaFinanciador(models.Model):
                 name='%(class)s_data_gte_data_inicio',
             ),
         ]
+
+
+class FocoAtividadeConfig(models.Model):
+    """Configura qual foco usar para cada atividade.
+
+    Substitui o select manual de foco removido em D09a.
+    Se nao houver config para a atividade, usa 'soc_civil' como fallback.
+    """
+    atividade = models.OneToOneField(
+        Atividade, on_delete=models.CASCADE,
+        verbose_name='Atividade',
+    )
+    foco = models.CharField(
+        max_length=20, choices=FOCO_CHOICES,
+        verbose_name='Foco',
+    )
+
+    def __str__(self):
+        return f'{self.atividade.codigo} -> {self.get_foco_display()}'
+
+    class Meta:
+        verbose_name = 'Configuracao de Foco por Atividade'
+        verbose_name_plural = 'Configuracoes de Foco por Atividade'
 
 
