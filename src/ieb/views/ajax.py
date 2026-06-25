@@ -195,7 +195,8 @@ def load_indicadores(request):
     ]
 
     # Garantir que toda atividade tenha um indicador do tipo 'pessoas'
-    if not any(item['tipo'] == 'pessoas' for item in data):
+    # (ignorar indicadores financiador — o virtual é sempre nível atividade)
+    if not any(item['tipo'] == 'pessoas' and not item['is_fin'] for item in data):
         data.append({
             'id': -999, 'nome': 'Pessoas', 'tipo': 'pessoas',
             'available_plans': None, 'financiador_nome': None, 'is_fin': False,
