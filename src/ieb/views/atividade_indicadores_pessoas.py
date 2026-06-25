@@ -1,27 +1,11 @@
 """Funções de criação e validação de Pessoas para processamento de indicadores.
 
 Extraído do split de atividade_indicadores.py (D16-PRE).
-
-D16: PESSOAS_CONFIG é mergeado em todos os tipos de indicadores
-para que campos de pessoas sejam obrigatórios em todas atividades.
 """
 
 from django.core.exceptions import ValidationError
 
 from ..models import Pessoas
-
-
-# D16: Config compartilhada de campos de pessoas
-PESSOAS_CONFIG = [
-    {"name": "total_pessoas", "type": "number", "label": "Total de Pessoas"},
-    {"name": "homens", "type": "number", "label": "Homens", "desag_key": "desag_homens"},
-    {"name": "mulheres", "type": "number", "label": "Mulheres", "desag_key": "desag_mulheres"},
-    {"name": "jovens", "type": "number", "label": "Jovens", "desag_key": "desag_jovens"},
-    {"name": "pct_indigenas", "type": "number", "label": "Indígenas", "placeholder": "Nº efetivo de indígenas", "desag_key": "desag_pct_indigenas"},
-    {"name": "pct_extrativistas", "type": "number", "label": "Extrativistas", "placeholder": "Nº efetivo de extrativistas", "desag_key": "desag_pct_extrativistas"},
-    {"name": "pct_quilombolas", "type": "number", "label": "Quilombolas", "placeholder": "Nº efetivo de quilombolas", "desag_key": "desag_pct_quilombolas"},
-    {"name": "servidor_publico", "type": "number", "label": "Servidor Público", "desag_key": "desag_servidor_publico"},
-]
 
 
 def _criar_pessoas(atividade_registro, indicador=None, indicador_financiador=None, **data):

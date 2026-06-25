@@ -125,10 +125,28 @@ def _processar_indicadores(atividade_registro, post_data):
             continue
         value = post_data[key]
         _id   = indicador_fin_id if is_fin else indicador_id
-        # D16: parse pessoas fields para QUALQUER tipo (exceto foco — compartilhado)
-        if field_name in ('total_pessoas', 'homens', 'mulheres', 'jovens',
-                          'pct_indigenas', 'pct_extrativistas', 'pct_quilombolas',
-                          'servidor_publico'):
+
+        # Virtual pessoas indicator (mostrado para toda atividade)
+        if _id == -999:
+            tipo = 'pessoas'
+            indicador = None
+            indicador_fin = None
+        elif is_fin:
+            try:
+                indicador_fin = IndicadorFinanciador.objects.get(id=indicador_id)
+                tipo = indicador_fin.tipo
+            except IndicadorFinanciador.DoesNotExist:
+                logger.warning("IndicadorFinanciador inválido — id=%s", indicador_id)
+                continue
+        else:
+            try:
+                indicador = Indicador.objects.get(id=indicador_id)
+                tipo = indicador.tipo
+            except Indicador.DoesNotExist:
+                logger.warning("Indicador inválido — id=%s", indicador_id)
+                continue
+
+        if tipo == 'pessoas':
             _m = fin_pessoas_map if is_fin else pessoas_map
             d = _m.setdefault(_id, {})
             if field_name == 'total_pessoas': d['total_pessoas'] = _parse_int(value) or 0
@@ -139,11 +157,8 @@ def _processar_indicadores(atividade_registro, post_data):
             elif field_name == 'pct_extrativistas': d['pct_extrativistas'] = _parse_int(value)
             elif field_name == 'pct_quilombolas': d['pct_quilombolas'] = _parse_int(value)
             elif field_name == 'servidor_publico': d['servidor_publico'] = _parse_int(value)
-        elif tipo == 'pessoas' and field_name == 'foco':
-            # foco exclusivo do tipo 'pessoas' (D16: compartilhado c/ outros tipos)
-            _m = fin_pessoas_map if is_fin else pessoas_map
-            d = _m.setdefault(_id, {})
-            d['foco'] = value
+            elif field_name == 'foco': d['foco'] = value
+
         elif tipo == 'organizacoes':
             _m = fin_organizacoes_map if is_fin else organizacoes_map
             d = _m.setdefault(_id, {})
