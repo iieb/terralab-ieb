@@ -2,6 +2,7 @@
 
 from django.test import TestCase
 
+
 class BuildIndicadoresConfigTest(TestCase):
     """DI-0: garante que _build_indicadores_config() tem 'planos' (e não causa double-render).
 
@@ -14,13 +15,13 @@ class BuildIndicadoresConfigTest(TestCase):
     """
 
     def test_planos_esta_na_config(self):
-        """A chave 'planos' deve existir (contém PESSOAS_CONFIG)."""
+        """A chave 'planos' deve existir."""
         from ieb.views import _build_indicadores_config
         cfg = _build_indicadores_config()
         self.assertIn('planos', cfg)
         self.assertIsInstance(cfg['planos'], list)
-        # D16: planos agora tem PESSOAS_CONFIG mergeado
-        self.assertGreater(len(cfg['planos']), 0)
+        # planos é vazio (não tem campos próprios)
+        self.assertEqual(len(cfg['planos']), 0)
 
     def test_planos_config_nao_duplica_situacao_nova(self):
         """Anti-double-render: config de 'planos' NÃO pode ter situacao_nova/plano_id.

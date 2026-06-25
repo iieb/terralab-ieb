@@ -110,25 +110,35 @@ def _processar_indicadores(atividade_registro, post_data):
                 parts = key.split('_', 3)
                 indicador_fin_id = int(parts[2])
                 field_name = parts[3]
-                ind_fin = IndicadorFinanciador.objects.get(id=indicador_fin_id)
-                indicadores_fin_por_id[indicador_fin_id] = ind_fin
-                tipo = ind_fin.tipo
+                # Virtual pessoas indicator (mostrado para toda atividade)
+                if indicador_fin_id == -999:
+                    tipo = 'pessoas'
+                    indicador = None
+                    indicador_fin = None
+                else:
+                    ind_fin = IndicadorFinanciador.objects.get(id=indicador_fin_id)
+                    indicadores_fin_por_id[indicador_fin_id] = ind_fin
+                    tipo = ind_fin.tipo
             else:
                 parts = key.split('_', 2)
                 indicador_id = int(parts[1])
                 field_name = parts[2]
-                indicador = Indicador.objects.get(id=indicador_id)
-                indicadores_por_id[indicador_id] = indicador
-                tipo = indicador.tipo
+                # Virtual pessoas indicator (mostrado para toda atividade)
+                if indicador_id == -999:
+                    tipo = 'pessoas'
+                    indicador = None
+                    indicador_fin = None
+                else:
+                    indicador = Indicador.objects.get(id=indicador_id)
+                    indicadores_por_id[indicador_id] = indicador
+                    tipo = indicador.tipo
         except (ValueError, IndexError, Indicador.DoesNotExist, IndicadorFinanciador.DoesNotExist) as e:
             logger.warning("Indicador inválido no POST de AtividadeRegistro — chave=%s erro=%s", key, e)
             continue
         value = post_data[key]
         _id   = indicador_fin_id if is_fin else indicador_id
-        # D16: parse pessoas fields para QUALQUER tipo (exceto foco — compartilhado)
-        if field_name in ('total_pessoas', 'homens', 'mulheres', 'jovens',
-                          'pct_indigenas', 'pct_extrativistas', 'pct_quilombolas',
-                          'servidor_publico'):
+
+        if tipo == 'pessoas':
             _m = fin_pessoas_map if is_fin else pessoas_map
             d = _m.setdefault(_id, {})
             if field_name == 'total_pessoas': d['total_pessoas'] = _parse_int(value) or 0
@@ -139,11 +149,8 @@ def _processar_indicadores(atividade_registro, post_data):
             elif field_name == 'pct_extrativistas': d['pct_extrativistas'] = _parse_int(value)
             elif field_name == 'pct_quilombolas': d['pct_quilombolas'] = _parse_int(value)
             elif field_name == 'servidor_publico': d['servidor_publico'] = _parse_int(value)
-        elif tipo == 'pessoas' and field_name == 'foco':
-            # foco exclusivo do tipo 'pessoas' (D16: compartilhado c/ outros tipos)
-            _m = fin_pessoas_map if is_fin else pessoas_map
-            d = _m.setdefault(_id, {})
-            d['foco'] = value
+            elif field_name == 'foco': d['foco'] = value
+
         elif tipo == 'organizacoes':
             _m = fin_organizacoes_map if is_fin else organizacoes_map
             d = _m.setdefault(_id, {})

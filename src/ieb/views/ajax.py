@@ -193,6 +193,26 @@ def load_indicadores(request):
         }
         for i in fin_qs.select_related('financiador').distinct()
     ]
+
+    # Garantir que toda atividade tenha um indicador do tipo 'pessoas'
+    # (ignorar indicadores financiador — o virtual é sempre nível atividade)
+    if not any(item['tipo'] == 'pessoas' and not item['is_fin'] for item in data):
+        data.append({
+            'id': -999, 'nome': 'Pessoas', 'tipo': 'pessoas',
+            'available_plans': None, 'financiador_nome': None, 'is_fin': False,
+            'desagregacoes': {
+                'desag_homens': 1, 'desag_mulheres': 1, 'desag_jovens': 1,
+                'desag_pct': 0, 'desag_pct_indigenas': 1, 'desag_pct_extrativistas': 0,
+                'desag_pct_quilombolas': 0, 'desag_servidor_publico': 0,
+                'tem_foco': 1,
+                'desag_org_sc': 0, 'desag_org_indigenas': 0, 'desag_org_extrativistas': 0,
+                'desag_org_governo': 0,
+                'desag_restrito': 0, 'desag_direto': 0, 'desag_indireto': 0,
+                'desag_ti': 0, 'desag_uc': 0, 'desag_pa': 0, 'desag_tuc': 0,
+                'desag_formacoes': 0, 'desag_seminarios': 0, 'desag_encontros': 0,
+                'desag_reunioes': 0, 'desag_participantes': 0,
+            },
+        })
     return JsonResponse(data, safe=False)
 
 
