@@ -6,6 +6,7 @@ from ..models import (
     PA,
     TUC,
 )
+from .atividade_indicadores_pessoas import PESSOAS_CONFIG
 
 
 def _build_indicadores_config():
@@ -23,17 +24,8 @@ def _build_indicadores_config():
     pas_list = list(PA.objects.values('id', 'nome', 'area'))
     tucs_list = list(TUC.objects.values('id', 'nome', 'area'))
 
-    return {
-        "pessoas": [
-            {"name": "total_pessoas", "type": "number", "label": "Total de Pessoas"},
-            {"name": "homens", "type": "number", "label": "Homens", "desag_key": "desag_homens"},
-            {"name": "mulheres", "type": "number", "label": "Mulheres", "desag_key": "desag_mulheres"},
-            {"name": "jovens", "type": "number", "label": "Jovens", "desag_key": "desag_jovens"},
-            {"name": "pct_indigenas", "type": "number", "label": "Indígenas", "placeholder": "Nº efetivo de indígenas", "desag_key": "desag_pct_indigenas"},
-            {"name": "pct_extrativistas", "type": "number", "label": "Extrativistas", "placeholder": "Nº efetivo de extrativistas", "desag_key": "desag_pct_extrativistas"},
-            {"name": "pct_quilombolas", "type": "number", "label": "Quilombolas", "placeholder": "Nº efetivo de quilombolas", "desag_key": "desag_pct_quilombolas"},
-            {"name": "servidor_publico", "type": "number", "label": "Servidor Público", "desag_key": "desag_servidor_publico"},
-        ],
+    result = {
+        "pessoas": PESSOAS_CONFIG,
         "organizacoes": [
             {"name": "total_organizacoes", "type": "number", "label": "Total de Organizações"},
             {"name": "org_sociedade_civil", "type": "number", "label": "Sociedade Civil", "desag_key": "desag_org_sc"},
@@ -55,20 +47,16 @@ def _build_indicadores_config():
         ],
         "planos": [],
     }
+    # D16: merge PESSOAS_CONFIG em todos os tipos exceto 'pessoas'
+    for key in result:
+        if key != "pessoas":
+            result[key] = result[key] + PESSOAS_CONFIG
+    return result
 
 
 def _build_indicadores_config_legado(tis_list, ucs_list, pas_list, tucs_list, parcerias, produtos, contratos, leis):
-    return {
-        "pessoas": [
-            {"name": "total_pessoas", "type": "number", "label": "Total de Pessoas"},
-            {"name": "homens", "type": "number", "label": "Homens", "desag_key": "desag_homens"},
-            {"name": "mulheres", "type": "number", "label": "Mulheres", "desag_key": "desag_mulheres"},
-            {"name": "jovens", "type": "number", "label": "Jovens", "desag_key": "desag_jovens"},
-            {"name": "pct_indigenas", "type": "number", "label": "Indígenas", "desag_key": "desag_pct_indigenas"},
-            {"name": "pct_extrativistas", "type": "number", "label": "Extrativistas", "desag_key": "desag_pct_extrativistas"},
-            {"name": "pct_quilombolas", "type": "number", "label": "Quilombolas", "desag_key": "desag_pct_quilombolas"},
-            {"name": "servidor_publico", "type": "number", "label": "Servidor Público", "desag_key": "desag_servidor_publico"},
-        ],
+    result = {
+        "pessoas": PESSOAS_CONFIG,
         "organizacoes": [
             {"name": "total_organizacoes", "type": "number", "label": "Total de Organizações"},
             {"name": "org_sociedade_civil", "type": "number", "label": "Sociedade Civil", "desag_key": "desag_org_sc"},
@@ -148,3 +136,8 @@ def _build_indicadores_config_legado(tis_list, ucs_list, pas_list, tucs_list, pa
             ]},
         ],
     }
+    # D16: merge PESSOAS_CONFIG em todos os tipos exceto 'pessoas'
+    for key in result:
+        if key != "pessoas":
+            result[key] = result[key] + PESSOAS_CONFIG
+    return result
