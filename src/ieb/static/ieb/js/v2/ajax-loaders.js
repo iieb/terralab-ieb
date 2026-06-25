@@ -73,6 +73,7 @@ export async function loadTIsPorRegiao(regiao, tiSelecionadaId) {
     if (!displaySelect || !hiddenInput) return;
 
     resetSelect(displaySelect, 'Carregando...', true);
+    hiddenInput.value = '';  // P1-2 FIX: limpa TI stale ao trocar região
 
     if (!regiao) {
         resetSelect(displaySelect, 'Selecione uma região primeiro');

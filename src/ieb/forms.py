@@ -153,8 +153,13 @@ class AtividadeRegistroForm(forms.ModelForm):
             else:
                 try:
                     ti = TIs.objects.get(id=int(ti_id))
-                    regiao = ti.regiao or cleaned_data.get('regiao_ti') or ''
-                    cleaned_data['local'] = f"{ti.nome} — TI ({regiao})" if regiao else f"{ti.nome} — TI"
+                    regiao_submetida = cleaned_data.get('regiao_ti') or ''
+                    # P1-3 FIX: verificar consistência região ↔ TI
+                    if ti.regiao and regiao_submetida and ti.regiao != regiao_submetida:
+                        self.add_error('ti_selecionada', 'A Terra Indígena não pertence à região selecionada.')
+                    else:
+                        regiao = ti.regiao or regiao_submetida
+                        cleaned_data['local'] = f"{ti.nome} — TI ({regiao})" if regiao else f"{ti.nome} — TI"
                 except (TIs.DoesNotExist, ValueError):
                     self.add_error('ti_selecionada', 'Terra Indígena inválida.')
 
