@@ -110,41 +110,33 @@ def _processar_indicadores(atividade_registro, post_data):
                 parts = key.split('_', 3)
                 indicador_fin_id = int(parts[2])
                 field_name = parts[3]
-                ind_fin = IndicadorFinanciador.objects.get(id=indicador_fin_id)
-                indicadores_fin_por_id[indicador_fin_id] = ind_fin
-                tipo = ind_fin.tipo
+                # Virtual pessoas indicator (mostrado para toda atividade)
+                if indicador_fin_id == -999:
+                    tipo = 'pessoas'
+                    indicador = None
+                    indicador_fin = None
+                else:
+                    ind_fin = IndicadorFinanciador.objects.get(id=indicador_fin_id)
+                    indicadores_fin_por_id[indicador_fin_id] = ind_fin
+                    tipo = ind_fin.tipo
             else:
                 parts = key.split('_', 2)
                 indicador_id = int(parts[1])
                 field_name = parts[2]
-                indicador = Indicador.objects.get(id=indicador_id)
-                indicadores_por_id[indicador_id] = indicador
-                tipo = indicador.tipo
+                # Virtual pessoas indicator (mostrado para toda atividade)
+                if indicador_id == -999:
+                    tipo = 'pessoas'
+                    indicador = None
+                    indicador_fin = None
+                else:
+                    indicador = Indicador.objects.get(id=indicador_id)
+                    indicadores_por_id[indicador_id] = indicador
+                    tipo = indicador.tipo
         except (ValueError, IndexError, Indicador.DoesNotExist, IndicadorFinanciador.DoesNotExist) as e:
             logger.warning("Indicador inválido no POST de AtividadeRegistro — chave=%s erro=%s", key, e)
             continue
         value = post_data[key]
         _id   = indicador_fin_id if is_fin else indicador_id
-
-        # Virtual pessoas indicator (mostrado para toda atividade)
-        if _id == -999:
-            tipo = 'pessoas'
-            indicador = None
-            indicador_fin = None
-        elif is_fin:
-            try:
-                indicador_fin = IndicadorFinanciador.objects.get(id=indicador_id)
-                tipo = indicador_fin.tipo
-            except IndicadorFinanciador.DoesNotExist:
-                logger.warning("IndicadorFinanciador inválido — id=%s", indicador_id)
-                continue
-        else:
-            try:
-                indicador = Indicador.objects.get(id=indicador_id)
-                tipo = indicador.tipo
-            except Indicador.DoesNotExist:
-                logger.warning("Indicador inválido — id=%s", indicador_id)
-                continue
 
         if tipo == 'pessoas':
             _m = fin_pessoas_map if is_fin else pessoas_map
