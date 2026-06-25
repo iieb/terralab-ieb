@@ -7,7 +7,7 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ('ieb', '0050_atividaderegistro_sem_controle_lista_and_more'),
+        ('ieb', '0051_d09b_focoatividadeconfig'),
     ]
 
     operations = [

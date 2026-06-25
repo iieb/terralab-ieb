@@ -37,7 +37,7 @@ class OIRegLoc(models.Model):
 
 
 class TIs(models.Model):
-    nome = models.CharField(max_length=255)
+    nome = models.CharField(max_length=255, unique=True)
     area = models.FloatField()
     fase = models.CharField(max_length=255)
     etnia = models.CharField(max_length=255)

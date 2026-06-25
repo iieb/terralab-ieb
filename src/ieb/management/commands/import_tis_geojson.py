@@ -85,15 +85,22 @@ class Command(BaseCommand):
                     self.stdout.write(f"[{i}] {'existente' if existente else 'novo'}: {nome}")
                     continue
 
-                obj, created = TIs.objects.update_or_create(nome=nome, defaults=valores)
-                if created:
-                    criados += 1
-                else:
-                    atualizados += 1
+                try:
+                    with transaction.atomic():
+                        obj, created = TIs.objects.update_or_create(nome=nome, defaults=valores)
+                    if created:
+                        criados += 1
+                    else:
+                        atualizados += 1
+                except Exception as e:
+                    self.stderr.write(f'[{i}] erro ao salvar "{nome}": {e}')
+                    erros += 1
 
             if dry_run:
                 transaction.set_rollback(True)
 
+        if erros:
+            self.stderr.write(self.style.ERROR(f'Total de erros ao processar features: {erros}'))
         if dry_run:
             self.stdout.write(self.style.WARNING('Dry-run: nenhuma alteração salva.'))
         else:
