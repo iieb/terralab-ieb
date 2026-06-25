@@ -1,10 +1,6 @@
-# D12+D13: Adiciona campo 'regiao' em TIs + data migration por UF
-#
-# NOTA DE COMPATIBILIDADE: PR #38 também adiciona 'regiao' (max_length=255).
-# Quando o PR #38 for mergeado, remover o AddField desta migration e adicionar
-# dependência em '0051_tis_geom_tis_regiao'. Manter apenas o RunPython.
+# D12+D13: Popula campo 'regiao' em TIs por UF (AddField feito pelo PR #38)
 
-from django.db import migrations, models
+from django.db import migrations
 
 
 def populate_ti_regiao_por_uf(apps, schema_editor):
@@ -36,15 +32,9 @@ def reverse_populate(apps, schema_editor):
 class Migration(migrations.Migration):
 
     dependencies = [
-        ('ieb', '0051_d09b_focoatividadeconfig'),
+        ('ieb', '0054_tis_nome_unique'),
     ]
 
     operations = [
-        # max_length=255 sem choices — compatível com PR #38
-        migrations.AddField(
-            model_name='tis',
-            name='regiao',
-            field=models.CharField(blank=True, max_length=255),
-        ),
         migrations.RunPython(populate_ti_regiao_por_uf, reverse_populate),
     ]
