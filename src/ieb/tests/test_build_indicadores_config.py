@@ -14,11 +14,13 @@ class BuildIndicadoresConfigTest(TestCase):
     """
 
     def test_planos_esta_na_config(self):
-        """A chave 'planos' deve existir (lista vazia é OK)."""
+        """A chave 'planos' deve existir (contém PESSOAS_CONFIG)."""
         from ieb.views import _build_indicadores_config
         cfg = _build_indicadores_config()
         self.assertIn('planos', cfg)
-        self.assertEqual(cfg['planos'], [])
+        self.assertIsInstance(cfg['planos'], list)
+        # D16: planos agora tem PESSOAS_CONFIG mergeado
+        self.assertGreater(len(cfg['planos']), 0)
 
     def test_planos_config_nao_duplica_situacao_nova(self):
         """Anti-double-render: config de 'planos' NÃO pode ter situacao_nova/plano_id.
