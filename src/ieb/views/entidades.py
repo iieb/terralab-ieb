@@ -8,6 +8,11 @@ from ..models import (
     Parceria, Produto, Contrato, Lei, LeiHistorico, Modelo,
 )
 
+__all__ = [
+    'teste_parcerias_view', 'adicionar_parceria', 'adicionar_produto',
+    'adicionar_contrato', 'atualizar_estado_contrato',
+    'adicionar_lei', 'atualizar_situacao_lei', 'adicionar_modelo',
+]
 
 @login_required
 def teste_parcerias_view(request):

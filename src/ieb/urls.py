@@ -1,5 +1,3 @@
-from django.conf import settings
-from django.conf.urls.static import static
 from django.urls import path
 from .views import (
     atividade_registro_view, atividade_registro_view_v2,

@@ -33,6 +33,11 @@ from .helpers import (
     _salvar_anexos_atividade,
 )
 
+__all__ = [
+    'atividade_registro_editar_view',
+    '_render_form_v2_para_edicao',
+]
+
 
 @login_required
 def atividade_registro_editar_view(request, pk):

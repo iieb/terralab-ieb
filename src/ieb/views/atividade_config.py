@@ -7,6 +7,9 @@ from ..models import (
     TUC,
 )
 
+__all__ = [
+    '_build_indicadores_config', '_build_indicadores_config_legado',
+]
 
 def _build_indicadores_config():
     """Retorna o dict completo de indicadores_config para o form v2.

@@ -5,7 +5,7 @@ from django.core.management.base import BaseCommand, CommandError
 
 from ieb.models import Atividade, Componente, Instituicao, Projeto, Subatividade
 
-JSON_DEFAULT = '/Users/eduardo/Documents/IEB/dinamarca/atividades.json'
+JSON_DEFAULT = os.path.join(os.path.dirname(__file__), '../../data/atividades.json')
 
 
 def _truncar(texto, limite=255):
