@@ -14,6 +14,9 @@ from .atividade_edicao import *  # noqa: F401, F403, F405
 from .atividade_form import *  # noqa: F401, F403, F405
 from .atividade_status import *  # noqa: F401, F403, F405
 
+import logging
+logger = logging.getLogger(__name__)
+
 # Underscore-prefixed names: * imports don't catch these
 from .atividade_indicadores import (  # noqa: F401
     _processar_indicadores,
