@@ -17,7 +17,6 @@ __all__ = [
     'load_equipes', 'load_equipes_adicionais',
     'load_projeto_organizacoes', 'load_projeto_usuarios',
     'load_indicadores', 'load_tis',
-    'logger',
 ]
 
 @login_required
