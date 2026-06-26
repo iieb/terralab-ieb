@@ -22,6 +22,12 @@ from ..models import (
 )
 from ..utils.permissoes import user_pode_ver_registro
 
+__all__ = [
+    'atividade_registro_detalhe_view',
+    'atividade_registro_anterior',
+    'atividade_registro_proximo',
+]
+
 
 @login_required
 def atividade_registro_detalhe_view(request, pk):

@@ -12,6 +12,13 @@ from ..models import (
 import logging
 logger = logging.getLogger(__name__)
 
+__all__ = [
+    'load_componentes', 'load_atividades', 'load_subatividades',
+    'load_equipes', 'load_equipes_adicionais',
+    'load_projeto_organizacoes', 'load_projeto_usuarios',
+    'load_indicadores', 'load_tis',
+]
+
 @login_required
 def load_componentes(request):
     projeto_id = request.GET.get('projeto')

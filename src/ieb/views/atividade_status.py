@@ -12,6 +12,11 @@ from ..utils.permissoes import (
     user_pode_acessar_formulario,
 )
 
+__all__ = [
+    'atividade_registro_finalizar_view',
+    'atividade_registro_reabrir_view',
+    'atividade_registro_descartar_view',
+]
 
 @login_required
 @require_POST

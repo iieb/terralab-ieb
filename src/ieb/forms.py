@@ -1,5 +1,5 @@
 from django import forms
-from .models import AtividadeRegistro, Meta, Indicador, Projeto, Subatividade, TIs
+from .models import AtividadeRegistro, Indicador, Projeto, Subatividade, TIs
 
 class AtividadeRegistroForm(forms.ModelForm):
     indicadores = forms.ModelMultipleChoiceField(

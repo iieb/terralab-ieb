@@ -39,6 +39,14 @@ from .helpers import (
     _salvar_anexos_atividade,
 )
 
+__all__ = [
+    'atividade_registro_view', 'atividade_registro_view_v2',
+    '_atividade_registro_process', '_salvar_rascunho',
+    '_render_form_v2_para_criacao', '_render_sem_equipe_response',
+    '_validar_campos_obrigatorios_finalizacao',
+    '_validar_usuario_pode_criar_no_projeto',
+]
+
 
 def _salvar_rascunho(request, form, template):
     """A1 v2: persiste o registro sem nenhuma validação.

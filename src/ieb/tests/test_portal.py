@@ -26,9 +26,9 @@ class IEBPortalTests(TestCase):
         self.assertEqual(response.status_code, 302)
         self.assertEqual(response['Location'], '/accounts/login/?next=/ieb/')
 
-    @patch('ieb.views.MetaFinanciador.objects.count', return_value=3)
-    @patch('ieb.views.Meta.objects.count', return_value=2)
-    @patch('ieb.views.AtividadeRegistro.objects.count', return_value=5)
+    @patch('ieb.models.MetaFinanciador.objects.count', return_value=3)
+    @patch('ieb.models.Meta.objects.count', return_value=2)
+    @patch('ieb.models.AtividadeRegistro.objects.count', return_value=5)
     def test_ieb_root_authenticated_renders_portal(self, *_count_mocks):
         self.client.force_login(self.user)
 
