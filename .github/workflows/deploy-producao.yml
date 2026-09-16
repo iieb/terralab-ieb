@@ -44,8 +44,8 @@ jobs:
 
             # Validação pré-deploy ANTES de fetch/reset: se abortar aqui, o checkout
             # continua no SHA antigo, sem estado intermediário.
-            grep -q '^TLS_DEV_MODE=false' .env || { echo "ERRO: TLS_DEV_MODE != false no .env do servidor"; exit 1; }
-            grep -q '^DOMAIN=terra.iieb.org.br' .env || { echo "ERRO: DOMAIN ausente/incorreto no .env do servidor"; exit 1; }
+            grep -qx 'TLS_DEV_MODE=false' .env || { echo "ERRO: TLS_DEV_MODE != false no .env do servidor"; exit 1; }
+            grep -qx 'DOMAIN=terra\.iieb\.org\.br' .env || { echo "ERRO: DOMAIN ausente/incorreto no .env do servidor"; exit 1; }
 
             SHA_ANTERIOR=$(git rev-parse HEAD)
             echo "SHA anterior: $SHA_ANTERIOR"
