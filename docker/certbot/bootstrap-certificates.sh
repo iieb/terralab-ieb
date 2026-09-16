@@ -1,7 +1,7 @@
 #!/bin/sh
 set -eu
 
-TLS_DEV_MODE="${TLS_DEV_MODE:-true}"
+TLS_DEV_MODE="${TLS_DEV_MODE:-false}"
 if [ "$TLS_DEV_MODE" = "True" ] || [ "$TLS_DEV_MODE" = "true" ] || [ "$TLS_DEV_MODE" = "1" ]; then
     exit 0
 fi
