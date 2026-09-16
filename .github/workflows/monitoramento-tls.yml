@@ -1,0 +1,123 @@
+name: Monitoramento TLS
+
+# Checagem diária: certificado público de terra.iieb.org.br (fora do
+# servidor) + saúde do container certbot via SSH (dentro do servidor).
+# Abre ou atualiza uma issue única em alerta/erro; fecha com comentário de
+# recuperação quando as checagens voltam a OK. Ver docs/operacao/tls-renovacao.md.
+on:
+  schedule:
+    - cron: "17 9 * * *" # ~06:17 BRT, fora de hora cheia
+  workflow_dispatch:
+
+concurrency:
+  group: monitoramento-tls
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  monitorar-tls:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+
+      - name: Checa expiração do certificado TLS público
+        id: tls
+        run: |
+          set +e
+          SAIDA=$(python3 scripts/check_tls_expiry.py terra.iieb.org.br --warn-days 30 14 7 2>&1)
+          CODIGO=$?
+          set -e
+          echo "$SAIDA"
+          {
+            echo "codigo=$CODIGO"
+            echo "saida<<EOF_TLS_SAIDA"
+            echo "$SAIDA"
+            echo "EOF_TLS_SAIDA"
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Prepara script de checagem remota do container certbot
+        id: script_certbot
+        run: |
+          {
+            echo "conteudo<<EOF_CHECK_CERTBOT_SCRIPT"
+            cat scripts/check_certbot_container.sh
+            echo "EOF_CHECK_CERTBOT_SCRIPT"
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Checagem remota do container certbot (SSH)
+        id: certbot
+        continue-on-error: true
+        uses: appleboy/ssh-action@0ff4204d59e8e51228ff73bce53f80d53301dee2 # v1.2.5
+        with:
+          host: ${{ secrets.SSH_HOST }}
+          username: ${{ secrets.SSH_USER }}
+          key: ${{ secrets.SSH_KEY }}
+          fingerprint: ${{ secrets.SSH_KNOWN_HOSTS }}
+          script_stop: true
+          script: |
+            cd /opt/terralab-ieb
+            cat <<'EOF_REMOTE_SCRIPT' | sh -s
+            ${{ steps.script_certbot.outputs.conteudo }}
+            EOF_REMOTE_SCRIPT
+
+      - name: Consolida resultado e atualiza issue de alerta
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TLS_CODIGO: ${{ steps.tls.outputs.codigo }}
+          TLS_SAIDA: ${{ steps.tls.outputs.saida }}
+          CERTBOT_OUTCOME: ${{ steps.certbot.outcome }}
+        run: |
+          set -euo pipefail
+
+          TITULO="[infra][tls] Alerta de certificado terra.iieb.org.br"
+          RUN_URL="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+          DATA_UTC=$(date -u +"%Y-%m-%d %H:%M:%S UTC")
+
+          if [ "$CERTBOT_OUTCOME" = "success" ]; then
+            STATUS_CERTBOT="ok"
+          else
+            STATUS_CERTBOT="falhou (ver logs do run)"
+          fi
+
+          ALERTA=false
+          if [ "$TLS_CODIGO" != "0" ] || [ "$CERTBOT_OUTCOME" != "success" ]; then
+            ALERTA=true
+          fi
+
+          ISSUE_NUM=$(gh issue list --search "in:title [infra][tls] Alerta de certificado" --state open --json number,title \
+            --jq '.[] | select(.title == "[infra][tls] Alerta de certificado terra.iieb.org.br") | .number' | head -n1)
+
+          BODY_FILE=$(mktemp)
+          {
+            echo "Domínio: terra.iieb.org.br"
+            echo "TLS público: $TLS_SAIDA"
+            echo "Container certbot (SSH): $STATUS_CERTBOT"
+            echo "Run: $RUN_URL"
+            echo "Data (UTC): $DATA_UTC"
+          } > "$BODY_FILE"
+
+          if [ "$ALERTA" = true ]; then
+            if [ -n "$ISSUE_NUM" ]; then
+              echo "Atualizando issue #$ISSUE_NUM"
+              gh issue comment "$ISSUE_NUM" --body-file "$BODY_FILE"
+            else
+              echo "Criando nova issue de alerta"
+              gh issue create --title "$TITULO" --body-file "$BODY_FILE"
+            fi
+          else
+            echo "Checagens OK"
+            if [ -n "$ISSUE_NUM" ]; then
+              echo "Fechando issue #$ISSUE_NUM com comentário de recuperação"
+              CLOSE_FILE=$(mktemp)
+              {
+                echo "Recuperado: checagens voltaram a OK."
+                echo ""
+                cat "$BODY_FILE"
+              } > "$CLOSE_FILE"
+              gh issue close "$ISSUE_NUM" --comment "$(cat "$CLOSE_FILE")"
+            fi
+          fi
