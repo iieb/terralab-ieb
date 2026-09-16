@@ -46,13 +46,14 @@ jobs:
             # continua no SHA antigo, sem estado intermediário.
             grep -qx 'TLS_DEV_MODE=false' .env || { echo "ERRO: TLS_DEV_MODE != false no .env do servidor"; exit 1; }
             grep -qx 'DOMAIN=terra\.iieb\.org\.br' .env || { echo "ERRO: DOMAIN ausente/incorreto no .env do servidor"; exit 1; }
+            grep -q '^LETSENCRYPT_EMAIL=..*' .env || { echo "ERRO: LETSENCRYPT_EMAIL ausente/vazio no .env do servidor"; exit 1; }
 
             SHA_ANTERIOR=$(git rev-parse HEAD)
             echo "SHA anterior: $SHA_ANTERIOR"
 
             git fetch origin main
 
-            MIGRATIONS_ALTERADAS=$(git diff --name-only "$SHA_ANTERIOR" "$TARGET_SHA" -- src/*/migrations/ || true)
+            MIGRATIONS_ALTERADAS=$(git diff --name-only "$SHA_ANTERIOR" "$TARGET_SHA" -- 'src/*/migrations/' || true)
             if [ -n "$MIGRATIONS_ALTERADAS" ]; then
               HAS_MIGRATIONS=true
               echo "Migrations entre $SHA_ANTERIOR e $TARGET_SHA:"
