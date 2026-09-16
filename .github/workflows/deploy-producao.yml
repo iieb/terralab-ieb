@@ -72,10 +72,29 @@ jobs:
               docker compose -f docker-compose.yml -f docker-compose.https.yml logs --tail=100 || true
               if [ "$HAS_MIGRATIONS" = false ]; then
                 echo "Sem migrations novas — revertendo automaticamente para $SHA_ANTERIOR"
-                git reset --hard "$SHA_ANTERIOR" || true
+                if ! git reset --hard "$SHA_ANTERIOR"; then
+                  echo "FALHA CRÍTICA: git reset para $SHA_ANTERIOR não funcionou — intervenção manual urgente."
+                  return 1
+                fi
                 docker compose -f docker-compose.yml -f docker-compose.https.yml up -d --build || true
                 docker compose -f docker-compose.yml -f docker-compose.https.yml ps || true
-                echo "Rollback automático aplicado para $SHA_ANTERIOR. Verifique o servidor manualmente."
+                # Sucesso do rollback só é declarado se o release anterior responder.
+                ROLLBACK_OK=false
+                for i in $(seq 1 30); do
+                  if curl -fsS https://terra.iieb.org.br/accounts/login/ >/dev/null \
+                     && curl -fsSI https://terra.iieb.org.br/static/ieb/css/login.css >/dev/null; then
+                    ROLLBACK_OK=true
+                    break
+                  fi
+                  echo "Healthcheck do rollback tentativa $i/30 falhou, aguardando 10s..."
+                  sleep 10
+                done
+                if [ "$ROLLBACK_OK" = true ]; then
+                  echo "Rollback aplicado com sucesso: $SHA_ANTERIOR está respondendo."
+                else
+                  echo "ROLLBACK FALHOU: $SHA_ANTERIOR não respondeu após ~5min — INTERVENÇÃO MANUAL URGENTE."
+                  echo "  ssh geonode@terra.iieb.org.br && cd /opt/terralab-ieb"
+                fi
               else
                 echo "Deploy falhou e há migrations aplicadas — rollback manual assistido necessário."
                 echo "  ssh <usuario>@<host> && cd /opt/terralab-ieb"
