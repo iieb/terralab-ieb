@@ -1,0 +1,67 @@
+name: Deploy produção
+
+# Dispara deploy sempre que main é atualizada (merge de PR develop -> main).
+# develop NÃO deploya — política de promoção do AGENTS.md.
+on:
+  push:
+    branches: [main]
+
+concurrency:
+  group: deploy-producao
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    env:
+      TARGET_SHA: ${{ github.sha }}
+    steps:
+      - name: Deploy via SSH
+        uses: appleboy/ssh-action@v1
+        with:
+          host: ${{ secrets.SSH_HOST }}
+          username: ${{ secrets.SSH_USER }}
+          key: ${{ secrets.SSH_KEY }}
+          fingerprint: ${{ secrets.SSH_KNOWN_HOSTS }}
+          envs: TARGET_SHA
+          script: |
+            set -eu
+            cd /opt/terralab-ieb
+
+            SHA_ANTERIOR=$(git rev-parse HEAD)
+            echo "SHA anterior: $SHA_ANTERIOR"
+            echo "SHA_ANTERIOR=$SHA_ANTERIOR"
+
+            git fetch origin main
+            git reset --hard "$TARGET_SHA"
+
+            # Validação pré-deploy: aborta se TLS ou DOMAIN estiverem incorretos no .env do servidor
+            grep -q '^TLS_DEV_MODE=false' .env || { echo "ERRO: TLS_DEV_MODE != false no .env do servidor"; exit 1; }
+            grep -q '^DOMAIN=terra.iieb.org.br' .env || { echo "ERRO: DOMAIN ausente/incorreto no .env do servidor"; exit 1; }
+
+            docker compose -f docker-compose.yml -f docker-compose.https.yml build
+            docker compose -f docker-compose.yml -f docker-compose.https.yml up -d
+            # migrate + collectstatic rodam no startup do container django (docker-compose.yml:4-7) — não duplicar aqui
+
+            sleep 15
+
+            DEPLOY_OK=true
+            docker compose -f docker-compose.yml -f docker-compose.https.yml ps
+            docker compose -f docker-compose.yml -f docker-compose.https.yml ps | grep -Eq 'Exit|unhealthy|Restarting' && DEPLOY_OK=false
+            curl -fsS https://terra.iieb.org.br/accounts/login/ >/dev/null || DEPLOY_OK=false
+            curl -fsSI https://terra.iieb.org.br/static/ieb/css/login.css >/dev/null || DEPLOY_OK=false
+
+            if [ "$DEPLOY_OK" = false ]; then
+              echo "HEALTHCHECK FALHOU — revertendo para $SHA_ANTERIOR"
+              # Procedimento de rollback manual, caso o automático abaixo falhe:
+              #   ssh <usuario>@<host>
+              #   cd /opt/terralab-ieb
+              #   git reset --hard <SHA_ANTERIOR>
+              #   docker compose -f docker-compose.yml -f docker-compose.https.yml up -d --build
+              git reset --hard "$SHA_ANTERIOR"
+              docker compose -f docker-compose.yml -f docker-compose.https.yml up -d --build
+              echo "Rollback aplicado para $SHA_ANTERIOR. Verifique o servidor manualmente."
+              exit 1
+            fi
+
+            echo "Deploy OK: $TARGET_SHA"
