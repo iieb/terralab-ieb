@@ -15,6 +15,12 @@ services:
       - nginx
     pid: service:nginx
     entrypoint: ["/usr/local/bin/bootstrap-certificates.sh"]
+    healthcheck:
+      test: ["CMD-SHELL", "sh /opt/healthcheck.sh || exit 1"]
+      interval: 30m
+      timeout: 10s
+      retries: 3
+      start_period: 15m
     environment:
       DOMAIN: ${DOMAIN:-}
       LETSENCRYPT_EMAIL: ${LETSENCRYPT_EMAIL:-}
