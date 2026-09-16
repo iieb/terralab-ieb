@@ -20,7 +20,7 @@ services:
       interval: 30m
       timeout: 10s
       retries: 3
-      start_period: 15m
+      start_period: 30m
     environment:
       DOMAIN: ${DOMAIN:-}
       LETSENCRYPT_EMAIL: ${LETSENCRYPT_EMAIL:-}

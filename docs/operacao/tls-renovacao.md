@@ -67,6 +67,21 @@ echo | openssl s_client -connect terra.iieb.org.br:443 -servername terra.iieb.or
   | openssl x509 -noout -enddate
 ```
 
+O mesmo cheque está automatizado em `scripts/check_tls_expiry.py` (usado pelo workflow
+diário `monitoramento-tls.yml`). Exit codes do script:
+
+| Código | Significado |
+|--------|-------------|
+| 0 | OK (acima do maior limiar, padrão 30 dias) |
+| 10 | ALERTA no limiar menos crítico (padrão: <=30 dias) |
+| 14 | ALERTA em limiar intermediário (padrão: <=14 dias) |
+| 20 | CRITICO no limiar mais restritivo (padrão: <=7 dias) |
+| 30 | VENCIDO ou erro de leitura do certificado |
+
+Premissa: o parsing da data usa a saída do `openssl` em inglês/locale C (padrão em
+runners GitHub Actions e servidores Linux). Em ambiente com outro locale, exporte
+`LC_ALL=C` antes de rodar o script.
+
 ## Segurança
 
 - Nunca exibir o conteúdo completo do `.env`, chaves privadas ou tokens em
