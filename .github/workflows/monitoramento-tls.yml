@@ -88,7 +88,7 @@ jobs:
             ALERTA=true
           fi
 
-          ISSUE_NUM=$(gh issue list --state open --json number,title --limit 100 \
+          ISSUE_NUM=$(gh issue list --state open --json number,title --limit 1000 \
             --jq '.[] | select(.title == "[infra][tls] Alerta de certificado terra.iieb.org.br") | .number' | head -n1)
 
           BODY_FILE=$(mktemp)

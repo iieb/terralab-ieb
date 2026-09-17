@@ -53,7 +53,7 @@ jobs:
 
             git fetch origin main
 
-            MIGRATIONS_ALTERADAS=$(git diff --name-only "$SHA_ANTERIOR" "$TARGET_SHA" -- 'src/*/migrations/' || true)
+            MIGRATIONS_ALTERADAS=$(git diff --name-only "$SHA_ANTERIOR" "$TARGET_SHA" -- 'src/*/migrations/**' || true)
             if [ -n "$MIGRATIONS_ALTERADAS" ]; then
               HAS_MIGRATIONS=true
               echo "Migrations entre $SHA_ANTERIOR e $TARGET_SHA:"
