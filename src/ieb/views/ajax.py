@@ -12,6 +12,13 @@ from ..models import (
 import logging
 logger = logging.getLogger(__name__)
 
+__all__ = [
+    'load_componentes', 'load_atividades', 'load_subatividades',
+    'load_equipes', 'load_equipes_adicionais',
+    'load_projeto_organizacoes', 'load_projeto_usuarios',
+    'load_indicadores', 'load_tis',
+]
+
 @login_required
 def load_componentes(request):
     projeto_id = request.GET.get('projeto')
@@ -40,6 +47,8 @@ def load_subatividades(request):
     from ..models import Subatividade
     subatividades = Subatividade.objects.filter(atividade_id=atividade_id)
     data = [{'id': s.id, 'nome': str(s)} for s in subatividades]
+    # D06: opção "Outros" para texto livre
+    data.append({'id': 'outro', 'nome': 'Outros'})
     return JsonResponse(data, safe=False)
 
 
@@ -191,4 +200,35 @@ def load_indicadores(request):
         }
         for i in fin_qs.select_related('financiador').distinct()
     ]
+
+    # Garantir que toda atividade tenha um indicador do tipo 'pessoas'
+    # (ignorar indicadores financiador — o virtual é sempre nível atividade)
+    if not any(item['tipo'] == 'pessoas' and not item['is_fin'] for item in data):
+        data.append({
+            'id': -999, 'nome': 'Pessoas', 'tipo': 'pessoas',
+            'available_plans': None, 'financiador_nome': None, 'is_fin': False,
+            'desagregacoes': {
+                'desag_homens': 1, 'desag_mulheres': 1, 'desag_jovens': 1,
+                'desag_pct': 0, 'desag_pct_indigenas': 1, 'desag_pct_extrativistas': 0,
+                'desag_pct_quilombolas': 0, 'desag_servidor_publico': 0,
+                'tem_foco': 1,
+                'desag_org_sc': 0, 'desag_org_indigenas': 0, 'desag_org_extrativistas': 0,
+                'desag_org_governo': 0,
+                'desag_restrito': 0, 'desag_direto': 0, 'desag_indireto': 0,
+                'desag_ti': 0, 'desag_uc': 0, 'desag_pa': 0, 'desag_tuc': 0,
+                'desag_formacoes': 0, 'desag_seminarios': 0, 'desag_encontros': 0,
+                'desag_reunioes': 0, 'desag_participantes': 0,
+            },
+        })
+    return JsonResponse(data, safe=False)
+
+
+@login_required
+def load_tis(request):
+    """D12+D13: Retorna TIs filtradas por região."""
+    regiao = request.GET.get('regiao', '')
+    tis = TIs.objects.all()
+    if regiao:
+        tis = tis.filter(regiao=regiao)
+    data = list(tis.values('id', 'nome', 'regiao').order_by('nome'))
     return JsonResponse(data, safe=False)
