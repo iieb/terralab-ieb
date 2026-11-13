@@ -1,9 +1,9 @@
 # Fase 2 — Plano de implementação (v2, pós-revisão)
 
-> **Data:** 12 de novembro de 2026
+> **Data:** 12 de novembro de 2026 · **Atualização de decisões:** 13 de novembro de 2026
 > **Entrada:** issue [#60](https://github.com/transistir/terralab-ieb/issues/60) e `docs/rev_nov26/fase1-diagnostico-consolidado.md`
 > **Autor:** Claude (sessão principal). **Revisão cega:** agente separado, sem contexto da sessão. Resultado na seção 10; ajustes incorporados nesta versão.
-> **Status:** DEC-1 a DEC-8 decididas pelo gestor em 12/11/2026 (seção 1). Plano aprovado para a Etapa 3, iniciando por P0/P1.
+> **Status:** DEC-1 a DEC-8 decididas em 12/11/2026 e decisões complementares em 13/11/2026. Etapa 3 iniciada por P0/P1; a medição permanece bloqueante para A3, A5, B1 e B2. O PR #61 foi fechado sem merge após apontamentos P1; a continuidade será no fork `epassarojr/terralab-ieb`, em incrementos pequenos.
 > **Regras herdadas do `AGENTS.md`:** arquivos < 400 linhas; TDD; branches `feature/` a partir de `develop`; PRs contra `develop`.
 
 ---
@@ -14,6 +14,7 @@
 2. **Medir antes de migrar.** Toda migration que toca dado existente (órfãos, duplicatas, casamento de texto) só é escrita depois de contagem na cópia anonimizada de produção (passo 0).
 3. **Comportamento antes de estrutura.** Correções de número (bloco A) antes de mudanças de esquema maiores (bloco B).
 4. **PRs pequenos**, sem misturar refatoração com mudança de regra. Migrations serializadas (uma branch de migration por vez).
+5. **Gates por aceite e evidência.** Uma etapa só é concluída quando seus critérios de aceite e evidências estão registrados. A3, A5, B1 e B2 não começam sem P1 executado e revisado; dependências independentes podem avançar.
 
 ---
 
@@ -30,11 +31,22 @@
 | DEC-7 | Reabrir registro que alterou plano | **Reversão segura.** Se a transição do registro é a mais recente do plano: catálogo volta a `situacao_anterior` e o histórico recebe `revertida_em` (não é apagado). Se houve transição posterior de outro registro: catálogo intocado, aviso no detalhe. Refinalizar só gera histórico se a situação declarada difere da vigente. Soft-delete de finalizado pelo admin segue a mesma regra. |
 | DEC-8 | Rota do formulário | Manter o nome interno `atividade_registro_v2`; URL `atividade_registro/` passa a servi-lo; `/v2/` redireciona 301. |
 
+### Decisões complementares (13/11/2026)
+
+| # | Tema | Decisão |
+|---|---|---|
+| DEC-9 | Falha ao finalizar | Preservar os campos e indicadores submetidos como rascunho quando a finalização falhar. A tentativa não altera situação do registro, catálogo de planos nem histórico; a finalização bem-sucedida aplica status, catálogo e histórico atomicamente. |
+| DEC-10 | Exclusão de registro | A exclusão operacional é soft-delete: mantém registro e dados submetidos para auditoria, remove-os da apuração e recalcula os valores afetados. Não apaga objetos de catálogo relacionados. |
+| DEC-11 | Exclusão de catálogo | `PROTECT` bloqueia a exclusão física de Projeto, Componente, Atividade, Equipe ou EquipeProjeto enquanto houver qualquer registro relacionado, inclusive soft-deleted. A alternativa operacional é desativar/arquivar. É mais restritivo que o critério 8 atual da issue #60; alinhar esse critério antes de implementar B3. |
+| DEC-12 | Consistência da camada de leitura | Escritas que afetam a apuração passam pelos serviços de domínio; executar recálculo idempotente após as transições e reconciliação periódica para detectar/corrigir divergências. |
+| DEC-13 | Validação e avanço | P0/P1 exige testes automatizados e execução ponta a ponta numa cópia controlada, incluindo permissões, anonimização, restauração e todas as consultas. Gates de avanço exigem critérios de aceite atendidos e evidências registradas. |
+| DEC-14 | Continuidade do trabalho | Manter o trabalho no fork `epassarojr/terralab-ieb`; avaliar PRs menores no fork para testar e revisar cada incremento. Promoção ao repositório upstream fica para decisão posterior do gestor. |
+
 ---
 
 ## 2. Passo 0 — medição (sem código de aplicação)
 
-**P0. Cópia anonimizada de produção (D8).** Script `docker/scripts/dump_anonimizado.sh`: `pg_dump` + SQL de anonimização (`Equipe.cpf/nome`, `email_organizacao`, `auth_user.{email,first_name,last_name}`, `Indigena.*`). Executado pelo gestor; o agente nunca acessa produção.
+**P0. Cópia anonimizada de produção (D8).** Os scripts de exportação/restauração (`docker/scripts/dump_producao.sh` e `docker/scripts/restaurar_anonimizado.sh`) e o SQL de anonimização (`Equipe.cpf/nome`, `email_organizacao`, `auth_user.{email,first_name,last_name}`, `Indigena.*`) operam sobre uma cópia controlada. Execução pelo gestor; o agente nunca acessa produção. O dump bruto deve ter permissões restritas antes de qualquer escrita, inclusive em caso de falha.
 
 **P1. Relatório de estado dos dados**, consulta somente leitura na cópia, gravado em `docs/rev_nov26/p1-estado-dados.md`:
 - órfãos (ambos FKs nulos) por satélite, 15 tabelas, separando os que têm indicador `pessoas` IEB na atividade (ambíguos) dos que não têm (virtuais);
@@ -44,7 +56,7 @@
 - registros com projeto/componente/atividade incoerentes;
 - registros finalizados sem satélite `Pessoas`.
 
-Os PRs A3, A5, B1 e B2 só são escritos com P1 em mãos.
+**Gate P0/P1:** corrigir os achados P1 da revisão do PR #61 (verificação de anonimização com `UNION ALL`, leitura integral dos blocos SQL multilinha e proteção do dump antes da escrita); testar os pontos de entrada dos scripts; executar o fluxo ponta a ponta numa cópia controlada, restaurando em banco separado, verificando a anonimização e rodando todas as nove consultas de P1. Registrar resultados e revisão do gestor em `p1-estado-dados.md`. Sem esse gate, não considerar a medição concluída nem iniciar A3, A5, B1 ou B2.
 
 ---
 
@@ -58,10 +70,10 @@ Os PRs A3, A5, B1 e B2 só são escritos com P1 em mãos.
 ### A1. Planos só mudam o catálogo na finalização (F1 → D3, DEC-7)
 - **Alterar** `models_produtos.py`: `Planos.save()` só persiste.
 - **Criar** `src/ieb/servicos/finalizacao.py`: `finalizar_registro(registro, usuario)`, em `transaction.atomic()`: (1) `registro.full_clean()`; (2) **bloqueia se o registro tem indicador `pessoas` esperado e nenhum satélite `Pessoas` válido** (hoje a edição finaliza ignorando `erros_pessoas`); (3) para cada `Planos` com `situacao_nova`, `select_for_update` no `Plano`, atualiza catálogo, cria `PlanoHistorico` com FK `atividade_registro`; (4) `registro.finalizar(usuario)`. Contrato: levanta `FinalizacaoInvalida(erros)`; as views traduzem em mensagens.
-- **Alterar** `atividade_form.py`: **reordenar** — indicadores são gravados **antes** da finalização (hoje `finalizar()` roda antes de `_processar_indicadores`). `atividade_edicao.py` e `atividade_status.py` chamam o serviço.
-- **Reabrir / soft-delete de finalizado (DEC-7):** `servicos/finalizacao.py::reabrir_registro(registro, usuario)`: para cada histórico gerado pelo registro, se for o mais recente do plano, reverte `Plano.situacao` para `situacao_anterior` e marca `revertida_em`; senão, não toca e registra aviso (exibido no detalhe). Apuração (DEC-1) ignora históricos com `revertida_em`.
+- **Alterar** `atividade_form.py`: **reordenar** — indicadores são gravados antes de tentar finalizar. Se a validação impedir a finalização, preservar as alterações como rascunho; não atualizar status finalizado, catálogo ou histórico. A tentativa bem-sucedida executa atomicamente a transição do registro e os efeitos no catálogo/histórico. `atividade_edicao.py` e `atividade_status.py` chamam o serviço.
+- **Reabrir / soft-delete de finalizado (DEC-7, DEC-10):** `servicos/finalizacao.py::reabrir_registro(registro, usuario)`: para cada histórico gerado pelo registro, se for o mais recente do plano, reverte `Plano.situacao` para `situacao_anterior` e marca `revertida_em`; senão, não toca e registra aviso (exibido no detalhe). Soft-delete mantém o registro e seus dados submetidos para auditoria, exclui-os da apuração e dispara recálculo dos valores afetados; não apaga Projeto, Componente, Atividade ou outros objetos de catálogo relacionados. Apuração (DEC-1) ignora históricos com `revertida_em`.
 - **Migration:** `PlanoHistorico.atividade_registro` (nullable, `SET_NULL`); `PlanoHistorico.revertida_em` (nullable); `PlanoHistorico.plano` de `CASCADE` para `PROTECT`.
-- **Testes:** reescrever `test_planos.py` (manter o teste de concorrência em `TransactionTestCase`, agora contra o serviço) e `test_indicadores_planos_integration.py`; casos: rascunho não altera; finalizar altera e historia; três edições de rascunho → `situacao_anterior` correta; descartar nada; reabrir com transição mais recente → reverte e marca; reabrir com transição posterior de outro registro → não reverte, aviso; refinalizar sem mudança → sem histórico novo; finalizar com Pessoas inválida → bloqueado.
+- **Testes:** reescrever `test_planos.py` (manter o teste de concorrência em `TransactionTestCase`, agora contra o serviço) e `test_indicadores_planos_integration.py`; casos: rascunho não altera; finalizar altera e historia; três edições de rascunho → `situacao_anterior` correta; falha ao finalizar preserva campos/satélites como rascunho sem alterar catálogo/status/histórico; descartar nada; reabrir com transição mais recente → reverte e marca; reabrir com transição posterior de outro registro → não reverte, aviso; refinalizar sem mudança → sem histórico novo; finalizar com Pessoas inválida → bloqueado; soft-delete remove da apuração e recalcula sem apagar catálogo.
 
 ### A2. Planos: financiador, tipo de relação e duas medidas (F2 → D2, DEC-1)
 - **Migration:** `Planos.tipo_relacao` (choices: `elaboracao`, `revisao`, `implementacao`, `outro`; backfill dos existentes = `outro`); `Planos.situacao_nova` passa a opcional de fato (já é `blank=True`).
@@ -115,9 +127,9 @@ Os PRs A3, A5, B1 e B2 só são escritos com P1 em mãos.
 - **Testes:** finalizar incoerente falha; rascunho aceito com aviso no detalhe.
 
 ### B3. Proteção contra exclusão em cascata (F9 → D12)
-- **Migration:** `PROTECT` em `AtividadeRegistro.{projeto, componente, atividade, equipe_projeto}`, `EquipeProjeto.equipe`, `Componente.projeto`, `Atividade.componente`. **Semântica declarada:** bloqueia qualquer registro vinculado, inclusive rascunho e soft-deletado (`all_objects`); mais estrito que o critério 8, intencional.
-- **Alterar** `admin/`: mensagem em `ProtectedError`; campo `Projeto.ativo` + ação "desativar". Verificar `setup_dados_dev_danida` (se apaga/recria projetos, adaptar).
-- **Testes:** `ProtectedError`; desativar; apagar projeto sem registros ainda funciona; comando de seed continua verde.
+- **Migration:** `PROTECT` em `AtividadeRegistro.{projeto, componente, atividade, equipe_projeto}`, `EquipeProjeto.equipe`, `Componente.projeto`, `Atividade.componente`. Bloqueia exclusão de catálogo se houver qualquer registro relacionado, inclusive rascunho e soft-deleted (`all_objects`). Uma exclusão de registro nunca apaga os objetos de catálogo relacionados. Esta regra amplia o critério 8 da issue #60; alinhar o critério antes da implementação.
+- **Alterar** `admin/`: mensagem clara em `ProtectedError`; campo `Projeto.ativo` + ação "desativar/arquivar". Verificar `setup_dados_dev_danida` (se apaga/recria projetos, adaptar).
+- **Testes:** `ProtectedError` para registro ativo e soft-deleted; desativar/arquivar; apagar projeto sem registros ainda funciona; comando de seed continua verde.
 
 ### B4. Carimbos e trilha de status (F10)
 - **Migration:** `criado_em` (default one-off + `RunPython` de backfill = `finalizado_em` ou `data_inicio` ou agora), `atualizado_em`; tabela `AtividadeRegistroEvento(registro, tipo, usuario, em)`.
@@ -140,7 +152,7 @@ Os PRs A3, A5, B1 e B2 só são escritos com P1 em mãos.
 - `docs/rev_nov26/metodologia-ma.md`: por tipo, o que mede, unidade, regra, agregação por nível e período, soma fin → IEB, limitações (DEC-5, `ha_restrito`, participações ≠ pessoas). **Validada pelo consultor antes de C1.**
 
 ### C1. Camada de leitura (DEC-3)
-- **Criar** tabela `leitura_realizado(meta_id|meta_fin_id, nivel, periodo, realizado, percentual, calculado_em)` mantida por `apuracao` em `finalizar_registro`, `reabrir`, `soft_delete`, e pelo comando `recalcular_apuracao` (idempotente, roda em deploy).
+- **Criar** tabela `leitura_realizado(meta_id|meta_fin_id, nivel, periodo, realizado, percentual, calculado_em)` mantida por `apuracao` nos serviços de domínio de finalização, reabertura e soft-delete. Toda escrita que afeta a apuração passa por esses serviços; alterações operacionais fora do fluxo são cobertas por `recalcular_apuracao` idempotente e por reconciliação periódica, com divergências registradas e corrigidas.
 - **Migration `RunSQL`** idempotente ("drop & create") a partir de um módulo único `apuracao/sql_views.py`: schema `leitura` com `registro`, `resultado_<tipo>` (15), `meta_realizado` (projeção da tabela acima), `territorio_tocado`, `participacoes`, `plano_atividades` (DEC-1, medida 2). **Padrão declarado:** toda migration futura que altere coluna exposta por view roda a migration de views depois; `migrate` no CI valida.
 - **Ops:** papel `leitura_ro` (`USAGE` no schema, `SELECT` nas views, nada em `public`); validar `CREATE SCHEMA` com o usuário da app no Docker e no test runner.
 - **Testes:** views existem; `meta_realizado` = `apuracao.realizado`; rascunho ausente; `recalcular_apuracao` idempotente.
@@ -156,6 +168,8 @@ Os PRs A3, A5, B1 e B2 só são escritos com P1 em mãos.
 ---
 
 ## 7. Ordem e PRs
+
+O trabalho permanece no fork `epassarojr/terralab-ieb`. O PR #61 foi fechado sem merge após os apontamentos P1 do gate P0/P1; a retomada começa corrigindo e validando esse pacote. Os incrementos seguintes podem ser enviados em PRs menores no fork para teste e revisão. A promoção ao repositório upstream não faz parte deste passo e dependerá de decisão do gestor.
 
 ```
 P0 ─► P1 ─────────────────────────────────┐
