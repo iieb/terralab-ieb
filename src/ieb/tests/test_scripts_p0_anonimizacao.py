@@ -6,7 +6,12 @@ fora do Django (psql, via docker/scripts/*.sh); aqui garantimos que continuam
 válidos quando o esquema muda.
 """
 
+import os
 import re
+import shutil
+import stat
+import subprocess
+import tempfile
 from datetime import date
 from pathlib import Path
 
@@ -181,3 +186,97 @@ class P1EstadoDadosSqlTest(TestCase):
                 with self.subTest(consulta=nome):
                     cur.execute(sql)
                     cur.fetchall()
+
+
+class DumpProducaoPermissionsTest(TestCase):
+    def setUp(self):
+        self.tempdir = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tempdir.cleanup)
+        self.root = Path(self.tempdir.name)
+        self.script = self.root / 'docker' / 'scripts' / 'dump_producao.sh'
+        self.script.parent.mkdir(parents=True)
+        shutil.copyfile(
+            Path(__file__).resolve().parents[3] / 'docker' / 'scripts' / 'dump_producao.sh',
+            self.script,
+        )
+        (self.root / '.env').write_text(
+            'POSTGRES_DB=terralab_test\nPOSTGRES_USER=terralab_test\n',
+            encoding='utf-8',
+        )
+        self.bin_dir = self.root / 'bin'
+        self.bin_dir.mkdir()
+        docker = self.bin_dir / 'docker'
+        docker.write_text(
+            '#!/usr/bin/env python3\n'
+            'import glob, os, stat, sys\n'
+            'target = os.environ["DUMP_TARGET"]\n'
+            'pattern = os.path.join(\n'
+            '    os.path.dirname(target), "." + os.path.basename(target) + ".tmp.*"\n'
+            ')\n'
+            'temporary = glob.glob(pattern)\n'
+            'mode = stat.S_IMODE(os.stat(temporary[0]).st_mode) if temporary else None\n'
+            'with open(os.environ["OBSERVED_MODE"], "w") as result:\n'
+            '    result.write("" if mode is None else format(mode, "04o"))\n'
+            'if os.environ.get("FAKE_DOCKER_FAIL") == "1":\n'
+            '    sys.exit(7)\n'
+            'sys.stdout.buffer.write(b"database dump")\n',
+            encoding='utf-8',
+        )
+        docker.chmod(0o755)
+        self.target = self.root / 'database.dump'
+        self.observed_mode = self.root / 'observed-mode'
+
+    def _run_dump(self, fail=False):
+        env = os.environ.copy()
+        env.update({
+            'PATH': f'{self.bin_dir}:{env["PATH"]}',
+            'DUMP_TARGET': str(self.target),
+            'OBSERVED_MODE': str(self.observed_mode),
+            'FAKE_DOCKER_FAIL': '1' if fail else '0',
+        })
+        return subprocess.run(
+            ['bash', str(self.script), str(self.target)],
+            cwd=self.root,
+            env=env,
+            text=True,
+            capture_output=True,
+            preexec_fn=lambda: os.umask(0o022),
+            check=False,
+        )
+
+    def _temporary_dumps(self):
+        return list(self.root.glob('.database.dump.tmp.*'))
+
+    def test_novo_dump_temporario_e_saida_final_sao_restritos(self):
+        result = self._run_dump()
+
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(self.observed_mode.read_text(), '0600')
+        self.assertEqual(stat.S_IMODE(self.target.stat().st_mode), 0o600)
+        self.assertEqual(self.target.read_bytes(), b'database dump')
+        self.assertEqual(self._temporary_dumps(), [])
+
+    def test_destino_existente_e_restrito_antes_de_exportar_e_preservado_na_falha(self):
+        self.target.write_bytes(b'dump anterior')
+        self.target.chmod(0o644)
+
+        result = self._run_dump(fail=True)
+
+        self.assertNotEqual(result.returncode, 0)
+        self.assertEqual(self.observed_mode.read_text(), '0600')
+        self.assertEqual(stat.S_IMODE(self.target.stat().st_mode), 0o600)
+        self.assertEqual(self.target.read_bytes(), b'dump anterior')
+        self.assertEqual(self._temporary_dumps(), [])
+
+    def test_link_simbolico_e_rejeitado_sem_alterar_o_alvo(self):
+        real_target = self.root / 'private-data'
+        real_target.write_bytes(b'nao tocar')
+        real_target.chmod(0o644)
+        self.target.symlink_to(real_target)
+
+        result = self._run_dump()
+
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn('link simbólico', result.stderr)
+        self.assertEqual(stat.S_IMODE(real_target.stat().st_mode), 0o644)
+        self.assertEqual(real_target.read_bytes(), b'nao tocar')

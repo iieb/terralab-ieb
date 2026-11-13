@@ -6,7 +6,7 @@ os passos 1 e 2 são executados pelo gestor.
 
 | Passo | Onde | Comando | Resultado |
 |---|---|---|---|
-| 1 | servidor | `bash docker/scripts/dump_producao.sh` | `terralab_<data>.dump` (dados brutos, `chmod 600`) |
+| 1 | servidor | `bash docker/scripts/dump_producao.sh` | `terralab_<data>.dump` (dados brutos, permissões `0600`; publicado só após exportação bem-sucedida) |
 | 2 | local | `bash docker/scripts/restaurar_anonimizado.sh terralab_<data>.dump` | banco `<POSTGRES_DB>_prod_anon` no serviço `db`, anonimizado e verificado |
 | 3 | local | `bash docker/scripts/p1_estado_dados.sh > /tmp/p1.txt` | medições para `docs/rev_nov26/p1-estado-dados.md` |
 
