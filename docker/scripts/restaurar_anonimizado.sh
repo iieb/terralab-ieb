@@ -22,8 +22,21 @@ COMPOSE="docker compose -f docker-compose.yml"
 ALVO="${POSTGRES_DB}_prod_anon"
 PSQL="$COMPOSE exec -T db psql -v ON_ERROR_STOP=1 -U $POSTGRES_USER"
 
+limpar_banco_em_falha() {
+    codigo=$?
+    trap - EXIT
+    if [ "$codigo" -ne 0 ]; then
+        echo "ERRO: falha no processamento; removendo o banco temporário ${ALVO}." >&2
+        if ! $PSQL -d postgres -c "DROP DATABASE IF EXISTS ${ALVO};"; then
+            echo "ERRO: não foi possível remover ${ALVO}; ele pode conter dados pessoais brutos. Remova-o manualmente." >&2
+        fi
+    fi
+    exit "$codigo"
+}
+
 echo ">> recriando banco ${ALVO}"
 $PSQL -d postgres -c "DROP DATABASE IF EXISTS ${ALVO};"
+trap limpar_banco_em_falha EXIT
 $PSQL -d postgres -c "CREATE DATABASE ${ALVO};"
 $PSQL -d "$ALVO" -c "CREATE EXTENSION IF NOT EXISTS postgis;"
 
@@ -39,6 +52,7 @@ if [ -n "$RESTANTES" ]; then
     exit 2
 fi
 
+trap - EXIT
 echo ">> ok: banco ${ALVO} anonimizado."
 echo ">> apague o dump bruto agora:  rm -P '${DUMP}'  (ou shred -u no Linux)"
 echo ">> próximo passo:  bash docker/scripts/p1_estado_dados.sh > /tmp/p1.txt"

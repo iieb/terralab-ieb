@@ -11,6 +11,10 @@ os passos 1 e 2 são executados pelo gestor.
 | 3 | local | `bash docker/scripts/p1_estado_dados.sh > /tmp/p1.txt` | medições para `docs/rev_nov26/p1-estado-dados.md` |
 
 Depois do passo 2, apague o dump bruto (`rm -P` no macOS, `shred -u` no Linux).
+Se a restauração, a anonimização ou a verificação falhar, o script tenta
+remover o banco temporário para não deixar dados pessoais brutos disponíveis.
+Se essa remoção também falhar, ele informa que o banco pode conter dados
+pessoais e precisa ser removido manualmente antes de tentar novamente.
 
 Os `.sql` ficam em `src/ieb/sql/` porque dependem do esquema do app e
 são testados dentro do container; os `.sh` daqui só os executam via `psql`.

@@ -34,12 +34,6 @@ def _executar_arquivo_sql(caminho):
         cur.execute(caminho.read_text(encoding='utf-8'))
 
 
-def _coluna(tabela, coluna, pk):
-    with connection.cursor() as cur:
-        cur.execute(f'SELECT {coluna} FROM {tabela} WHERE id = %s', [pk])
-        return cur.fetchone()[0]
-
-
 class AnonimizarSqlTest(TestCase):
     def setUp(self):
         User = get_user_model()
