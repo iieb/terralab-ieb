@@ -47,6 +47,7 @@ testes incompletos ou suposicoes em regra institucional.
    - `docs/rev_nov26/fase1-diagnostico-consolidado.md`
    - `docs/rev_nov26/fase2-plano.md`
    - `docs/rev_nov26/p1-estado-dados.md`, se existir.
+   - `docs/rev_nov26/arquitetura-conhecimento-indicadores.md`, se existir.
    Verifique tambem a branch, o diff, os testes e o estado atual do codigo.
    Planos e relatorios podem ficar desatualizados; confirme os fatos no repositorio.
 3. Separe explicitamente:
@@ -158,6 +159,20 @@ Confirme-as nas fontes atuais antes de usar; nao as reinterprete sem nova decisa
 dupla contagem de sobreposicoes (D1b).
 - Metas sao definidas por atividade; componente e projeto agregam suas metas
 (D5).
+- A associacao Indicador–Projeto define o portfolio de indicadores do Projeto;
+  a Meta vinculada a uma Atividade define alvo e periodo para aquela atividade.
+  Um indicador do portfolio sem Meta pode permanecer em preparacao, mas deve ser
+  visivel como pendencia e nao apurar realizado nem ficar disponivel para
+  registro naquela atividade. O escopo da pendencia (indicador sem Meta em todo
+  o Projeto ou Meta ausente em Atividades esperadas) depende do plano de
+  trabalho; nao assumir que todo indicador deve estar alocado em todas as
+  Atividades. Para indicadores aditivos, a linha de base e a meta agregadas no
+  Projeto sao derivadas da soma das respectivas bases e metas por Atividade; nao
+  existe um valor total independente no Projeto para reconciliacao interna.
+  Medidas distintas e estados qualitativos exigem regra de agregacao especifica
+  por indicador. Se houver um total externo de planejamento, ele pode ser
+  comparado com a agregacao aplicavel apenas como referencia/alerta, sem se
+  tornar um alvo proprio do Projeto.
 - Planos tem duas medidas: transicoes de situacao ligadas a registros
 finalizados e atividades relacionadas por tipo de relacao (DEC-1).
 - Periodo de apuracao com inicio opcional: inicio ausente significa desde o
@@ -170,17 +185,37 @@ IEB; manter tambem a visao propria do financiador.
 mas o mesmo publico deve ser registrado/contado uma unica vez. A fonte
 autoritativa entre o satelite de evento e o de Pessoas ainda precisa ser
 definida antes de implementar a integracao.
-- Para organizacoes assessoradas, e necessario identificar a organizacao com
-identidade estavel e preservar a relacao com as atividades. Devem ser
+- Para a metrica **organizacoes envolvidas**, e necessario identificar a
+organizacao com identidade estavel e preservar sua relacao explicita com
+atividades efetivamente realizadas. Ser parceira ou estar cadastrada no
+projeto, por si so, nao conta como envolvimento em atividade. Devem ser
 consultaveis: organizacoes distintas no acumulado de cada projeto,
 organizacoes distintas em cada periodo selecionado e quantidade de projetos
-distintos por organizacao. Ocorrencias de assessoramento sao uma medida
-separada. Regras para cadastros organizacionais e identidade ainda precisam
-de desenho.
+distintos por organizacao. Ocorrencias de atividade sao uma medida separada.
+A mesma identidade pode exercer papeis diferentes, registrados em relacoes
+separadas. Financiadores nao contam como organizacoes envolvidas, embora
+possam estar associados a varios projetos. A unidade contada e cada unidade
+organizacional distinta efetivamente envolvida; unidades locais e regionais
+podem contar separadamente se ambas participarem. Coletivos sem personalidade
+juridica podem ter identidade interna. A entidade deve poder ser reconhecida
+entre cadastros e papeis; regras para confirmar correspondencias e evitar
+fusoes indevidas ainda precisam de desenho.
 - Territorios distintos, hectares distintos e acoes/atividades por territorio
 sao medidas separadas. A visao de acoes deve permitir discriminar o tipo de
 acao (por exemplo, formacao ou expedicao); nao deduzir essa medida da contagem
 atual de territorios selecionados.
+- O local onde uma atividade ocorre e distinto do territorio alcancado/afetado
+por seus resultados. Uma atividade pode ocorrer em varios locais. So contar
+territorio alcancado com vinculo explicito ao registro/resultado; associacoes
+de ProjetoTI/AtividadeTI sao contexto de planejamento, nao evidencia de
+alcance realizado.
+- Em registros completos/finalizados, Atividade e a fonte de verdade da
+hierarquia Projeto → Componente → Atividade; rascunhos podem estar incompletos.
+Uma Subatividade, quando informada, deve pertencer a Atividade do registro.
+- Registros historicos acompanham a hierarquia atual do catalogo: mover uma
+Atividade para outro Componente reclassifica tambem os registros anteriores;
+nomes e descricoes exibem o valor atual, sem snapshot da epoca. A politica
+para retificacao auditavel de mudancas historicas ainda precisa ser definida.
 - Para parcerias, produtos, contratos, leis/politicas, redes, pequenos projetos
 e fundos, cada ocorrencia/vinculo em uma atividade pode contar como entrega;
 repeticao da mesma entidade em outra atividade pode ser valida. Confirme a
@@ -220,6 +255,16 @@ concreto ainda precisa ser mapeada.
   observada usava quantidade. Valide o significado desejado.
 - Planos tem historico e ciclo de vida especiais; nao os reduza a uma soma
   generica sem aplicar DEC-1, DEC-7 e os criterios de A1/A2.
+- O fluxo observado filtra indicadores de registro pela associacao ao Projeto
+  e pela existencia de Meta na Atividade selecionada. Indicadores do portfolio
+  sem Meta nao aparecem nesse fluxo como pendencias; compare esse comportamento
+  com a decisao de permitir preparacao visivel sem apuracao.
+- `ProjetoIndicador` e `ProjetoIndicadorFin` observados guardam apenas o vinculo
+  entre Projeto e Indicador; base e alvo estao em `Meta`/`MetaFinanciador`,
+  vinculadas a Atividades. A ausencia de alvo total proprio no modelo e
+  consistente com a decisao de agregar base e meta do Projeto a partir das
+  Atividades; eventual referencia externa de planejamento nao esta representada
+  por esses modelos.
 
 ## Formato de entrega da analise
 
@@ -245,3 +290,7 @@ Use links para arquivos/simbolos existentes e linguagem direta em portugues.
   reais. Prefira apontar para documentos do repositorio sob acesso controlado.
 - Mantenha a skill como guia de processo e contexto duravel; detalhes extensos de
   analises especificas pertencem aos documentos de decisao/relatorio do projeto.
+- Mantenha `docs/rev_nov26/arquitetura-conhecimento-indicadores.md` como registro
+  de status e indice do conhecimento do dominio de indicadores. Nao o trate como
+  substituto dos documentos que originaram as decisoes nem como especificacao
+  final antes da validacao institucional.
