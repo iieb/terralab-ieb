@@ -16,16 +16,29 @@ COMPOSE="docker compose -f docker-compose.yml"
 [ -f docker-compose.dev.yml ] && COMPOSE="$COMPOSE -f docker-compose.dev.yml"
 ALVO="${POSTGRES_DB}_prod_anon"
 SQL=src/ieb/sql/p1_estado_dados.sql
+TMP_DIR=$(mktemp -d)
+trap 'rm -rf "$TMP_DIR"' EXIT
 
 echo "# P1 — estado dos dados ($(date -u +%Y-%m-%dT%H:%MZ), banco ${ALVO})"
 
-# Divide o arquivo nos marcadores `-- @@ nome` e roda bloco a bloco.
-awk '
-    /^-- @@ / { if (nome != "") { print nome "\t" sql }; nome = $3; sql = ""; next }
-    nome != "" { gsub(/\t/, " "); sql = sql $0 "\n" }
-    END { if (nome != "") print nome "\t" sql }
-' "$SQL" | while IFS=$'\t' read -r nome consulta; do
+# Salva cada consulta em arquivo próprio para preservar todas as linhas.
+awk -v dir="$TMP_DIR" '
+    /^-- @@ / {
+        nome = $3
+        if (nome !~ /^[[:alnum:]_]+$/) {
+            print "ERRO: nome de consulta inválido: " nome > "/dev/stderr"
+            exit 1
+        }
+        indice++
+        arquivo = sprintf("%s/%02d.sql", dir, indice)
+        printf "%02d\t%s\n", indice, nome >> (dir "/consultas")
+        next
+    }
+    indice > 0 { print > arquivo }
+' "$SQL"
+
+while IFS=$'\t' read -r indice nome; do
     echo
     echo "## ${nome}"
-    printf '%s' "$consulta" | $COMPOSE exec -T db psql -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d "$ALVO"
-done
+    $COMPOSE exec -T db psql -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d "$ALVO" < "$TMP_DIR/$indice.sql"
+done < "$TMP_DIR/consultas"

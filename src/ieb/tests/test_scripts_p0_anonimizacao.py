@@ -147,6 +147,32 @@ class AnonimizarSqlTest(TestCase):
         self.equipe.refresh_from_db()
         self.assertEqual(self.equipe.nome, f'Pessoa {self.equipe.pk}')
 
+    def _verificar_dados_pessoais(self):
+        sql = SQL_ANONIMIZAR.read_text(encoding='utf-8').split(
+            '-- Verificação: deve retornar zero linhas.', 1
+        )[1]
+        with connection.cursor() as cur:
+            cur.execute(sql)
+            return cur.fetchall()
+
+    def test_verificacao_nao_retorna_contagens_zeradas(self):
+        _executar_arquivo_sql(SQL_ANONIMIZAR)
+
+        self.assertEqual(self._verificar_dados_pessoais(), [])
+
+    def test_verificacao_identifica_tabelas_com_dados_pessoais(self):
+        encontrados = self._verificar_dados_pessoais()
+
+        self.assertEqual(
+            {tabela for tabela, quantidade in encontrados if quantidade > 0},
+            {
+                'auth_user',
+                'ieb_equipe',
+                'ieb_indigena',
+                'ieb_atividaderegistro',
+            },
+        )
+
 
 class P1EstadoDadosSqlTest(TestCase):
     """As consultas de medição devem executar sobre o esquema atual.

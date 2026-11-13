@@ -69,13 +69,17 @@ TRUNCATE django_admin_log;
 TRUNCATE django_celery_results_taskresult;
 
 -- Verificação: deve retornar zero linhas.
-SELECT 'auth_user' AS tabela, count(*) AS restantes FROM auth_user
- WHERE email NOT LIKE '%@anon.local' OR first_name <> '' OR last_name <> ''
-UNION ALL
-SELECT 'ieb_equipe', count(*) FROM ieb_equipe WHERE cpf <> ''
-UNION ALL
-SELECT 'ieb_indigena', count(*) FROM ieb_indigena WHERE cpf <> '' OR rg <> '' OR etnia <> ''
-UNION ALL
-SELECT 'ieb_atividaderegistro', count(*) FROM ieb_atividaderegistro
- WHERE email_organizacao IS NOT NULL AND email_organizacao <> ''
-HAVING count(*) > 0;
+SELECT tabela, restantes
+FROM (
+    SELECT 'auth_user' AS tabela, count(*) AS restantes FROM auth_user
+     WHERE email NOT LIKE '%@anon.local' OR first_name <> '' OR last_name <> ''
+    UNION ALL
+    SELECT 'ieb_equipe', count(*) FROM ieb_equipe WHERE cpf <> ''
+    UNION ALL
+    SELECT 'ieb_indigena', count(*) FROM ieb_indigena
+     WHERE cpf <> '' OR rg <> '' OR etnia <> ''
+    UNION ALL
+    SELECT 'ieb_atividaderegistro', count(*) FROM ieb_atividaderegistro
+     WHERE email_organizacao IS NOT NULL AND email_organizacao <> ''
+) AS verificacoes
+WHERE restantes > 0;

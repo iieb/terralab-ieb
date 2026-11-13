@@ -32,3 +32,6 @@ organizações, planos e territórios.
 
 Coberto por `src/ieb/tests/test_scripts_p0_anonimizacao.py`, que também
 garante que as consultas de `p1_estado_dados.sql` executam no esquema atual.
+`src/ieb/tests/test_scripts_p1_estado_dados.py` valida o script shell: cada uma
+das nove consultas multilinha é enviada inteira ao `psql`, e uma falha
+interrompe a geração do relatório.
