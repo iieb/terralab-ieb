@@ -1,0 +1,183 @@
+"""P0 (Fase 2, issue #60): o SQL de anonimização e as consultas de medição P1
+precisam rodar sobre o esquema atual e remover todo dado pessoal.
+
+Os .sql vivem em src/ieb/sql/ (acompanham o esquema do app) e são executados
+fora do Django (psql, via docker/scripts/*.sh); aqui garantimos que continuam
+válidos quando o esquema muda.
+"""
+
+import re
+from datetime import date
+from pathlib import Path
+
+from django.contrib.auth import get_user_model
+from django.db import connection
+from django.test import TestCase
+
+from ieb.models import (
+    Aldeia, AtividadeRegistro, CR, Equipe, Indigena, Instituicao,
+    OIsLocal, OIsRegional, Projeto, TIs,
+)
+
+SQL_DIR = Path(__file__).resolve().parents[1] / 'sql'
+SQL_ANONIMIZAR = SQL_DIR / 'anonimizar.sql'
+SQL_P1 = SQL_DIR / 'p1_estado_dados.sql'
+
+
+def _executar_arquivo_sql(caminho):
+    with connection.cursor() as cur:
+        cur.execute(caminho.read_text(encoding='utf-8'))
+
+
+def _coluna(tabela, coluna, pk):
+    with connection.cursor() as cur:
+        cur.execute(f'SELECT {coluna} FROM {tabela} WHERE id = %s', [pk])
+        return cur.fetchone()[0]
+
+
+class AnonimizarSqlTest(TestCase):
+    def setUp(self):
+        User = get_user_model()
+        self.user = User.objects.create_user(
+            username='maria.silva', email='maria@exemplo.org',
+            first_name='Maria', last_name='Silva', password='segredo123',
+        )
+        inst = Instituicao.objects.create(nome='IEB', sigla='IEB')
+        self.equipe = Equipe.objects.create(
+            nome='Maria Silva', cargo='Coordenadora', cpf='123.456.789-00',
+            instituicao=inst,
+        )
+        self.projeto = Projeto.objects.create(nome='Projeto X', nome_fant='X')
+        self.registro = AtividadeRegistro.objects.create(
+            projeto=self.projeto, usuario=self.user,
+            local='TI Exemplo — TI (SULAM)',
+            descricao='Reunião com João e Ana na aldeia.',
+            comentarios='Contato: joao@exemplo.org',
+            email_organizacao='org@exemplo.org',
+        )
+        ti = TIs.objects.create(
+            nome='TI Exemplo', area=100.0, fase='Regularizada', etnia='X',
+            municipio='M', uf='AM', modalidade='Tradicional',
+        )
+        aldeia = Aldeia.objects.create(nome='Aldeia', tis=ti, populacao=10, ano=2020)
+        self.indigena = Indigena.objects.create(
+            nome='Pessoa Real', etnia='X', genero='F', cpf='111.222.333-44',
+            rg='12345', data_nasc=date(1990, 5, 1), aldeia=aldeia,
+        )
+        self.oi_reg = OIsRegional.objects.create(
+            ois_reg='OI Regional', ois_reg_sigla='OIR', endereco='Rua A, 1',
+            cnpj='00.000.000/0001-00', nome_repr='Pedro', cargo='Presidente',
+        )
+        self.oi_loc = OIsLocal.objects.create(
+            nome='OI Local', sigla='OIL', endereco='Rua B, 2',
+            cnpj='11.111.111/0001-11', nome_repr='Clara', cargo_repr='Dir.',
+        )
+        self.cr = CR.objects.create(nome='CR Norte', coordenador='Fulano')
+
+    def test_arquivo_existe(self):
+        self.assertTrue(SQL_ANONIMIZAR.exists(), SQL_ANONIMIZAR)
+
+    def test_usuarios_sem_dados_pessoais_e_sem_senha_utilizavel(self):
+        _executar_arquivo_sql(SQL_ANONIMIZAR)
+        self.user.refresh_from_db()
+        self.assertEqual(self.user.username, f'usuario{self.user.pk}')
+        self.assertEqual(self.user.email, f'usuario{self.user.pk}@anon.local')
+        self.assertEqual(self.user.first_name, '')
+        self.assertEqual(self.user.last_name, '')
+        self.assertFalse(self.user.has_usable_password())
+        self.assertFalse(self.user.check_password('segredo123'))
+
+    def test_equipe_sem_nome_nem_cpf(self):
+        _executar_arquivo_sql(SQL_ANONIMIZAR)
+        self.equipe.refresh_from_db()
+        self.assertEqual(self.equipe.nome, f'Pessoa {self.equipe.pk}')
+        self.assertEqual(self.equipe.cpf, '')
+        self.assertEqual(self.equipe.cargo, 'Coordenadora')  # não é pessoal
+
+    def test_registro_preserva_local_e_remove_textos_livres(self):
+        _executar_arquivo_sql(SQL_ANONIMIZAR)
+        self.registro.refresh_from_db()
+        # `local` é necessário para o backfill de TI (B1): fica intacto.
+        self.assertEqual(self.registro.local, 'TI Exemplo — TI (SULAM)')
+        self.assertEqual(self.registro.email_organizacao, '')
+        self.assertNotIn('João', self.registro.descricao)
+        self.assertNotIn('joao@', self.registro.comentarios)
+        # Estrutura preservada: projeto, autor, status
+        self.assertEqual(self.registro.projeto_id, self.projeto.pk)
+        self.assertEqual(self.registro.usuario_id, self.user.pk)
+
+    def test_indigena_totalmente_anonimizado(self):
+        _executar_arquivo_sql(SQL_ANONIMIZAR)
+        self.indigena.refresh_from_db()
+        self.assertEqual(self.indigena.nome, f'Indígena {self.indigena.pk}')
+        self.assertEqual(self.indigena.cpf, '')
+        self.assertEqual(self.indigena.rg, '')
+        self.assertEqual(self.indigena.data_nasc, date(1900, 1, 1))
+        # Etnia é dado sensível (LGPD art. 5º II); também vai.
+        self.assertEqual(self.indigena.etnia, '')
+
+    def test_representantes_e_coordenadores_removidos(self):
+        _executar_arquivo_sql(SQL_ANONIMIZAR)
+        self.oi_reg.refresh_from_db()
+        self.oi_loc.refresh_from_db()
+        self.cr.refresh_from_db()
+        self.assertEqual(self.oi_reg.nome_repr, '')
+        self.assertEqual(self.oi_reg.cnpj, '')
+        self.assertEqual(self.oi_reg.endereco, '')
+        self.assertEqual(self.oi_reg.ois_reg, 'OI Regional')  # org, não pessoa
+        self.assertEqual(self.oi_loc.nome_repr, '')
+        self.assertEqual(self.oi_loc.cnpj, '')
+        self.assertEqual(self.cr.coordenador, '')
+
+    def test_sessoes_e_log_admin_vazios(self):
+        with connection.cursor() as cur:
+            cur.execute(
+                "INSERT INTO django_session (session_key, session_data, expire_date) "
+                "VALUES ('abc', 'x', now() + interval '1 day')"
+            )
+        _executar_arquivo_sql(SQL_ANONIMIZAR)
+        with connection.cursor() as cur:
+            cur.execute('SELECT count(*) FROM django_session')
+            self.assertEqual(cur.fetchone()[0], 0)
+            cur.execute('SELECT count(*) FROM django_admin_log')
+            self.assertEqual(cur.fetchone()[0], 0)
+
+    def test_idempotente(self):
+        _executar_arquivo_sql(SQL_ANONIMIZAR)
+        _executar_arquivo_sql(SQL_ANONIMIZAR)
+        self.equipe.refresh_from_db()
+        self.assertEqual(self.equipe.nome, f'Pessoa {self.equipe.pk}')
+
+
+class P1EstadoDadosSqlTest(TestCase):
+    """As consultas de medição devem executar sobre o esquema atual.
+
+    Cada consulta é separada por um marcador `-- @@ <nome>` para que o
+    script shell e este teste possam rodá-las uma a uma.
+    """
+
+    def _consultas(self):
+        texto = SQL_P1.read_text(encoding='utf-8')
+        # re.split com grupo devolve [cabeçalho, nome1, sql1, nome2, sql2, ...]
+        partes = re.split(r'^-- @@ (\S+)[ \t]*$', texto, flags=re.MULTILINE)
+        nomes, sqls = partes[1::2], partes[2::2]
+        return {nome: sql for nome, sql in zip(nomes, sqls) if sql.strip()}
+
+    def test_arquivo_existe(self):
+        self.assertTrue(SQL_P1.exists(), SQL_P1)
+
+    def test_todas_as_consultas_executam(self):
+        consultas = self._consultas()
+        esperadas = {
+            'orfaos_por_satelite', 'orfaos_pessoas_classificados',
+            'indicador_codigo_duplicado', 'metas_sobrepostas',
+            'metas_fin_sobrepostas', 'registros_local_ti',
+            'registros_incoerentes', 'finalizados_sem_pessoas',
+            'volumes',
+        }
+        self.assertTrue(esperadas.issubset(consultas), esperadas - set(consultas))
+        with connection.cursor() as cur:
+            for nome, sql in consultas.items():
+                with self.subTest(consulta=nome):
+                    cur.execute(sql)
+                    cur.fetchall()
