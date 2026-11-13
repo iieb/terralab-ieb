@@ -3,7 +3,7 @@
 > **Data:** 12 de novembro de 2026 · **Atualização de decisões:** 13 de novembro de 2026
 > **Entrada:** issue [#60](https://github.com/transistir/terralab-ieb/issues/60) e `docs/rev_nov26/fase1-diagnostico-consolidado.md`
 > **Autor:** Claude (sessão principal). **Revisão cega:** agente separado, sem contexto da sessão. Resultado na seção 10; ajustes incorporados nesta versão.
-> **Status:** DEC-1 a DEC-8 decididas em 12/11/2026 e decisões complementares em 13/11/2026. Etapa 3 iniciada por P0/P1; a medição permanece bloqueante para A3, A5, B1 e B2. O PR #61 foi fechado sem merge após apontamentos P1; a continuidade será no fork `epassarojr/terralab-ieb`, em incrementos pequenos.
+> **Status:** DEC-1 a DEC-8 decididas em 12/11/2026 e decisões complementares em 13/11/2026. P0/P1 executados e revisados em cópia anonimizada; resultados registrados em `p1-estado-dados.md`. O dump bruto foi removido do servidor e da máquina local. O gestor confirmou que o registro real ID `34` (cópia anonimizada) deveria ter dados de participantes; o preenchimento verificável fica pendente até localizar a informação. Não inventar valores. O PR #61 foi fechado sem merge; a continuidade é no fork `epassarojr/terralab-ieb`, em incrementos pequenos.
 > **Regras herdadas do `AGENTS.md`:** arquivos < 400 linhas; TDD; branches `feature/` a partir de `develop`; PRs contra `develop`.
 
 ---
@@ -56,7 +56,7 @@
 - registros com projeto/componente/atividade incoerentes;
 - registros finalizados sem satélite `Pessoas`.
 
-**Gate P0/P1:** corrigir os achados P1 da revisão do PR #61 (verificação de anonimização com `UNION ALL`, leitura integral dos blocos SQL multilinha e proteção do dump antes da escrita); testar os pontos de entrada dos scripts; executar o fluxo ponta a ponta numa cópia controlada, restaurando em banco separado, verificando a anonimização e rodando todas as nove consultas de P1. Registrar resultados e revisão do gestor em `p1-estado-dados.md`. Sem esse gate, não considerar a medição concluída nem iniciar A3, A5, B1 ou B2.
+**Gate P0/P1 — executado e revisado em 13/11/2026:** os três achados P1 da revisão (proteção do dump, verificação de anonimização com `UNION ALL` e execução de consultas SQL multilinha) foram corrigidos; os testes foram aprovados; o fluxo foi executado ponta a ponta numa cópia controlada, restaurando em banco separado, verificando anonimização e rodando as nove consultas. O gestor confirmou a origem da cópia e a remoção do dump bruto do servidor e da máquina local. O único registro finalizado sem `Pessoas` é real (ID `34` na cópia anonimizada) e deveria ter dados de participantes; seu preenchimento verificável fica pendente até localizar a informação. Resultados e encaminhamento estão em `docs/rev_nov26/p1-estado-dados.md`. O pacote de medição está concluído; o tratamento do registro entra como pendência de A1/A3, sem inserir participações presumidas. Itens dependentes podem avançar no planejamento, cobrindo o caso nos critérios e testes correspondentes.
 
 ---
 
@@ -169,7 +169,7 @@
 
 ## 7. Ordem e PRs
 
-O trabalho permanece no fork `epassarojr/terralab-ieb`. O PR #61 foi fechado sem merge após os apontamentos P1 do gate P0/P1; a retomada começa corrigindo e validando esse pacote. Os incrementos seguintes podem ser enviados em PRs menores no fork para teste e revisão. A promoção ao repositório upstream não faz parte deste passo e dependerá de decisão do gestor.
+O trabalho permanece no fork `epassarojr/terralab-ieb`. O PR #61 foi fechado sem merge após os apontamentos P1; as correções do pacote P0/P1 foram executadas, testadas e revisadas no PR do fork. Os incrementos seguintes podem ser enviados em PRs menores no fork para teste e revisão. A promoção ao repositório upstream não faz parte deste passo e dependerá de decisão do gestor.
 
 ```
 P0 ─► P1 ─────────────────────────────────┐
