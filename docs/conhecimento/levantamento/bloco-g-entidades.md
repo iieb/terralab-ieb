@@ -71,7 +71,7 @@ O mapa abaixo descreve **o que o código tem hoje** (`src/ieb/models*.py`, lido 
 | Modo de área por indicador | DEC-16 | flags na tela, sem validação no servidor |
 | Objetivo / resultado esperado | DEC-26 (adiada) | não existe |
 | Período de reporte do financiador | DEC-27/28 | não existe |
-| Destaque qualitativo ligado a resultado | PC-07 | só a `descricao` do registro |
+| Destaque qualitativo ligado a resultado | PC-07 | *(corrigido em 14/11/2026 após a análise especializada; a versão anterior dizia "só a `descricao`", o que estava errado)* o registro tem `descricao`, `desafios`, `propostas`, `sucesso`, `melhores_praticas` (até 255 caracteres cada) e `comentarios`, sem ligação a resultado/indicador |
 | Data de criação do registro | DEC-19 | não existe |
 
 ## G-C. Perguntas ao gestor
