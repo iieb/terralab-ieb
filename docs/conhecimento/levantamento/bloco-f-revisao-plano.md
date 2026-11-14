@@ -47,3 +47,17 @@ Este arquivo guarda a procedência das respostas dadas durante a revisão do pla
 | 3. Aguardar o merge da #60 e começar o PR-A | ok |
 
 O gestor pediu também: "registrar tudo na documentação".
+
+## Repositórios e issues (14/11/2026)
+
+| # | Pergunta | Resposta do gestor |
+|---|---|---|
+| RP1 | Issues ficam no `transistir` ou no fork? | Ficam no `transistir` ("ok"). Código e PRs de trabalho ficam no fork. |
+| RP2 | Qual é o repositório oficial? | O **desenvolvimento** acontece no `epassarojr` e no `transistir`. O **consolidado** é o `iieb`. |
+
+**Consequências registradas** (viram a DEC-31, de processo, na T8):
+
+- **Fluxo:** `epassarojr/terralab-ieb` (desenvolvimento, PRs de feature contra `epassarojr:develop`) → `transistir/terralab-ieb` (desenvolvimento em equipe, issues e planos) → `iieb/terralab-ieb` (consolidado). A promoção a cada nível é decidida pelo gestor.
+- **Referência a issue em PR do fork:** sempre por extenso, `transistir/terralab-ieb#N`. "Closes #N" num PR do fork aponta para o próprio fork.
+- **Fechamento da issue:** o fechamento automático não funciona entre repositórios sem permissão de escrita no `transistir`. A issue é fechada à mão depois do merge, ou pelo PR de promoção ao `transistir`.
+- **Fato:** o fork foi criado a partir de `iieb/terralab-ieb` (campo `parent` do GitHub), e `iieb/main` está atrás de `transistir/main`. Promover ao `iieb` fica fora do escopo da #62.
