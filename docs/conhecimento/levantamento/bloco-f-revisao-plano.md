@@ -4,6 +4,7 @@ Status: **registro de origem** (issue #62). Respostas do gestor em 13/11/2026.
 Este arquivo guarda a procedência das respostas dadas durante a revisão do plano. Pela DEC-30, o plano em si vive como comentário na issue, e não no repositório.
 
 **Plano aprovado:** comentário na issue #62 — https://github.com/transistir/terralab-ieb/issues/62#issuecomment-6865920097
+**Adendo 1 (repositórios):** https://github.com/transistir/terralab-ieb/issues/62#issuecomment-6875715655
 
 ## Decisões sobre a forma do plano
 
