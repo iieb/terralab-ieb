@@ -90,7 +90,7 @@ class RestaurarAnonimizadoScriptTest(SimpleTestCase):
     def _cleanup_attempts(self):
         return [
             args for args in self._calls()
-            if 'DROP DATABASE IF EXISTS terralab_test_prod_anon;' in args
+            if 'DROP DATABASE IF EXISTS "terralab_test_prod_anon";' in args
         ]
 
     def test_sucesso_mantem_banco_anonimizado(self):
@@ -120,6 +120,28 @@ class RestaurarAnonimizadoScriptTest(SimpleTestCase):
         self.assertEqual(result.returncode, 2)
         self.assertIn('dados pessoais restantes', result.stderr)
         self.assertEqual(len(self._cleanup_attempts()), 2)
+
+    def _escrever_env(self, nome_banco):
+        (self.root / '.env').write_text(
+            f'POSTGRES_DB={nome_banco}\nPOSTGRES_USER=terralab_test\n', encoding='utf-8',
+        )
+
+    def test_nome_que_passa_de_63_bytes_e_rejeitado_antes_de_qualquer_drop(self):
+        self._escrever_env('a' * 60)
+
+        result = self._run_script()
+
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn('63', result.stderr)
+        self.assertEqual(self._calls(), [])
+
+    def test_nome_com_caracteres_invalidos_e_rejeitado(self):
+        self._escrever_env('terralab-Test')
+
+        result = self._run_script()
+
+        self.assertNotEqual(result.returncode, 0)
+        self.assertEqual(self._calls(), [])
 
     def test_falha_na_limpeza_alerta_que_dados_brutos_podem_permanecer(self):
         result = self._run_script(fail_stage='cleanup')

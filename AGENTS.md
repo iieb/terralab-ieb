@@ -11,10 +11,10 @@ Guia de operação para agentes de IA (Claude Code, Copilot, Codex, Hermes, mode
 - **Verificador da base de conhecimento** (PRs que tocam `docs/`, `.github/skills/` ou `ferramentas/`):
   `python3 ferramentas/verificar_conhecimento.py --indice` e `python3 -m unittest discover -s ferramentas/tests -t .`
 - **Container:** projeto roda via Docker Compose (sem bind mount). Sync de código:
-  `tar --exclude=__pycache__ -cf - src | docker cp - terralab-ieb-django-1:/app/`
+  `tar --exclude=__pycache__ -cf - src docker/scripts | docker cp - terralab-ieb-django-1:/app/`
   No macOS, o tar precisa deixar de fora os atributos estendidos, que fazem o `docker cp` falhar (`lsetxattr com.apple.macl`):
-  `COPYFILE_DISABLE=1 tar --no-xattrs --no-mac-metadata --exclude=__pycache__ -cf - src | docker cp - terralab-ieb-django-1:/app/`
-  Após sync: limpar `__pycache__` e restart do container.
+  `COPYFILE_DISABLE=1 tar --no-xattrs --no-mac-metadata --exclude=__pycache__ -cf - src docker/scripts | docker cp - terralab-ieb-django-1:/app/`
+  O `docker/scripts` vai junto porque os testes do P0/P1 leem os scripts de lá. Após sync: limpar `__pycache__` e restart do container.
 - **Verificar no repo real, nunca assumir.** Estado real > suposição. Diagnóstico direto no servidor quando aplicável.
 - Não deixar dead code. "Não precisa manter X" = remover completamente.
 - **Conhecimento do domínio:** em trabalho de indicadores, apuração, formulários de registro, dashboards ou monitoramento, carregar primeiro a skill `.github/skills/gestao-indicadores/SKILL.md` e o índice `docs/conhecimento/INDEX.md`, e citar decisões por ID (`DEC-NN`). Decisão nova ou alterada vai para `docs/conhecimento/decisoes/`. Em clientes sem suporte a skills (ex.: Ollama), fornecer os dois arquivos como contexto.

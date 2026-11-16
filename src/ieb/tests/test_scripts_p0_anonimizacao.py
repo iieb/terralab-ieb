@@ -20,7 +20,8 @@ from django.db import connection
 from django.test import TestCase
 
 from ieb.models import (
-    Aldeia, AtividadeRegistro, CR, Equipe, Indigena, Instituicao,
+    Aldeia, AtividadeRegistro, AtividadeRegistroFoto, AtividadeRegistroListaPresenca,
+    CR, Equipe, Indigena, Instituicao,
     OIsLocal, OIsRegional, Projeto, TIs,
 )
 
@@ -72,6 +73,14 @@ class AnonimizarSqlTest(TestCase):
             cnpj='11.111.111/0001-11', nome_repr='Clara', cargo_repr='Dir.',
         )
         self.cr = CR.objects.create(nome='CR Norte', coordenador='Fulano')
+        # bulk_create não chama save(): evita gerar miniatura de arquivo inexistente.
+        [self.foto] = AtividadeRegistroFoto.objects.bulk_create([AtividadeRegistroFoto(
+            atividade_registro=self.registro, foto='fotos/Maria_Silva_aldeia.jpg',
+            foto_thumbnail='fotos/thumbnails/Maria_Silva_aldeia.jpg',
+        )])
+        [self.lista] = AtividadeRegistroListaPresenca.objects.bulk_create([AtividadeRegistroListaPresenca(
+            atividade_registro=self.registro, arquivo='listas_presenca/lista_Joao_Souza.pdf',
+        )])
 
     def test_arquivo_existe(self):
         self.assertTrue(SQL_ANONIMIZAR.exists(), SQL_ANONIMIZAR)
@@ -128,6 +137,16 @@ class AnonimizarSqlTest(TestCase):
         self.assertEqual(self.oi_loc.cnpj, '')
         self.assertEqual(self.cr.coordenador, '')
 
+    def test_anexos_sem_nome_de_pessoa_no_caminho(self):
+        _executar_arquivo_sql(SQL_ANONIMIZAR)
+        self.foto.refresh_from_db()
+        self.lista.refresh_from_db()
+        for caminho in (self.foto.foto.name, self.foto.foto_thumbnail.name, self.lista.arquivo.name):
+            self.assertNotIn('Maria', caminho)
+            self.assertNotIn('Joao', caminho)
+        self.assertTrue(self.foto.foto.name.startswith('fotos/'))
+        self.assertTrue(self.lista.arquivo.name.startswith('listas_presenca/'))
+
     def test_sessoes_e_log_admin_vazios(self):
         with connection.cursor() as cur:
             cur.execute(
@@ -170,6 +189,8 @@ class AnonimizarSqlTest(TestCase):
                 'ieb_equipe',
                 'ieb_indigena',
                 'ieb_atividaderegistro',
+                'ieb_atividaderegistrofoto',
+                'ieb_atividaderegistrolistapresenca',
             },
         )
 

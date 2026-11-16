@@ -131,6 +131,12 @@ class Regra10Stub(BaseTeste):
         (self.raiz / '.claude/skills/gestao-indicadores').symlink_to('../../.github/skills/gestao-indicadores')
         self.assertSemErros()
 
+    def test_symlink_com_a_skill_apagada(self):
+        (self.raiz / '.claude/skills').mkdir(parents=True)
+        (self.raiz / '.claude/skills/gestao-indicadores').symlink_to('../../.github/skills/gestao-indicadores')
+        self.apagar(SKILL_PATH)
+        self.assertErro('SKILL.md', '.claude/skills/gestao-indicadores')
+
     def test_symlink_quebrado_ou_para_outro_destino(self):
         (self.raiz / '.claude/skills').mkdir(parents=True)
         link = self.raiz / '.claude/skills/gestao-indicadores'

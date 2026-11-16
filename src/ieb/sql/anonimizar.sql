@@ -63,6 +63,14 @@ UPDATE ieb_dsei        SET coordenador = '';
 UPDATE ieb_escola      SET coordenador = '';
 UPDATE ieb_professores SET nome = 'Professor ' || id;
 
+-- Anexos: o arquivo não vai no dump, mas o caminho guarda o nome original
+-- enviado (ex.: lista_<nome da pessoa>.pdf). Troca por nome sintético.
+UPDATE ieb_atividaderegistrofoto SET
+    foto           = 'fotos/anon_' || id || '.jpg',
+    foto_thumbnail = CASE WHEN foto_thumbnail <> '' THEN 'fotos/thumbnails/anon_' || id || '.jpg' ELSE '' END;
+UPDATE ieb_atividaderegistrolistapresenca SET
+    arquivo = 'listas_presenca/anon_' || id || '.pdf';
+
 -- Estado volátil que carrega identidade ou representação de objetos.
 TRUNCATE django_session;
 TRUNCATE django_admin_log;
@@ -81,5 +89,11 @@ FROM (
     UNION ALL
     SELECT 'ieb_atividaderegistro', count(*) FROM ieb_atividaderegistro
      WHERE email_organizacao IS NOT NULL AND email_organizacao <> ''
+    UNION ALL
+    SELECT 'ieb_atividaderegistrofoto', count(*) FROM ieb_atividaderegistrofoto
+     WHERE foto NOT LIKE 'fotos/anon\_%' OR (foto_thumbnail <> '' AND foto_thumbnail NOT LIKE 'fotos/thumbnails/anon\_%')
+    UNION ALL
+    SELECT 'ieb_atividaderegistrolistapresenca', count(*) FROM ieb_atividaderegistrolistapresenca
+     WHERE arquivo NOT LIKE 'listas_presenca/anon\_%'
 ) AS verificacoes
 WHERE restantes > 0;

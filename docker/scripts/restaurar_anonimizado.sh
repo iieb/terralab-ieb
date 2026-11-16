@@ -20,6 +20,18 @@ set -a; . ./.env; set +a
 COMPOSE="docker compose -f docker-compose.yml"
 [ -f docker-compose.dev.yml ] && COMPOSE="$COMPOSE -f docker-compose.dev.yml"
 ALVO="${POSTGRES_DB}_prod_anon"
+# O nome vai direto para DROP/CREATE DATABASE: só minúsculas, dígitos e _,
+# no máximo 63 bytes (o PostgreSQL trunca além disso e o nome poderia
+# coincidir com o banco de dev) e diferente do banco de origem.
+if ! printf '%s' "$ALVO" | grep -Eq '^[a-z_][a-z0-9_]*$'; then
+    echo "ERRO: nome de banco inválido: ${ALVO} (use só minúsculas, dígitos e _)." >&2
+    exit 1
+fi
+if [ "${#ALVO}" -gt 63 ]; then
+    echo "ERRO: ${ALVO} passa de 63 bytes, o limite do PostgreSQL; o nome seria truncado." >&2
+    exit 1
+fi
+[ "$ALVO" != "$POSTGRES_DB" ] || { echo "ERRO: o banco anonimizado não pode ser o banco de origem." >&2; exit 1; }
 PSQL="$COMPOSE exec -T db psql -v ON_ERROR_STOP=1 -U $POSTGRES_USER"
 
 limpar_banco_em_falha() {
@@ -27,7 +39,7 @@ limpar_banco_em_falha() {
     trap - EXIT
     if [ "$codigo" -ne 0 ]; then
         echo "ERRO: falha no processamento; removendo o banco temporário ${ALVO}." >&2
-        if ! $PSQL -d postgres -c "DROP DATABASE IF EXISTS ${ALVO};"; then
+        if ! $PSQL -d postgres -c "DROP DATABASE IF EXISTS \"${ALVO}\";"; then
             echo "ERRO: não foi possível remover ${ALVO}; ele pode conter dados pessoais brutos. Remova-o manualmente." >&2
         fi
     fi
@@ -35,9 +47,9 @@ limpar_banco_em_falha() {
 }
 
 echo ">> recriando banco ${ALVO}"
-$PSQL -d postgres -c "DROP DATABASE IF EXISTS ${ALVO};"
+$PSQL -d postgres -c "DROP DATABASE IF EXISTS \"${ALVO}\";"
 trap limpar_banco_em_falha EXIT
-$PSQL -d postgres -c "CREATE DATABASE ${ALVO};"
+$PSQL -d postgres -c "CREATE DATABASE \"${ALVO}\";"
 $PSQL -d "$ALVO" -c "CREATE EXTENSION IF NOT EXISTS postgis;"
 
 echo ">> restaurando ${DUMP}"
