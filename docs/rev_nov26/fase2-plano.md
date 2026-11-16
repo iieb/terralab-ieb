@@ -18,35 +18,30 @@
 
 ---
 
-## 1. Decisões do gestor (12/11/2026)
+## 1. Decisões do gestor (12/11/2026 e 13/11/2026)
 
-| # | Tema | Decisão |
-|---|---|---|
-| DEC-1 | Apuração de **planos** (D2) | **Duas medidas por plano e por projeto.** (1) **Transições:** `realizado` da meta = número de planos distintos com transição em `PlanoHistorico` no período, vinculada a registro finalizado; vale igual para IEB e financiador; score 1–5 como coluna informativa. (2) **Atividades relacionadas:** contagem de registros finalizados vinculados ao plano, por **tipo de relação** (elaboração, revisão, implementação, outro); é relatório no dashboard e em `leitura`, não meta. Consequência no formulário: selecionar plano + tipo de relação **obrigatório** + nova situação **opcional** (hoje o satélite só grava se há nova situação). |
-| DEC-2 | `Meta.data_inicio` | Permanece opcional; nenhum dado é alterado. Metas sem `data_inicio` contam até `data`. Sobreposição impedida por `ExclusionConstraint` sobre `daterange(coalesce(data_inicio,'-infinity'), data, '[]')`. |
-| DEC-3 | Camada de leitura | Tabela `leitura_realizado` mantida por Python (`apuracao`) + views SQL finas no schema `leitura`; papel PostgreSQL somente-leitura. API fica para a Fase 4. |
-| DEC-4 | `apresentacao_moore`, `teste_parcerias`, `script.js` | Remover com o v1 (`script.js` só se exclusivo, verificado no PR). |
-| DEC-5 | Sobreposição TI/UC | Fora desta fase; "distinto" = identidade do território. Documentado em C2. |
-| DEC-6 | Participantes | Coexistem: `IEB-PART` (participantes de toda atividade) e indicadores específicos do tipo pessoas. `UniqueConstraint(Indicador.codigo)` após dedup; `has_delete_permission=False` para `IEB-PART`; injetado à parte em `load_indicadores`, não recebe `Meta`. |
-| DEC-7 | Reabrir registro que alterou plano | **Reversão segura.** Se a transição do registro é a mais recente do plano: catálogo volta a `situacao_anterior` e o histórico recebe `revertida_em` (não é apagado). Se houve transição posterior de outro registro: catálogo intocado, aviso no detalhe. Refinalizar só gera histórico se a situação declarada difere da vigente. Soft-delete de finalizado pelo admin segue a mesma regra. |
-| DEC-8 | Rota do formulário | Manter o nome interno `atividade_registro_v2`; URL `atividade_registro/` passa a servi-lo; `/v2/` redireciona 301. |
+> **Registro de decisões:** as decisões desta seção vivem em `docs/conhecimento/decisoes/` (fonte única; transistir/terralab-ieb#62). O texto original está no commit `c73754b`. Índice: [INDEX](../conhecimento/INDEX.md).
 
-### Decisões complementares (13/11/2026)
-
-| # | Tema | Decisão |
-|---|---|---|
-| DEC-9 | Falha ao finalizar | Preservar os campos e indicadores submetidos como rascunho quando a finalização falhar. A tentativa não altera situação do registro, catálogo de planos nem histórico; a finalização bem-sucedida aplica status, catálogo e histórico atomicamente. |
-| DEC-10 | Exclusão de registro | A exclusão operacional é soft-delete: mantém registro e dados submetidos para auditoria, remove-os da apuração e recalcula os valores afetados. Não apaga objetos de catálogo relacionados. |
-| DEC-11 | Exclusão de catálogo | `PROTECT` bloqueia a exclusão física de Projeto, Componente, Atividade, Equipe ou EquipeProjeto enquanto houver qualquer registro relacionado, inclusive soft-deleted. A alternativa operacional é desativar/arquivar. É mais restritivo que o critério 8 atual da issue #60; alinhar esse critério antes de implementar B3. |
-| DEC-12 | Consistência da camada de leitura | Escritas que afetam a apuração passam pelos serviços de domínio; executar recálculo idempotente após as transições e reconciliação periódica para detectar/corrigir divergências. |
-| DEC-13 | Validação e avanço | P0/P1 exige testes automatizados e execução ponta a ponta numa cópia controlada, incluindo permissões, anonimização, restauração e todas as consultas. Gates de avanço exigem critérios de aceite atendidos e evidências registradas. |
-| DEC-14 | Continuidade do trabalho | Manter o trabalho no fork `epassarojr/terralab-ieb`; avaliar PRs menores no fork para testar e revisar cada incremento. Promoção ao repositório upstream fica para decisão posterior do gestor. |
+- [DEC-1](../conhecimento/decisoes/DEC-1-apuracao-de-planos.md) — Apuração de planos ([D2](../conhecimento/decisoes/D2-planos.md)) — aprovada
+- [DEC-2](../conhecimento/decisoes/DEC-2-meta-data-inicio.md) — Meta.data_inicio — substituída
+- [DEC-3](../conhecimento/decisoes/DEC-3-camada-de-leitura.md) — Camada de leitura — aprovada
+- [DEC-4](../conhecimento/decisoes/DEC-4-apresentacao-moore-teste-parcerias-script.md) — apresentacao_moore, teste_parcerias, script.js — aprovada
+- [DEC-5](../conhecimento/decisoes/DEC-5-sobreposicao-ti-uc.md) — Sobreposição TI/UC — aprovada
+- [DEC-6](../conhecimento/decisoes/DEC-6-participantes.md) — Participantes — aprovada
+- [DEC-7](../conhecimento/decisoes/DEC-7-reabrir-registro-que-alterou-plano.md) — Reabrir registro que alterou plano — aprovada
+- [DEC-8](../conhecimento/decisoes/DEC-8-rota-do-formulario.md) — Rota do formulário — aprovada
+- [DEC-9](../conhecimento/decisoes/DEC-9-falha-ao-finalizar.md) — Falha ao finalizar — aprovada
+- [DEC-10](../conhecimento/decisoes/DEC-10-exclusao-de-registro.md) — Exclusão de registro — aprovada
+- [DEC-11](../conhecimento/decisoes/DEC-11-exclusao-de-catalogo.md) — Exclusão de catálogo — aprovada
+- [DEC-12](../conhecimento/decisoes/DEC-12-consistencia-da-camada-de-leitura.md) — Consistência da camada de leitura — aprovada
+- [DEC-13](../conhecimento/decisoes/DEC-13-validacao-e-avanco.md) — Validação e avanço — aprovada
+- [DEC-14](../conhecimento/decisoes/DEC-14-continuidade-do-trabalho.md) — Continuidade do trabalho — aprovada
 
 ---
 
 ## 2. Passo 0 — medição (sem código de aplicação)
 
-**P0. Cópia anonimizada de produção (D8).** Os scripts de exportação/restauração (`docker/scripts/dump_producao.sh` e `docker/scripts/restaurar_anonimizado.sh`) e o SQL de anonimização (`Equipe.cpf/nome`, `email_organizacao`, `auth_user.{email,first_name,last_name}`, `Indigena.*`) operam sobre uma cópia controlada. Execução pelo gestor; o agente nunca acessa produção. O dump bruto deve ter permissões restritas antes de qualquer escrita, inclusive em caso de falha.
+**P0. Cópia anonimizada de produção ([D8](../conhecimento/decisoes/D8-banco.md)).** Os scripts de exportação/restauração (`docker/scripts/dump_producao.sh` e `docker/scripts/restaurar_anonimizado.sh`) e o SQL de anonimização (`Equipe.cpf/nome`, `email_organizacao`, `auth_user.{email,first_name,last_name}`, `Indigena.*`) operam sobre uma cópia controlada. Execução pelo gestor; o agente nunca acessa produção. O dump bruto deve ter permissões restritas antes de qualquer escrita, inclusive em caso de falha.
 
 **P1. Relatório de estado dos dados**, consulta somente leitura na cópia, gravado em `docs/rev_nov26/p1-estado-dados.md`:
 - órfãos (ambos FKs nulos) por satélite, 15 tabelas, separando os que têm indicador `pessoas` IEB na atividade (ambíguos) dos que não têm (virtuais);
@@ -63,11 +58,13 @@
 ## 3. Bloco A — correção dos números
 
 ### A0. Módulo único de apuração (fundação, zero mudança de comportamento)
+- **Revisão (transistir/terralab-ieb#62):** ver DEC-18, DEC-19 e [impacto-fase2](../conhecimento/impacto-fase2.md). O redesenho de models e migrations fica para a issue do item.
 - **Criar** `src/ieb/apuracao/`: `__init__.py`, `regras.py` (tipo → satélite/campo), `escopo.py` (`registros_apuraveis(...)`, sempre `finalizado` e `deleted_at IS NULL`), `realizado.py`.
 - **Alterar** `models_indicadores.py`: as duas propriedades `realizado` delegam; remover `SUM_MAP` duplicados. `dashboard_danida.py`, `dashboard_monitoramento.py`, `dashboard_apresentacao.py` usam o módulo.
 - **Testes:** caracterização escrita **antes** da extração, dividida em `test_apuracao_contagem.py` (pessoas, organizações, eventos, redes, pequenos projetos, fundos, leis) e `test_apuracao_valores.py` (área, áreas protegidas, parcerias, mobilizados, produtos, contratos, planos), ambos < 400 linhas.
 
-### A1. Planos só mudam o catálogo na finalização (F1 → D3, DEC-7)
+### A1. Planos só mudam o catálogo na finalização (F1 → [D3](../conhecimento/decisoes/D3-planos-e-rascunho.md), DEC-7)
+- **Revisão (transistir/terralab-ieb#62):** ver [D3](../conhecimento/decisoes/D3-planos-e-rascunho.md), DEC-7, DEC-39 e [impacto-fase2](../conhecimento/impacto-fase2.md). O redesenho de models e migrations fica para a issue do item.
 - **Alterar** `models_produtos.py`: `Planos.save()` só persiste.
 - **Criar** `src/ieb/servicos/finalizacao.py`: `finalizar_registro(registro, usuario)`, em `transaction.atomic()`: (1) `registro.full_clean()`; (2) **bloqueia se o registro tem indicador `pessoas` esperado e nenhum satélite `Pessoas` válido** (hoje a edição finaliza ignorando `erros_pessoas`); (3) para cada `Planos` com `situacao_nova`, `select_for_update` no `Plano`, atualiza catálogo, cria `PlanoHistorico` com FK `atividade_registro`; (4) `registro.finalizar(usuario)`. Contrato: levanta `FinalizacaoInvalida(erros)`; as views traduzem em mensagens.
 - **Alterar** `atividade_form.py`: **reordenar** — indicadores são gravados antes de tentar finalizar. Se a validação impedir a finalização, preservar as alterações como rascunho; não atualizar status finalizado, catálogo ou histórico. A tentativa bem-sucedida executa atomicamente a transição do registro e os efeitos no catálogo/histórico. `atividade_edicao.py` e `atividade_status.py` chamam o serviço.
@@ -75,14 +72,15 @@
 - **Migration:** `PlanoHistorico.atividade_registro` (nullable, `SET_NULL`); `PlanoHistorico.revertida_em` (nullable); `PlanoHistorico.plano` de `CASCADE` para `PROTECT`.
 - **Testes:** reescrever `test_planos.py` (manter o teste de concorrência em `TransactionTestCase`, agora contra o serviço) e `test_indicadores_planos_integration.py`; casos: rascunho não altera; finalizar altera e historia; três edições de rascunho → `situacao_anterior` correta; falha ao finalizar preserva campos/satélites como rascunho sem alterar catálogo/status/histórico; descartar nada; reabrir com transição mais recente → reverte e marca; reabrir com transição posterior de outro registro → não reverte, aviso; refinalizar sem mudança → sem histórico novo; finalizar com Pessoas inválida → bloqueado; soft-delete remove da apuração e recalcula sem apagar catálogo.
 
-### A2. Planos: financiador, tipo de relação e duas medidas (F2 → D2, DEC-1)
+### A2. Planos: financiador, tipo de relação e duas medidas (F2 → [D2](../conhecimento/decisoes/D2-planos.md), DEC-1)
 - **Migration:** `Planos.tipo_relacao` (choices: `elaboracao`, `revisao`, `implementacao`, `outro`; backfill dos existentes = `outro`); `Planos.situacao_nova` passa a opcional de fato (já é `blank=True`).
 - **Alterar** `atividade_indicadores_parse.py` (remover `and not is_fin`; ler `tipo_relacao`), `atividade_indicadores_utils.py` (`fin_planos_map`), `atividade_indicadores_create.py` (ramo fin; grava `Planos` quando há plano + tipo de relação, com ou sem nova situação).
 - **Alterar** `static/ieb/js/v2/indicadores.js`: select "tipo de relação" obrigatório; "nova situação" com opção "manter"; incluir `em implementacao` (hoje omitida). `atividade_config.py` se necessário para as opções.
 - **Alterar** `apuracao/regras.py`: `planos` (medida 1) lê `PlanoHistorico` não revertido; remove o caminho "score do último". Nova função `atividades_por_plano(escopo)` → registros finalizados × plano × tipo de relação × projeto (medida 2), exposta em `monitoramento_metas_view`/dashboard e em `leitura.plano_atividades` (C1).
 - **Testes:** gravação via fin; gravação sem nova situação (só relação); `realizado` idêntico IEB/fin para o mesmo histórico; período; `atividades_por_plano` por projeto e tipo.
 
-### A3. Indicador real de participantes (F3 → D4, DEC-6; absorve #51)
+### A3. Indicador real de participantes (F3 → [D4](../conhecimento/decisoes/D4-pessoas-virtual.md), DEC-6; absorve #51)
+- **Revisão (transistir/terralab-ieb#62):** ver DEC-6, DEC-25 e [impacto-fase2](../conhecimento/impacto-fase2.md). O redesenho de models e migrations fica para a issue do item.
 - **Pré-requisito:** P1 (órfãos por satélite).
 - **Migration 1 (dados):** `UniqueConstraint(Indicador.codigo)` após dedup; cria `IEB-PART`. Backfill de órfãos **por satélite e por caso**, conforme P1: `Pessoas` sem indicador `pessoas` IEB na atividade → `IEB-PART`; órfãos ambíguos (atividade com indicador do tipo) → inferir pela `Meta` da atividade quando única, senão listar para decisão manual; órfãos de outros 14 satélites → mesma regra; `AtividadeRegistroModelo` incluído.
 - **Migration 2 (esquema):** só após a 1 zerar órfãos: `indicador`/`indicador_financiador` de `SET_NULL` para `PROTECT` nos 15 satélites; `CheckConstraint` "pelo menos um" em `_satellite_constraints` (com o NAND existente, resulta "exatamente um").
@@ -93,20 +91,23 @@
 - Fecha #51; branch `feature/ieb-51-*` é encerrada.
 
 ### A4. Dashboards e portal com regra única; financiador por FK (F4)
+- **Revisão (transistir/terralab-ieb#62):** ver DEC-22, DEC-40 e [impacto-fase2](../conhecimento/impacto-fase2.md). O redesenho de models e migrations fica para a issue do item.
 - **Alterar** `dashboard_danida.py`: `registros_qs` via `escopo.registros_apuraveis`; "últimos registros" só finalizados; projetos por `Q(financiadores__sigla__iexact=s) | Q(projeto_pai__financiadores__sigla__iexact=s)` (subprojetos herdam); parâmetro `?financiador=`, default `DANIDA`; rota antiga mantida como alias.
 - **Alterar** `dashboard_apresentacao.py::ieb_index_view`: `total_registros` só finalizados (hoje conta rascunhos).
 - **Alterar** `monitoramento_metas_view`: apuração em lote, sem N+1.
 - **Testes:** rascunho fora dos totais e dos "últimos"; projeto com "danida" no nome e sem financiador fora; subprojeto dentro; `assertNumQueries`.
 
-### A5. Metas sem sobreposição e agregação por nível (F5 → D5, DEC-2)
+### A5. Metas sem sobreposição e agregação por nível (F5 → [D5](../conhecimento/decisoes/D5-metas.md), DEC-2)
+- **Revisão (transistir/terralab-ieb#62):** ver DEC-19, DEC-29 e [impacto-fase2](../conhecimento/impacto-fase2.md). O redesenho de models e migrations fica para a issue do item.
 - **Pré-requisito:** P1 (sobreposições atuais) e dedup manual pelo gestor.
 - **Migration:** extensão `btree_gist`; `ExclusionConstraint` em `Meta` **e** `MetaFinanciador` sobre `(atividade, indicador, daterange)`. `data_inicio` permanece opcional (DEC-2).
 - **Alterar** `importar_metas.py`: lookup inclui período; `full_clean()` antes de criar.
-- **Criar** `apuracao/agregacao.py`: `metas_por_nivel(nivel, filtros)`, **sensível ao tipo**: para `area`/`areas_protegidas` chama `territorios_tocados(escopo=nível)` em vez de somar atividades (senão viola D1b); demais tipos somam.
+- **Criar** `apuracao/agregacao.py`: `metas_por_nivel(nivel, filtros)`, **sensível ao tipo**: para `area`/`areas_protegidas` chama `territorios_tocados(escopo=nível)` em vez de somar atividades (senão viola [D1b](../conhecimento/decisoes/D1b-hectares.md)); demais tipos somam.
 - **Alterar** `monitoramento_metas_view`: seletor de nível.
 - **Testes:** sobreposição rejeitada no banco (não só em `clean`); componente = soma das atividades para pessoas; componente ≠ soma para hectares com TI repetida.
 
-### A6. Hectares por território distinto (F6 → D1b, DEC-5)
+### A6. Hectares por território distinto (F6 → [D1b](../conhecimento/decisoes/D1b-hectares.md), DEC-5)
+- **Revisão (transistir/terralab-ieb#62):** ver DEC-16, [D1b](../conhecimento/decisoes/D1b-hectares.md) e [impacto-fase2](../conhecimento/impacto-fase2.md). O redesenho de models e migrations fica para a issue do item.
 - **Alterar** `apuracao/regras.py`: `territorios_tocados(escopo)` → conjunto distinto de TIs/UC/PA/TUC via `Area` e `AreasProtegidas`; `realizado` = soma de `area` dos distintos + soma de `ha_restrito` (não deduplicável, documentado). `Area.total_ha` continua como valor do registro, não entra em soma.
 - **Testes:** mesma TI em 3 registros conta 1×; TI + UC somam; `ha_restrito` soma sempre; período.
 
@@ -114,29 +115,32 @@
 
 ## 4. Bloco B — estrutura
 
-### B1. FK registro → TI (F7 → D9)
-- **Pré-requisito:** P1 (taxa de casamento; registros anteriores a D12/D13 têm `local` livre).
+### B1. FK registro → TI (F7 → [D9](../conhecimento/decisoes/D9-territorio-do-registro.md))
+- **Revisão (transistir/terralab-ieb#62):** ver DEC-15 e [impacto-fase2](../conhecimento/impacto-fase2.md). O redesenho de models e migrations fica para a issue do item.
+- **Pré-requisito:** P1 (taxa de casamento; registros anteriores aos rótulos `D12+D13` do código (seletor de TI, PR #38; não são as decisões de mesmo número) têm `local` livre).
 - **Migration:** `AtividadeRegistro.ti = FK(TIs, null, PROTECT, related_name='registros')`. Backfill por regex `^(.+) — TI( \(.+\))?$` com nome em `TIs`; não casados listados em log. `TIs` passa a exigir reatribuição antes de dedup futura (documentar em `import_tis_geojson`).
 - **Alterar** `forms.py::clean` (grava `ti`, mantém `local` para exibição), `helpers_bound_state.py` (reidrata a partir de `ti`), detalhe com link.
 - **Testes:** gravação, ausência, backfill casa/não casa, reidratação.
 
 ### B2. Coerência projeto/componente/atividade (F8)
+- **Revisão (transistir/terralab-ieb#62):** ver DEC-22 e [impacto-fase2](../conhecimento/impacto-fase2.md). O redesenho de models e migrations fica para a issue do item.
 - **Pré-requisito:** P1.
 - **Alterar** `models_registros.py::clean()`; `finalizar_registro` já chama `full_clean()` (A1).
 - **Migration (dados):** só relatório; incoerentes não são corrigidos automaticamente.
 - **Testes:** finalizar incoerente falha; rascunho aceito com aviso no detalhe.
 
-### B3. Proteção contra exclusão em cascata (F9 → D12)
+### B3. Proteção contra exclusão em cascata (F9 → [D12](../conhecimento/decisoes/D12-exclusao-fisica.md))
 - **Migration:** `PROTECT` em `AtividadeRegistro.{projeto, componente, atividade, equipe_projeto}`, `EquipeProjeto.equipe`, `Componente.projeto`, `Atividade.componente`. Bloqueia exclusão de catálogo se houver qualquer registro relacionado, inclusive rascunho e soft-deleted (`all_objects`). Uma exclusão de registro nunca apaga os objetos de catálogo relacionados. Esta regra amplia o critério 8 da issue #60; alinhar o critério antes da implementação.
 - **Alterar** `admin/`: mensagem clara em `ProtectedError`; campo `Projeto.ativo` + ação "desativar/arquivar". Verificar `setup_dados_dev_danida` (se apaga/recria projetos, adaptar).
 - **Testes:** `ProtectedError` para registro ativo e soft-deleted; desativar/arquivar; apagar projeto sem registros ainda funciona; comando de seed continua verde.
 
 ### B4. Carimbos e trilha de status (F10)
+- **Revisão (transistir/terralab-ieb#62):** ver DEC-39 e [impacto-fase2](../conhecimento/impacto-fase2.md). O redesenho de models e migrations fica para a issue do item.
 - **Migration:** `criado_em` (default one-off + `RunPython` de backfill = `finalizado_em` ou `data_inicio` ou agora), `atualizado_em`; tabela `AtividadeRegistroEvento(registro, tipo, usuario, em)`.
 - **Alterar** `models_registros.py`: transições recebem `usuario` e gravam evento; detalhe mostra linha do tempo.
 - **Testes:** evento por transição; backfill.
 
-### B5. Aposentar v1 e rotas de teste (D14, DEC-4, DEC-8)
+### B5. Aposentar v1 e rotas de teste ([D14](../conhecimento/decisoes/D14-formulario-v1.md), DEC-4, DEC-8)
 - **Remover:** `atividade_registro_view`, `atividade_registro_form.html`, `_build_indicadores_config_legado`, ramo `if 'v2' in template`, `teste_parcerias`, `apresentacao_moore` (view, template, rota), `script.js` se exclusivo, reexports em `views/__init__.py` e `views/atividade.py`.
 - **URLs:** `atividade_registro/` passa a servir o v2 com o nome `atividade_registro_v2` mantido; `/v2/` redireciona 301.
 - **Testes:** ajustar `test_portal.py:50`, `test_seguranca.py:111-112`; remover testes exclusivos do v1; `grep` por cada símbolo removido.
@@ -149,9 +153,11 @@
 ## 5. Bloco C — leitura e metodologia
 
 ### C2. Metodologia de M&A (antes de C1)
+- **Revisão (transistir/terralab-ieb#62):** a C2 passa a ser o conjunto de fichas em [mapa/](../conhecimento/mapa/ficha-modelo.md). Entrega inicial: modelo + 3 fichas-piloto; C2 aberta; gate C1 e validação do consultor mantidos (DEC-36). O texto abaixo é o plano original.
 - `docs/rev_nov26/metodologia-ma.md`: por tipo, o que mede, unidade, regra, agregação por nível e período, soma fin → IEB, limitações (DEC-5, `ha_restrito`, participações ≠ pessoas). **Validada pelo consultor antes de C1.**
 
 ### C1. Camada de leitura (DEC-3)
+- **Revisão (transistir/terralab-ieb#62):** ver DEC-18, DEC-3 e [impacto-fase2](../conhecimento/impacto-fase2.md). O redesenho de models e migrations fica para a issue do item.
 - **Criar** tabela `leitura_realizado(meta_id|meta_fin_id, nivel, periodo, realizado, percentual, calculado_em)` mantida por `apuracao` nos serviços de domínio de finalização, reabertura e soft-delete. Toda escrita que afeta a apuração passa por esses serviços; alterações operacionais fora do fluxo são cobertas por `recalcular_apuracao` idempotente e por reconciliação periódica, com divergências registradas e corrigidas.
 - **Migration `RunSQL`** idempotente ("drop & create") a partir de um módulo único `apuracao/sql_views.py`: schema `leitura` com `registro`, `resultado_<tipo>` (15), `meta_realizado` (projeção da tabela acima), `territorio_tocado`, `participacoes`, `plano_atividades` (DEC-1, medida 2). **Padrão declarado:** toda migration futura que altere coluna exposta por view roda a migration de views depois; `migrate` no CI valida.
 - **Ops:** papel `leitura_ro` (`USAGE` no schema, `SELECT` nas views, nada em `public`); validar `CREATE SCHEMA` com o usuário da app no Docker e no test runner.
@@ -161,9 +167,9 @@
 
 ## 6. Bloco D — operacional
 
-- **D2.** Fechar `feature/ieb-51-*` após A3.
-- **D3.** Remover `STATUS.md`.
-- **D4.** Atualizar `AGENTS.md` (papéis do Codex → agente revisor separado): **PR próprio, fora da #60**.
+- **OP-2** (antes D2). Fechar `feature/ieb-51-*` após A3.
+- **OP-3** (antes D3). Remover `STATUS.md`.
+- **OP-4** (antes D4). Atualizar `AGENTS.md` (papéis do Codex → agente revisor separado): **PR próprio, fora da #60**.
 
 ---
 
@@ -203,7 +209,7 @@ C2 ─► C1 ◄── A5, A6, B1                   │
 | 13 | B2 coerência | baixo | dados |
 | 14 | C2 metodologia | — | — |
 | 15 | C1 leitura | médio | RunSQL |
-| 16 | D3 + D4 | — | — |
+| 16 | OP-3 + OP-4 | — | — |
 
 Migrations (5, 8, 9, 10, 11, 12, 15) são serializadas: nenhuma branch de migration abre antes do merge da anterior.
 
@@ -215,7 +221,7 @@ Migrations (5, 8, 9, 10, 11, 12, 15) são serializadas: nenhuma branch de migrat
 ---
 
 ## 9. Fora do plano
-Financeiro (D16), organizações únicas (D11), geometria UC/PA/TUC e sobreposição (Fase 3), API/parceiros/LGPD indígena (Fase 4), pessoas únicas (roadmap).
+Financeiro ([D16](../conhecimento/decisoes/D16-financeiro.md)), organizações únicas ([D11](../conhecimento/decisoes/D11-organizacoes.md)), geometria UC/PA/TUC e sobreposição (Fase 3), API/parceiros/LGPD indígena (Fase 4), pessoas únicas (roadmap).
 
 ---
 
@@ -225,7 +231,7 @@ Veredito do revisor: **aprovar com ajustes**. Oito bloqueantes, todos incorporad
 
 | Apontamento | Tratamento |
 |---|---|
-| D1 (cópia de produção) deve ser passo 0; A3/A5/B1/B2 dependem de medir | Seção 2 (P0, P1); dependências explícitas |
+| Item 1 da revisão cega, "D1" (cópia de produção), deve ser passo 0; A3/A5/B1/B2 dependem de medir | Seção 2 (P0, P1); dependências explícitas |
 | A3: órfãos existem em 13 satélites desde a migration 0024, não só em Pessoas; backfill cego classificaria errado | Backfill por satélite e por caso, após P1; `AtividadeRegistroModelo` incluído; `Indicador.codigo` sem unique → constraint + dedup |
 | A5: `UniqueConstraint` não impede sobreposição; `clean()` não roda em `create`; tornar `data_inicio` obrigatório muda os números | `ExclusionConstraint` em `Meta` e `MetaFinanciador`; `data_inicio` continua opcional (DEC-2 revista) |
 | A5/A6: somar atividades duplica hectares | `metas_por_nivel` sensível ao tipo |
@@ -234,6 +240,6 @@ Veredito do revisor: **aprovar com ajustes**. Oito bloqueantes, todos incorporad
 | DEC-6: nada protege `IEB-PART` | Unique + `has_delete_permission` |
 | Ordem: B5 primeiro; C2 antes de C1; split do admin como PR; decidir nome da rota | Tabela da seção 7; DEC-8 |
 
-Apontamentos adicionais aceitos: portal conta rascunhos (A4); `PlanoHistorico.plano` CASCADE destrói histórico (A1); subprojetos sem financiador (A4); JS omite `em implementacao` (A2); DEC-3 trocada para tabela mantida por Python; `AGENTS.md` fora da #60 (D4).
+Apontamentos adicionais aceitos: portal conta rascunhos (A4); `PlanoHistorico.plano` CASCADE destrói histórico (A1); subprojetos sem financiador (A4); JS omite `em implementacao` (A2); DEC-3 trocada para tabela mantida por Python; `AGENTS.md` fora da #60 (OP-4).
 
 Correções factuais aceitas: a constraint existente é NAND, não XOR; são 15 satélites; formato do `local` inclui região; o commit `f113450` fica obsoleto (só o teste aproveita); A4 não reduz `dashboard_danida.py`.
