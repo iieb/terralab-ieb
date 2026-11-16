@@ -42,6 +42,12 @@ Status: **respostas do gestor, 16/11/2026**. Issue transistir/terralab-ieb#62.
 | K14 | Atualizar a descrição do PR #1 (K1), com o texto mostrado antes da edição | Sim |
 | K15 | Ordem: corrigir o rascunho e o bloco K com commit; mostrar o resumo e os textos; editar a #63 e o PR #1 e publicar o adendo, só com aprovação; registrar as URLs, commit e apagar o rascunho (DEC-30) | Sim |
 
+## Rodada 4 (revisão do PR-A, 16/11/2026)
+
+| # | Tema | Resposta do gestor |
+|---|---|---|
+| K16 | *A revisão independente do PR-A apontou que três práticas usadas nas rodadas estavam no `CONVENCOES.md` sem aprovação.* Elas passam a ser **regra**: (a) nos levantamentos, o contexto do assistente vai em itálico; (b) as perguntas da rodada são numeradas, com contexto curto e a recomendação do assistente, escritas para que "sim" aceite a recomendação; (c) o que pode ser verificado no código ou nos documentos é verificado pelo assistente, e não perguntado. Vira decisão de processo no PR-B (T8) | "Pode definir como regra esses 3 pontos" |
+
 ## Publicação (16/11/2026)
 
 - **Adendo 2**, aprovado e publicado na #62: https://github.com/transistir/terralab-ieb/issues/62#issuecomment-6917518693

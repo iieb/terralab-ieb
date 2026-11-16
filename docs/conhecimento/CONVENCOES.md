@@ -108,7 +108,7 @@ Nunca misture estes tipos no mesmo trecho sem rótulo:
 | Recomendação do assistente | em itálico nos levantamentos, marcada como do assistente |
 
 - Teste existente e comportamento legado **não** confirmam uma regra.
-- **Autoria nos levantamentos:** a resposta do gestor é registrada literalmente; a nota de código diz "nota do assistente (código)". *Prática adotada nos levantamentos, a confirmar como regra:* o contexto do assistente vai em itálico ([bloco J](levantamento/bloco-j-rodadas-decisao.md), introdução).
+- **Autoria nos levantamentos:** a resposta do gestor é registrada literalmente; o contexto do assistente vai em itálico; a nota de código diz "nota do assistente (código)". Origem: [bloco K, K16](levantamento/bloco-k-revisao-adendo-2.md#rodada-4-revisão-do-pr-a-16112026).
 
 ## 6. Formato para qualquer IA
 
@@ -144,7 +144,8 @@ A base cresce em **rodadas** com o gestor, um tema por vez. Toda implementação
 
 1. **Pauta:** um tema, saído do "em aberto" do INDEX ou de uma issue futura. A rodada tem **tempo limitado**.
 2. **Levantamento:** perguntas guiadas, com as respostas registradas literalmente em `levantamento/bloco-<x>-<tema>.md`.
-3. *Prática adotada nas rodadas, a confirmar como regra* ([bloco J](levantamento/bloco-j-rodadas-decisao.md), introdução): perguntas numeradas, com contexto curto e a recomendação do assistente, escritas para que "sim" aceite a recomendação; o que pode ser verificado no código ou nos documentos é verificado, e não perguntado.
-4. **Consolidação:** decisões novas ou alteradas vão para `decisoes/`; glossário, relações, fichas, mapa e PCs são atualizados.
-5. **Verificação:** verificador verde e checklist do PR preenchido.
-6. **PR pequeno** por rodada, contra `develop` do fork.
+3. **Formato das perguntas:** numeradas, cada uma com contexto curto e a recomendação do assistente, escritas para que "sim" aceite a recomendação.
+4. **Fatos antes de perguntas:** o que pode ser verificado no código ou nos documentos é verificado pelo assistente, e não perguntado. Origem dos itens 3 e 4: [bloco K, K16](levantamento/bloco-k-revisao-adendo-2.md#rodada-4-revisão-do-pr-a-16112026).
+5. **Consolidação:** decisões novas ou alteradas vão para `decisoes/`; glossário, relações, fichas, mapa e PCs são atualizados.
+6. **Verificação:** verificador verde e checklist do PR preenchido.
+7. **PR pequeno** por rodada, contra `develop` do fork.
