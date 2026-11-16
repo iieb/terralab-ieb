@@ -25,7 +25,7 @@ Uma regra nunca é copiada por extenso em outro arquivo: cita-se o ID.
 
 | Tipo | Formato | Onde é definido |
 |---|---|---|
-| Decisão legada | `D1a`, `D5`, `DEC-1`… (IDs originais mantidos) | `decisoes/` |
+| Decisão legada | série `D` da fase 1 (ex.: `D1a`, `D5`) e série `DEC` da fase 2, até 14 (IDs originais mantidos) | `decisoes/` |
 | Decisão nova | `DEC-NN`, a partir de 15 | `decisoes/` |
 | Termo | `G-<SLUG>` em maiúsculas | título `### G-<SLUG> — Termo` |
 | Pergunta de competência | `PC-NN` | título `## PC-NN — …` |
