@@ -16,4 +16,4 @@ Os planos de implementação vivem na issue, como comentário depois de aprovado
 
 ## Histórico
 
-- 2026-11-13 — aprovada com a aprovação final do plano da #62.
+- 2026-11-13 — aprovada com a aprovação final do plano da transistir/terralab-ieb#62.

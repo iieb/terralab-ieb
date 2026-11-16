@@ -17,4 +17,4 @@ Vínculo formal registro ↔ TI. Atividade pode ocorrer fora de TI; nesse caso, 
 ## Histórico
 
 - 2026-11-12 — aprovada pelo gestor na revisão da fase 1.
-- 2026-11-13 — substituída pela DEC-15 no levantamento da #62.
+- 2026-11-13 — substituída pela DEC-15 no levantamento da transistir/terralab-ieb#62.

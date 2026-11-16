@@ -14,6 +14,10 @@
 
 Rascunho **não** altera o catálogo; só a finalização.
 
+## Em aberto
+
+- Quando o ciclo de validação existir (DEC-39), a validação substitui a finalização como momento em que o catálogo muda.
+
 ## Histórico
 
 - 2026-11-12 — aprovada pelo gestor na revisão da fase 1.

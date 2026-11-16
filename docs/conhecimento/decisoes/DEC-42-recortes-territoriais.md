@@ -13,7 +13,7 @@
 
 ## Decisão
 
-Recortes por região, bioma e povo. Realizado: só territórios alcançados, com vínculo explícito ao registro ou ao resultado (DEC-15). O local da atividade é rotulado à parte, como "onde ocorreu", e não conta como alcance. Planejado: territórios do projeto e da atividade (ProjetoTI/AtividadeTI), rotulados como planejamento, nunca como evidência. Camada geográfica e mapas ficam para o futuro.
+**Aprovado o princípio.** Recortes por região, bioma e povo. Realizado: só territórios alcançados, com vínculo explícito ao registro ou ao resultado (DEC-15). O local da atividade é rotulado à parte, como "onde ocorreu", e não conta como alcance. Planejado: territórios do projeto e da atividade (ProjetoTI/AtividadeTI), rotulados como planejamento, nunca como evidência. Camada geográfica e mapas ficam para o futuro.
 
 ## Em aberto
 
@@ -21,5 +21,5 @@ Recortes por região, bioma e povo. Realizado: só territórios alcançados, com
 
 ## Histórico
 
-- 2026-11-14 — aprovada na rodada de adensamento da #62 (adendo 2). Status: aprovado o princípio.
+- 2026-11-14 — aprovada na rodada de adensamento da transistir/terralab-ieb#62 (adendo 2). Status: aprovado o princípio.
 - 2026-11-16 — redação alinhada à C3 na revisão do adendo 2 (bloco K, K4).

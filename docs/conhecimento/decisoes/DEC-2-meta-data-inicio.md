@@ -17,4 +17,4 @@ Permanece opcional; nenhum dado é alterado. Metas sem `data_inicio` contam até
 ## Histórico
 
 - 2026-11-12 — aprovada pelo gestor no plano da fase 2.
-- 2026-11-13 — substituída pela DEC-19 no levantamento da #62.
+- 2026-11-13 — substituída pela DEC-19 no levantamento da transistir/terralab-ieb#62.

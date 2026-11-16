@@ -21,4 +21,4 @@ Os resultados precisam ser desagregados. A mesma informação deve poder ser ana
 
 ## Histórico
 
-- 2026-11-13 — aprovada no levantamento da #62.
+- 2026-11-13 — aprovada no levantamento da transistir/terralab-ieb#62.

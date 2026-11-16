@@ -17,4 +17,4 @@ O desenvolvimento acontece em `epassarojr/terralab-ieb` (fork; PRs de feature co
 
 ## Histórico
 
-- 2026-11-14 — aprovada no adendo 1 ao plano da #62.
+- 2026-11-14 — aprovada no adendo 1 ao plano da transistir/terralab-ieb#62.

@@ -17,5 +17,5 @@ Os financiadores entram no cadastro. As regras específicas de cada financiador 
 
 ## Histórico
 
-- 2026-11-13 — adiada no levantamento da #62.
+- 2026-11-13 — adiada no levantamento da transistir/terralab-ieb#62.
 - 2026-11-14 — complemento: continua adiada só para as regras de cada financiador; o período de reporte genérico vai para a DEC-38 (bloco J, Q2).

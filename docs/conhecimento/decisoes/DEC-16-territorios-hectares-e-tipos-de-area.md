@@ -10,7 +10,7 @@
 - Substitui: —
 - Substituída por: —
 - Impacto no plano: A6 (revisar: o plano mistura os dois tipos num indicador)
-- Relacionadas: D1b, DEC-5, DEC-36
+- Relacionadas: [D1b](D1b-hectares.md), DEC-5, DEC-36
 
 ## Decisão
 
@@ -23,5 +23,5 @@ Territórios, hectares e ações por território são três medidas distintas, s
 
 ## Histórico
 
-- 2026-11-13 — aprovada no levantamento da #62.
+- 2026-11-13 — aprovada no levantamento da transistir/terralab-ieb#62.
 - 2026-11-16 — orientação para a issue de área: o cálculo segue o tipo do indicador (herdada = só territórios; intervenção = só hectares informados), nunca os dois juntos (bloco K, K11). Detalhar na rodada de indicadores.

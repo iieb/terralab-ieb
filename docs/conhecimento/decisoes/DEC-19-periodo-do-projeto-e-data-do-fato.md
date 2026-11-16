@@ -10,7 +10,7 @@
 - Substitui: DEC-2
 - Substituída por: —
 - Impacto no plano: A5 (revisar: vigência no Projeto; A5 simplificado)
-- Relacionadas: D5, DEC-29, DEC-38
+- Relacionadas: [D5](D5-metas.md), DEC-29, DEC-38
 
 ## Decisão
 
@@ -22,4 +22,4 @@ O período geral de execução pertence ao Projeto (vigência). O período por M
 
 ## Histórico
 
-- 2026-11-13 — aprovada no levantamento da #62. Substitui DEC-2.
+- 2026-11-13 — aprovada no levantamento da transistir/terralab-ieb#62. Substitui DEC-2.

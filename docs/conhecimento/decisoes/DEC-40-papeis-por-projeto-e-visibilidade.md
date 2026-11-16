@@ -14,7 +14,7 @@
 
 ## Decisão
 
-Papéis: Assessor, Coordenador de projeto (um ou mais) e Coordenação geral (vê tudo). Na organização parceira, há coordenador e assessores no subprojeto. A coordenação de programa fica só no cadastro do Programa (uma ou mais pessoas), sem papel no sistema. Cada usuário acessa só os projetos em que tem papel.
+**Aprovado o princípio.** Papéis: Assessor, Coordenador de projeto (um ou mais) e Coordenação geral (vê tudo). Na organização parceira, há coordenador e assessores no subprojeto. A coordenação de programa fica só no cadastro do Programa (uma ou mais pessoas), sem papel no sistema. Cada usuário acessa só os projetos em que tem papel.
 
 ## Em aberto
 
@@ -23,4 +23,4 @@ Papéis: Assessor, Coordenador de projeto (um ou mais) e Coordenação geral (v�
 
 ## Histórico
 
-- 2026-11-14 — aprovada na rodada de adensamento da #62 (adendo 2). Status: aprovado o princípio.
+- 2026-11-14 — aprovada na rodada de adensamento da transistir/terralab-ieb#62 (adendo 2). Status: aprovado o princípio.

@@ -21,4 +21,4 @@ Os eixos temáticos são as 4 grandes linhas institucionais: fortalecimento da s
 
 ## Histórico
 
-- 2026-11-14 — aprovada na rodada de adensamento da #62 (adendo 2).
+- 2026-11-14 — aprovada na rodada de adensamento da transistir/terralab-ieb#62 (adendo 2).

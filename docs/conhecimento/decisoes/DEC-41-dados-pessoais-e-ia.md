@@ -21,5 +21,6 @@ Anexos (listas de presença, fotos) visíveis só para quem tem papel no projeto
 
 ## Histórico
 
-- 2026-11-14 — aprovada na rodada de adensamento da #62 (adendo 2).
+- 2026-11-14 — aprovada na rodada de adensamento da transistir/terralab-ieb#62 (adendo 2).
 - 2026-11-16 — redação dos destinatários corrigida na revisão do adendo 2 (bloco K, K2).
+- 2026-11-16 — Alcance no adendo 2: "processo + sistema"; mapeado para `sistema`, porque as convenções aceitam 4 valores.

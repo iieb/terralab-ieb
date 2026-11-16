@@ -22,5 +22,5 @@ A linha de base é o ponto inicial e a meta é o alvo. O percentual mede o avan�
 
 ## Histórico
 
-- 2026-11-13 — aprovada no levantamento da #62.
-- 2026-11-16 — comportamento observado: o código usa realizado ÷ meta, sem a base. Fica registrado como divergência, e não como regra (bloco K, K8).
+- 2026-11-13 — aprovada no levantamento da transistir/terralab-ieb#62.
+- 2026-11-16 — divergência com o código registrada em [impacto-fase2](../impacto-fase2.md#2-comportamento-observado-no-código) (bloco K, K8).

@@ -17,4 +17,4 @@ Um indicador do portfólio sem Meta fica como pendência visível, sem registro 
 
 ## Histórico
 
-- 2026-11-13 — aprovada no levantamento da #62.
+- 2026-11-13 — aprovada no levantamento da transistir/terralab-ieb#62.

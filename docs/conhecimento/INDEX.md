@@ -53,7 +53,7 @@ Comece por [CONVENCOES.md](CONVENCOES.md). Numa tarefa, carregue a skill, este �
 - [DEC-24](decisoes/DEC-24-portfolio-sem-meta.md) — Portfólio sem Meta — sistema
 - [DEC-28](decisoes/DEC-28-relatorio-como-apoio.md) — Relatório é apoio à coordenação, não entrega automática — sistema
 - [DEC-30](decisoes/DEC-30-planos-na-issue.md) — Planos vivem na issue — processo
-- [DEC-31](decisoes/DEC-31-fluxo-de-repositorios.md) — Fluxo entre repositórios — processo
+- [DEC-31](decisoes/DEC-31-fluxo-repositorios.md) — Fluxo entre repositórios — processo
 - [DEC-32](decisoes/DEC-32-pessoa-no-projeto.md) — Pessoa no projeto — sistema
 - [DEC-33](decisoes/DEC-33-organizacao-com-papel.md) — Organização com papel — sistema + proposta institucional
 - [DEC-34](decisoes/DEC-34-subprojeto.md) — Subprojeto — sistema
@@ -66,7 +66,7 @@ Comece por [CONVENCOES.md](CONVENCOES.md). Numa tarefa, carregue a skill, este �
 - [DEC-41](decisoes/DEC-41-dados-pessoais-e-ia.md) — Dados pessoais e IA — sistema
 - [DEC-42](decisoes/DEC-42-recortes-territoriais.md) — Recortes territoriais — sistema
 - [DEC-43](decisoes/DEC-43-responsabilidades-e-prazos.md) — Responsabilidades e prazos do ciclo — processo
-- [DEC-45](decisoes/DEC-45-publicos-e-escopo.md) — Públicos e escopo do produto — processo
+- [DEC-45](decisoes/DEC-45-publicos-e-escopo.md) — Públicos e escopo do produto — sistema + proposta institucional
 - [DEC-46](decisoes/DEC-46-planilha-modelo-e-importador.md) — Planilha-modelo genérica e importador — sistema
 - [DEC-47](decisoes/DEC-47-conhecimento-externo-e-rag.md) — Conhecimento externo e RAG — processo
 - [DEC-48](decisoes/DEC-48-formato-das-rodadas.md) — Formato das rodadas e autoria nos levantamentos — processo

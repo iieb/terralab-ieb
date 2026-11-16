@@ -14,6 +14,10 @@
 
 Por atividade; componente e projeto como somatório, com níveis de agrupamento.
 
+## Em aberto
+
+- Regra de agregação da meta nos indicadores de contagem distinta e de estado: pendente para a rodada de indicadores (bloco J, Q10; DEC-36). Até lá, nenhuma regra alternativa é adotada.
+
 ## Histórico
 
 - 2026-11-12 — aprovada pelo gestor na revisão da fase 1.

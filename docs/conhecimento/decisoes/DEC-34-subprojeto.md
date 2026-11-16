@@ -14,7 +14,7 @@
 
 ## Decisão
 
-Subprojeto é um projeto menor dentro de outro, executado por organização parceira por subcontrato, monitorado pela mesma estrutura e dialogando com o projeto pai.
+**Aprovado o princípio.** Subprojeto é um projeto menor dentro de outro, executado por organização parceira por subcontrato, monitorado pela mesma estrutura e dialogando com o projeto pai.
 
 ## Em aberto
 
@@ -22,4 +22,4 @@ Subprojeto é um projeto menor dentro de outro, executado por organização parc
 
 ## Histórico
 
-- 2026-11-14 — aprovada na rodada de adensamento da #62 (adendo 2). Status: aprovado o princípio.
+- 2026-11-14 — aprovada na rodada de adensamento da transistir/terralab-ieb#62 (adendo 2). Status: aprovado o princípio.

@@ -17,4 +17,4 @@ Parcerias, produtos, contratos, leis e políticas, redes, pequenos projetos e fu
 
 ## Histórico
 
-- 2026-11-13 — aprovada no levantamento da #62.
+- 2026-11-13 — aprovada no levantamento da transistir/terralab-ieb#62.

@@ -16,8 +16,9 @@ O relatório não é entregue automaticamente. Ele serve de apoio para que a coo
 
 ## Em aberto
 
+- Salvaguardas e mecanismo de queixas: verificar na rodada do modelo de relatório (bloco J, Q29).
 - O modelo de relatório pede uma rodada própria (com o relatório de 2026 como referência).
 
 ## Histórico
 
-- 2026-11-13 — aprovada no levantamento da #62.
+- 2026-11-13 — aprovada no levantamento da transistir/terralab-ieb#62.

@@ -21,5 +21,5 @@ A forma dos objetivos depende do financiador. Por enquanto, segue a estrutura at
 
 ## Histórico
 
-- 2026-11-13 — adiada no levantamento da #62.
+- 2026-11-13 — adiada no levantamento da transistir/terralab-ieb#62.
 - 2026-11-14 — complemento: o nível na cadeia de resultados é tratado na ficha do indicador (DEC-36; bloco J, Q9).

@@ -26,4 +26,4 @@ Local é onde a atividade ocorre, e uma atividade pode ter vários locais. Terri
 
 ## Histórico
 
-- 2026-11-13 — aprovada no levantamento da #62. Substitui D9 e incorpora dela o "local em texto livre fora de TI".
+- 2026-11-13 — aprovada no levantamento da transistir/terralab-ieb#62. Substitui [D9](D9-territorio-do-registro.md) e incorpora dela o "local em texto livre fora de TI".

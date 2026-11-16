@@ -9,7 +9,7 @@
 - Alcance: sistema
 - Substitui: —
 - Substituída por: —
-- Relacionadas: D5, DEC-38
+- Relacionadas: [D5](D5-metas.md), DEC-38
 
 ## Decisão
 
@@ -17,4 +17,4 @@ A equipe de M&A cadastra as metas. Cada evento do plano de metas (versão inicia
 
 ## Histórico
 
-- 2026-11-14 — aprovada na rodada de adensamento da #62 (adendo 2).
+- 2026-11-14 — aprovada na rodada de adensamento da transistir/terralab-ieb#62 (adendo 2).

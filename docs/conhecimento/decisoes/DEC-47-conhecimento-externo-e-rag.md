@@ -21,5 +21,5 @@ Os documentos de acompanhamento (quadro lógico, proposta, contratos, planilhas,
 
 ## Histórico
 
-- 2026-11-14 — aprovada na rodada de adensamento da #62 (adendo 2).
+- 2026-11-14 — aprovada na rodada de adensamento da transistir/terralab-ieb#62 (adendo 2).
 - 2026-11-16 — gatilho de reavaliação e exportação JSON separados como propostas (bloco K, K5).

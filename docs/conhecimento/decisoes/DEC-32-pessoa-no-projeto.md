@@ -21,4 +21,4 @@ O cadastro hoje chamado "Equipe" representa uma pessoa. Vinculá-la a um projeto
 
 ## Histórico
 
-- 2026-11-14 — aprovada na rodada de adensamento da #62 (adendo 2).
+- 2026-11-14 — aprovada na rodada de adensamento da transistir/terralab-ieb#62 (adendo 2).

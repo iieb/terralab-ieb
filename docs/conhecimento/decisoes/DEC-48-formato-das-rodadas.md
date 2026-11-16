@@ -5,7 +5,7 @@
 - Status: aprovada
 - Data: 2026-11-16
 - Aprovada por: Eduardo (gestor)
-- Origem: [bloco K](../levantamento/bloco-k-revisao-adendo-2.md) — K16
+- Origem: [bloco K](../levantamento/bloco-k-revisao-adendo-2.md) — K16; plano da transistir/terralab-ieb#62, seção 8b (respostas registradas literalmente)
 - Alcance: processo
 - Substitui: —
 - Substituída por: —

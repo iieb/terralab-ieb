@@ -5,7 +5,7 @@
 - Status: aprovada
 - Data: 2026-11-14
 - Aprovada por: Eduardo (gestor)
-- Origem: [bloco J](../levantamento/bloco-j-rodadas-decisao.md) — Q2, Q12; adendo 2 (https://github.com/transistir/terralab-ieb/issues/62#issuecomment-6917518693)
+- Origem: [bloco J](../levantamento/bloco-j-rodadas-decisao.md) — Q2, Q12; [bloco K](../levantamento/bloco-k-revisao-adendo-2.md) — K9; adendo 2 (https://github.com/transistir/terralab-ieb/issues/62#issuecomment-6917518693)
 - Alcance: sistema
 - Substitui: —
 - Substituída por: —
@@ -21,4 +21,4 @@ Objeto mínimo do período de reporte: projeto, financiador opcional, tipo (parc
 
 ## Histórico
 
-- 2026-11-14 — aprovada na rodada de adensamento da #62 (adendo 2).
+- 2026-11-14 — aprovada na rodada de adensamento da transistir/terralab-ieb#62 (adendo 2).

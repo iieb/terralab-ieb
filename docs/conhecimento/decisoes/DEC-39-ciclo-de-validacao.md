@@ -10,7 +10,7 @@
 - Substitui: —
 - Substituída por: —
 - Impacto no plano: B4 (auditoria registra o que mudou em cada campo)
-- Relacionadas: D3, DEC-3, DEC-7
+- Relacionadas: [D3](D3-planos-e-rascunho.md), DEC-3, DEC-7
 
 ## Decisão
 
@@ -18,4 +18,4 @@ Rascunho → finalizado (assessor) → validado (coordenador, que pode alterar).
 
 ## Histórico
 
-- 2026-11-14 — aprovada na rodada de adensamento da #62 (adendo 2).
+- 2026-11-14 — aprovada na rodada de adensamento da transistir/terralab-ieb#62 (adendo 2).

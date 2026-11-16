@@ -21,5 +21,5 @@ Se uma atividade muda de componente, os registros antigos acompanham a mudança.
 
 ## Histórico
 
-- 2026-11-13 — aprovada no levantamento da #62.
+- 2026-11-13 — aprovada no levantamento da transistir/terralab-ieb#62.
 - 2026-11-14 — complemento: a regra continua valendo para a classificação; os valores já reportados ficam protegidos pela cópia do reportado (DEC-38; bloco J, Q12).

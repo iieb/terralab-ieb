@@ -21,4 +21,4 @@ A definição de um indicador só muda por nova versão, e os números históric
 
 ## Histórico
 
-- 2026-11-14 — registrada como a confirmar na rodada de adensamento da #62.
+- 2026-11-14 — registrada como a confirmar na rodada de adensamento da transistir/terralab-ieb#62.

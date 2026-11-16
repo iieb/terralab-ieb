@@ -17,4 +17,4 @@ Alguns financiadores exigem controle de metas por ano. Não entra agora. Quando 
 
 ## Histórico
 
-- 2026-11-13 — adiada no levantamento da #62.
+- 2026-11-13 — adiada no levantamento da transistir/terralab-ieb#62.

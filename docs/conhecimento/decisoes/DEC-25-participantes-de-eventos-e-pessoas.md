@@ -19,8 +19,9 @@ Questão aberta. O número de participantes do evento reflete o da atividade, e 
 ## Em aberto
 
 - Fonte do dado e regra contra dupla contagem.
+- Duas fontes de participantes no mesmo registro: rodada eventos × pessoas, revisada na rodada de indicadores (bloco K, K10).
 
 ## Histórico
 
-- 2026-11-13 — registrada como a confirmar no levantamento da #62.
-- 2026-11-16 — comportamento observado: há duas fontes de participantes no mesmo registro (`Evento.participantes` e a ficha de Pessoas). Insumo da rodada eventos × pessoas, revisado na rodada de indicadores (bloco K, K10).
+- 2026-11-13 — registrada como a confirmar no levantamento da transistir/terralab-ieb#62.
+- 2026-11-16 — nos indicadores de eventos vale o total de eventos, e os participantes vêm da desagregação (bloco K, K10; revisar na rodada de indicadores). Divergência com o código em [impacto-fase2](../impacto-fase2.md#2-comportamento-observado-no-código).
