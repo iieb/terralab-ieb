@@ -37,6 +37,10 @@ class Regra5Links(BaseTeste):
         self.escrever(GLOS, glossario('~~~\nDEC-99 [x](nada.md)\n~~~'))
         self.assertSemErros()
 
+    def test_cerca_aninhada_so_fecha_com_o_mesmo_tamanho(self):
+        self.escrever(GLOS, glossario('````markdown\n```\nDEC-99\n```\n[x](nada.md)\n````'))
+        self.assertSemErros()
+
     def test_percent_encoding_e_titulo_com_link(self):
         self.escrever(f'{CK}/CONVENCOES.md', '# Convenções\n\n## Decisão\n\n## Ver [o índice](INDEX.md)\n')
         self.escrever(GLOS, glossario('[x](../CONVENCOES.md#decis%C3%A3o) [y](../CONVENCOES.md#ver-o-índice)'))
@@ -144,6 +148,12 @@ class Indice(BaseTeste):
         texto = gerar_indice(self.raiz)
         ordem = [texto.index(f'[{i}]') for i in ('D1a', 'D9', 'D10', 'DEC-2', 'DEC-15')]
         self.assertEqual(sorted(ordem), ordem)
+
+    def test_indice_codifica_nomes_com_espaco_e_simbolos(self):
+        for nome in ('indicadores atuais.md', 'a#b.md', '100%.md'):
+            self.escrever(f'{CK}/mapa/{nome}', '# Ficha\n')
+        self.atualizar_indice()
+        self.assertSemErros()
 
     def test_indice_e_estavel(self):
         self.assertEqual((self.raiz / f'{CK}/INDEX.md').read_text(encoding='utf-8'), gerar_indice(self.raiz))

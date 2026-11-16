@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from pathlib import Path
+from urllib.parse import quote
 
 from ferramentas.conhecimento_leitura import CK, SECOES, STATUS, _chave_id, _ler_decisao, _titulo
 
@@ -21,9 +22,10 @@ def gerar_indice(raiz):
 
     def lista(pasta, prefixo):
         arquivos = sorted(p for p in pasta.rglob('*.md') if not p.name.startswith('._')) if pasta.is_dir() else []
-        return [f'- [{p.name}]({prefixo}{p.relative_to(pasta).as_posix()}) — {_titulo(ler(p))}' for p in arquivos]
+        return [f'- [{p.name}]({quote(prefixo + p.relative_to(pasta).as_posix())}) — {_titulo(ler(p))}'
+                for p in arquivos]
 
-    secao('Geral', [f'- [{p.name}]({p.name}) — {_titulo(ler(p))}'
+    secao('Geral', [f'- [{p.name}]({quote(p.name)}) — {_titulo(ler(p))}'
                     for p in sorted(ck.glob('*.md')) if p.name != 'INDEX.md' and not p.name.startswith('._')])
     pasta_dec = ck / 'decisoes'
     decs = [_ler_decisao(f'{CK}/decisoes/{p.name}', ler(p)) for p in sorted(pasta_dec.glob('*.md'))
@@ -40,7 +42,7 @@ def gerar_indice(raiz):
             saida.extend([f'### {rotulo}', ''])
             for d in sorted(do_grupo, key=lambda x: _chave_id(x['id'])):
                 titulo = d['titulo'].split(' — ', 1)[-1]
-                saida.append(f'- [{d["id"]}](decisoes/{d["nome"]}) — {titulo} — {d["campos"].get("Alcance", "")}')
+                saida.append(f'- [{d["id"]}](decisoes/{quote(d["nome"])}) — {titulo} — {d["campos"].get("Alcance", "")}')
             saida.append('')
     conhecidas = {nome for nome, _ in SECOES} | {'decisoes', 'levantamento'}
     outras = sorted(p.name for p in ck.iterdir() if p.is_dir() and p.name not in conhecidas) if ck.is_dir() else []

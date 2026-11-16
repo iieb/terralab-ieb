@@ -48,11 +48,14 @@ class Erro:
 
 def _linhas_sem_codigo(texto):
     """Linhas do texto com os blocos de código esvaziados (mantém a numeração)."""
-    saida, cerca = [], None
+    saida, cerca = [], None  # (caractere, tamanho) da cerca aberta
     for linha in texto.split('\n'):
-        m = re.match(r'^\s*(`{3,}|~{3,})', linha)
-        if m and (cerca is None or m.group(1)[0] == cerca):
-            cerca = m.group(1)[0] if cerca is None else None
+        m = re.match(r'^\s*(`{3,}|~{3,})(.*)$', linha)
+        if m and cerca is None:
+            cerca = (m.group(1)[0], len(m.group(1)))
+            saida.append('')
+        elif m and m.group(1)[0] == cerca[0] and len(m.group(1)) >= cerca[1] and not m.group(2).strip():
+            cerca = None
             saida.append('')
         else:
             saida.append('' if cerca else linha)

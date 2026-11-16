@@ -202,7 +202,7 @@ def _verificar_indice(raiz, textos, erros):
     while fila:
         atual = fila.pop()
         for m in RE_LINK.finditer('\n'.join(_linhas_sem_codigo(textos[atual]))):
-            caminho = m.group(2).partition('#')[0]
+            caminho = unquote(m.group(2).partition('#')[0])
             if not caminho or re.match(r'^[a-z][a-z0-9+.-]*:', caminho):
                 continue
             try:
