@@ -5,6 +5,7 @@ Este arquivo guarda a procedência das respostas dadas durante a revisão do pla
 
 **Plano aprovado:** comentário na issue #62 — https://github.com/transistir/terralab-ieb/issues/62#issuecomment-6865920097
 **Adendo 1 (repositórios):** https://github.com/transistir/terralab-ieb/issues/62#issuecomment-6875715655
+**Adendo 2 (adensamento, Q1–Q31, revisão K):** https://github.com/transistir/terralab-ieb/issues/62#issuecomment-6917518693
 
 ## Decisões sobre a forma do plano
 

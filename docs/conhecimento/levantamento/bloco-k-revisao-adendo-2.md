@@ -41,3 +41,9 @@ Status: **respostas do gestor, 16/11/2026**. Issue transistir/terralab-ieb#62.
 | K13 | Corrigir na #63 o critério de e-mail (K2) e o "Fora de escopo" (K3), com o texto mostrado antes da edição | Sim |
 | K14 | Atualizar a descrição do PR #1 (K1), com o texto mostrado antes da edição | Sim |
 | K15 | Ordem: corrigir o rascunho e o bloco K com commit; mostrar o resumo e os textos; editar a #63 e o PR #1 e publicar o adendo, só com aprovação; registrar as URLs, commit e apagar o rascunho (DEC-30) | Sim |
+
+## Publicação (16/11/2026)
+
+- **Adendo 2**, aprovado e publicado na #62: https://github.com/transistir/terralab-ieb/issues/62#issuecomment-6917518693
+- **PR #1:** descrição atualizada (K14): https://github.com/epassarojr/terralab-ieb/pull/1
+- **#63 (K13):** `pendente`. A conta de desenvolvimento não tem permissão para editar o corpo da issue no transistir (só leitura no repositório). Os textos aprovados estão na resposta do assistente de 16/11/2026, e falta escolher entre um comentário na issue ou a edição por alguém com permissão.
