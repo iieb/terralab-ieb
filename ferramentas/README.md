@@ -27,7 +27,7 @@ A saída de cada erro é `arquivo:linha: mensagem`. Rode a partir da raiz do rep
 | 9 | Nenhum `.md` do escopo fica em disco sem estar rastreado |
 | 10 | O stub `.claude/skills/gestao-indicadores/SKILL.md`, se existir como arquivo, tem o mesmo `name` e `description` da skill |
 
-**Escopo:** todas as regras em `docs/conhecimento/` e na skill. Em `docs/conhecimento/levantamento/`, `docs/rev_nov26/` e `docs/referencia/` valem só os links (regras 5 e 9); os tamanhos não valem em `rev_nov26/` e `referencia/`. Blocos de código (```` ``` ````) são ignorados nas regras 4 e 5.
+**Escopo:** todas as regras em `docs/conhecimento/` e na skill. Em `docs/conhecimento/levantamento/`, `docs/rev_nov26/` e `docs/referencia/` valem só os links e o rastreio (regras 5 e 9), e os arquivos do levantamento também precisam ser alcançáveis pelo INDEX (regra 7). Blocos de código (```` ``` ```` ou `~~~`) são ignorados nas regras 4 e 5; código inline não. Caminhos e âncoras com percent-encoding são decodificados. Links de referência (`[x][r]`) não são verificados. Arquivos `._*` (metadados do macOS) são ignorados.
 
 ### Módulos
 

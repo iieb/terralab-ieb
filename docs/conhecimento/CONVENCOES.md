@@ -31,7 +31,7 @@ Uma regra nunca é copiada por extenso em outro arquivo: cita-se o ID.
 | Pergunta de competência | `PC-NN` | título `## PC-NN — …` |
 
 - `DEC-NN`, `PC-NN` e `G-<SLUG>` podem ser citados soltos, e o verificador confere que existem.
-- `D<n>` é ambíguo. Em arquivos novos, aparece só como link para o arquivo da decisão.
+- `D<n>` é ambíguo. Em arquivos novos, aparece só como link para o arquivo da decisão. Ficam isentos o texto migrado literalmente, `docs/rev_nov26/` e `levantamento/`. É convenção; o verificador não confere.
 - **Rótulos de levantamento não são IDs globais.** Cite-os junto do bloco: Q1–Q31 = bloco J; K1–K15 = bloco K; G1–G10 = perguntas do bloco G; F-G1–F-G9 = achados da revisão do plano, no bloco F.
 - **Issues e PRs:** sempre por extenso, `transistir/terralab-ieb#N` ou `epassarojr/terralab-ieb#N`. O `#N` sozinho aponta para o repositório onde o texto está.
 
@@ -48,6 +48,7 @@ Uma regra nunca é copiada por extenso em outro arquivo: cita-se o ID.
 - Origem: levantamento — [bloco e item](../levantamento/bloco-x.md)
 - Alcance: sistema
 - Público: (opcional) IEB e parceiras
+- Impacto no plano: (opcional) item do plano afetado
 - Substitui: —
 - Substituída por: —
 - Relacionadas: DEC-NN
@@ -72,6 +73,7 @@ Texto da regra, sem detalhes de implementação.
 | `Data` / `Aprovada por` | Obrigatórios em `aprovada` e `substituída`; data ISO |
 | `Alcance` | `sistema` (vigente, orienta o código) · `proposta institucional` (insumo para a definição futura do IEB) · `sistema + proposta institucional` · `processo` (só com `Tipo: processo`) |
 | `Público` | Opcional. Preencher quando a decisão não vale (só) para o IEB, por exemplo para organizações parceiras |
+| `Impacto no plano` | Opcional. Item do plano de implementação afetado, com o encaminhamento |
 | `Substitui` / `Substituída por` | Citam IDs existentes, com reciprocidade; `substituída` exige o alvo |
 | Seções | `## Decisão` e `## Histórico` são obrigatórias |
 
@@ -106,11 +108,11 @@ Nunca misture estes tipos no mesmo trecho sem rótulo:
 | Recomendação do assistente | em itálico nos levantamentos, marcada como do assistente |
 
 - Teste existente e comportamento legado **não** confirmam uma regra.
-- **Autoria nos levantamentos:** a resposta do gestor é registrada literalmente; o contexto do assistente vai em itálico; a nota de código diz "nota do assistente (código)".
+- **Autoria nos levantamentos:** a resposta do gestor é registrada literalmente; a nota de código diz "nota do assistente (código)". *Prática adotada nos levantamentos, a confirmar como regra:* o contexto do assistente vai em itálico ([bloco J](levantamento/bloco-j-rodadas-decisao.md), introdução).
 
 ## 6. Formato para qualquer IA
 
-- **Limites por arquivo:** até **24 KB** e **400 linhas**. A skill tem limite de 160 linhas.
+- **Limites por arquivo:** até **24 KB** e **400 linhas** (registros de origem e referências ficam isentos). A skill tem limite de 160 linhas.
 - **Formato:** Markdown puro, PT-BR acentuado, sem frontmatter (só a skill tem `name` e `description`). Cada arquivo diz o que é, de onde vem e quais IDs relaciona.
 - **Instruções neutras:** "pergunte ao gestor", "rastreie as referências do símbolo". Nada de termos de ferramenta de um fornecedor.
 - **Receita para modelo local:** carregue a skill e o `INDEX.md`; depois, só os arquivos dos IDs da tarefa. **Orçamento por pacote:** skill + INDEX + arquivos da tarefa somam no máximo **~8k tokens**. Se passar, divida a tarefa.
@@ -121,8 +123,9 @@ Nunca misture estes tipos no mesmo trecho sem rótulo:
 
 - O `INDEX.md` é **gerado** e não deve ser editado à mão.
 - O verificador fica em `ferramentas/` (ver o README de lá) e roda no CI dos PRs que tocam `docs/`, `.github/skills/` ou `ferramentas/`.
-- **Escopo do verificador:** todas as regras em `docs/conhecimento/` e na skill; só links em `levantamento/`, `docs/rev_nov26/` e `docs/referencia/`.
+- **Escopo do verificador:** todas as regras em `docs/conhecimento/` e na skill; só links e rastreio em `levantamento/`, `docs/rev_nov26/` e `docs/referencia/` (o levantamento também entra no INDEX).
 - Todo `.md` dentro do escopo precisa estar rastreado pelo Git.
+- Blocos de código (```` ``` ```` ou `~~~`) são isentos das citações e dos links; código inline não é.
 
 ## 8. Manutenção
 
@@ -140,8 +143,8 @@ Mudanças no `AGENTS.md` vão em PR próprio.
 A base cresce em **rodadas** com o gestor, um tema por vez. Toda implementação que revise o código de uma regra de domínio começa por uma rodada com **muitas perguntas**, para que a revisão reflita a gestão real dos projetos, e não só o que o código ou os documentos dizem.
 
 1. **Pauta:** um tema, saído do "em aberto" do INDEX ou de uma issue futura. A rodada tem **tempo limitado**.
-2. **Levantamento:** perguntas numeradas, cada uma com contexto curto e a recomendação do assistente, escritas para que "sim" aceite a recomendação. As respostas vão literalmente para `levantamento/bloco-<x>-<tema>.md`.
-3. **Fatos antes de perguntas:** o que pode ser verificado no código ou nos documentos é verificado pelo assistente, e não perguntado.
+2. **Levantamento:** perguntas guiadas, com as respostas registradas literalmente em `levantamento/bloco-<x>-<tema>.md`.
+3. *Prática adotada nas rodadas, a confirmar como regra* ([bloco J](levantamento/bloco-j-rodadas-decisao.md), introdução): perguntas numeradas, com contexto curto e a recomendação do assistente, escritas para que "sim" aceite a recomendação; o que pode ser verificado no código ou nos documentos é verificado, e não perguntado.
 4. **Consolidação:** decisões novas ou alteradas vão para `decisoes/`; glossário, relações, fichas, mapa e PCs são atualizados.
 5. **Verificação:** verificador verde e checklist do PR preenchido.
 6. **PR pequeno** por rodada, contra `develop` do fork.
