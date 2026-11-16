@@ -28,6 +28,20 @@ Comece por [CONVENCOES.md](CONVENCOES.md). Numa tarefa, carregue a skill, este �
 - [D14](decisoes/D14-formulario-v1.md) — Formulário v1 — sistema
 - [D15](decisoes/D15-consultor-de-dashboards.md) — Consultor de dashboards — processo
 - [D16](decisoes/D16-financeiro.md) — Financeiro — sistema
+- [DEC-1](decisoes/DEC-1-apuracao-de-planos.md) — Apuração de planos (D2) — sistema
+- [DEC-2](decisoes/DEC-2-meta-data-inicio.md) — Meta.data_inicio — sistema
+- [DEC-3](decisoes/DEC-3-camada-de-leitura.md) — Camada de leitura — sistema
+- [DEC-4](decisoes/DEC-4-apresentacao-moore-teste-parcerias-script.md) — apresentacao_moore, teste_parcerias, script.js — sistema
+- [DEC-5](decisoes/DEC-5-sobreposicao-ti-uc.md) — Sobreposição TI/UC — sistema
+- [DEC-6](decisoes/DEC-6-participantes.md) — Participantes — sistema
+- [DEC-7](decisoes/DEC-7-reabrir-registro-que-alterou-plano.md) — Reabrir registro que alterou plano — sistema
+- [DEC-8](decisoes/DEC-8-rota-do-formulario.md) — Rota do formulário — sistema
+- [DEC-9](decisoes/DEC-9-falha-ao-finalizar.md) — Falha ao finalizar — sistema
+- [DEC-10](decisoes/DEC-10-exclusao-de-registro.md) — Exclusão de registro — sistema
+- [DEC-11](decisoes/DEC-11-exclusao-de-catalogo.md) — Exclusão de catálogo — sistema
+- [DEC-12](decisoes/DEC-12-consistencia-da-camada-de-leitura.md) — Consistência da camada de leitura — sistema
+- [DEC-13](decisoes/DEC-13-validacao-e-avanco.md) — Validação e avanço — processo
+- [DEC-14](decisoes/DEC-14-continuidade-do-trabalho.md) — Continuidade do trabalho — processo
 
 ### Adiadas
 
