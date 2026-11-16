@@ -1,6 +1,6 @@
 # Levantamento — Bloco C: conceitos e termos
 
-Status: **rascunho de levantamento** (issue #62). Respostas do gestor, 13/11/2026.
+Status: **validado em 2026-11-13**; registro de origem (issue transistir/terralab-ieb#62); vigente em `decisoes/`. Respostas do gestor, 13/11/2026.
 Cada item vira uma entrada de glossário e/ou de decisão. "Questão aberta" significa que não há regra; nenhum agente deve inventar uma.
 
 ## C1. Pessoas

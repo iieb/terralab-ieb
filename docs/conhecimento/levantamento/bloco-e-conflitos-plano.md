@@ -1,6 +1,6 @@
 # Levantamento — Bloco E: conflitos com o `fase2-plano.md`
 
-Status: **rascunho de levantamento** (issue #62). Respostas do gestor em 13/11/2026.
+Status: **validado em 2026-11-13**; registro de origem (issue transistir/terralab-ieb#62); vigente em `decisoes/`. Respostas do gestor em 13/11/2026.
 
 **Procedência (E8):** as regras C1–C10 e as decisões complementares que estão na skill saíram de uma sessão do gestor (Eduardo) com o GitHub Copilot em 13/11/2026. O Bloco C, deste levantamento, registra a revisão dessas regras pelo gestor.
 

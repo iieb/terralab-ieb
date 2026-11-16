@@ -1,6 +1,6 @@
 # Levantamento — Bloco A: usos e usuários
 
-Status: **rascunho de levantamento** (issue #62). Respostas do gestor, 13/11/2026.
+Status: **validado em 2026-11-13**; registro de origem (issue transistir/terralab-ieb#62); vigente em `decisoes/`. Respostas do gestor, 13/11/2026.
 Não é decisão aprovada; serve de insumo para o plano e para o registro de decisões.
 
 ## A1. Quem usa

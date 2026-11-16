@@ -1,6 +1,6 @@
 # Levantamento — Bloco B: perguntas que o sistema precisa responder
 
-Status: **rascunho de levantamento** (issue #62). Respostas do gestor, 13/11/2026.
+Status: **validado em 2026-11-13**; registro de origem (issue transistir/terralab-ieb#62); vigente em `decisoes/`. Respostas do gestor, 13/11/2026.
 Estas são as perguntas de competência. Se a base de conhecimento e os dados não respondem a uma delas, falta algo.
 
 ## Olhar vivo (coordenação)
