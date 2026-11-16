@@ -3,7 +3,7 @@
 > **Data:** 12 de novembro de 2026
 > **Base analisada:** `main` em `f7ea092` (16/09/2026), idêntica a `develop`
 > **Método:** leitura integral de modelos, signals, fluxo de gravação de indicadores, dashboards, permissões, migrations e histórico git. Nenhum arquivo de código foi alterado. O banco não foi consultado (Docker local desligado e sem dados).
-> **Documento de partida:** `docs/fase1-diagnostico-tecnico-e-banco-de-dados.md`, confirmado e corrigido onde indicado na seção 4.
+> **Documento de partida:** [docs/referencia/fase1-diagnostico-tecnico-e-banco-de-dados.md](../referencia/fase1-diagnostico-tecnico-e-banco-de-dados.md), confirmado e corrigido onde indicado na seção 4.
 > **Status:** decisões da seção 5 validadas pelo gestor em 12/11/2026. Serve de insumo para o plano da Fase 2.
 
 ---
