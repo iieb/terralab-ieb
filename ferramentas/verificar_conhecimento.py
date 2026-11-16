@@ -219,6 +219,14 @@ def _verificar_indice(raiz, textos, erros):
 
 def _verificar_stub(raiz, erros):
     stub, origem = raiz / STUB, raiz / SKILL_ORIGEM
+    pasta, pasta_origem = stub.parent, origem.parent
+    if pasta.is_symlink():
+        rel = _rel(raiz, pasta)
+        if not pasta.exists():
+            erros.append(Erro(rel, 1, 'symlink da skill quebrado'))
+        elif pasta.resolve() != pasta_origem.resolve():
+            erros.append(Erro(rel, 1, f'symlink da skill aponta para outro destino: {pasta.resolve()}'))
+        return
     if not stub.exists() or stub.is_symlink() or not origem.exists():
         return
     fs, fo = (_frontmatter(p.read_text(encoding='utf-8')) for p in (stub, origem))
