@@ -8,6 +8,31 @@ Comece por [CONVENCOES.md](CONVENCOES.md). Numa tarefa, carregue a skill, este �
 
 - [CONVENCOES.md](CONVENCOES.md) — Convenções da base de conhecimento
 
+## Decisões
+
+### Aprovadas
+
+- [D1a](decisoes/D1a-pessoas.md) — Pessoas — sistema
+- [D1b](decisoes/D1b-hectares.md) — Hectares — sistema
+- [D2](decisoes/D2-planos.md) — Planos — sistema
+- [D3](decisoes/D3-planos-e-rascunho.md) — Planos e rascunho — sistema
+- [D4](decisoes/D4-pessoas-virtual.md) — Pessoas virtual — sistema
+- [D5](decisoes/D5-metas.md) — Metas — sistema
+- [D6](decisoes/D6-financiadores.md) — Financiadores — sistema
+- [D7](decisoes/D7-dominio-indigena-saude-educacao.md) — Domínio indígena / saúde / educação — sistema
+- [D8](decisoes/D8-banco.md) — Banco — sistema
+- [D9](decisoes/D9-territorio-do-registro.md) — Território do registro — sistema
+- [D10](decisoes/D10-fonte-territorial.md) — Fonte territorial — sistema
+- [D12](decisoes/D12-exclusao-fisica.md) — Exclusão física — sistema
+- [D13](decisoes/D13-sequencia.md) — Sequência — processo
+- [D14](decisoes/D14-formulario-v1.md) — Formulário v1 — sistema
+- [D15](decisoes/D15-consultor-de-dashboards.md) — Consultor de dashboards — processo
+- [D16](decisoes/D16-financeiro.md) — Financeiro — sistema
+
+### Adiadas
+
+- [D11](decisoes/D11-organizacoes.md) — Organizações — sistema
+
 ## Levantamento (registro de origem, não normativo)
 
 - [bloco-a-usos.md](levantamento/bloco-a-usos.md) — Levantamento — Bloco A: usos e usuários
