@@ -37,8 +37,11 @@ dist/
 build/
 *.egg-info/
 
-# Agent artifacts
-.claude/
+# Agent artifacts (só a skill do projeto é versionada; skills pessoais ficam ignoradas)
+.claude/*
+!.claude/skills/
+.claude/skills/*
+!.claude/skills/gestao-indicadores
 .hermes/
 
 # Scripts de infra local (cada dev tem paths diferentes)

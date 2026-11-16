@@ -85,12 +85,12 @@ Catálogos ligados: `Plano` (+ `PlanoHistorico`), `Lei` (+ `LeiHistorico`), `Par
 
 | # | Problema | Onde | Efeito |
 |---|---|---|---|
-| F1 | `Planos.save()` propaga `situacao_nova` para `Plano.situacao` em qualquer gravação, inclusive rascunho. Cada edição apaga e recria os satélites, perdendo a `situacao_anterior` original. Descartar o rascunho não reverte. | `models_produtos.py` (`Planos.save`), `views/atividade_indicadores_process.py` (`_salvar_indicadores`) | Catálogo de planos alterado por dados não finalizados. **Contraria a decisão D3.** |
+| F1 | `Planos.save()` propaga `situacao_nova` para `Plano.situacao` em qualquer gravação, inclusive rascunho. Cada edição apaga e recria os satélites, perdendo a `situacao_anterior` original. Descartar o rascunho não reverte. | `models_produtos.py` (`Planos.save`), `views/atividade_indicadores_process.py` (`_salvar_indicadores`) | Catálogo de planos alterado por dados não finalizados. **Contraria a decisão [D3](../conhecimento/decisoes/D3-planos-e-rascunho.md).** |
 | F2 | Parser ignora tipo `planos` quando o indicador é de financiador. `Meta` conta registros de plano; `MetaFinanciador` usa score da última situação, sem filtrar finalizado nem período. | `views/atividade_indicadores_parse.py`, `models_indicadores.py` | Planos de financiador nunca gravados; regras de cálculo divergentes. |
-| F3 | Indicador virtual de Pessoas (`id -999`) grava `Pessoas` com `indicador` e `indicador_financiador` nulos. Como as FKs são `SET_NULL`, resultados órfãos de indicadores apagados ficam indistinguíveis dos virtuais. | `views/ajax.py`, `views/atividade_indicadores_parse.py` | Total de pessoas por atividade não entra em nenhuma meta nem relatório. **Contraria a decisão D4.** |
+| F3 | Indicador virtual de Pessoas (`id -999`) grava `Pessoas` com `indicador` e `indicador_financiador` nulos. Como as FKs são `SET_NULL`, resultados órfãos de indicadores apagados ficam indistinguíveis dos virtuais. | `views/ajax.py`, `views/atividade_indicadores_parse.py` | Total de pessoas por atividade não entra em nenhuma meta nem relatório. **Contraria a decisão [D4](../conhecimento/decisoes/D4-pessoas-virtual.md).** |
 | F4 | Dashboard Danida conta rascunhos nos totais e gráficos de registros e lista rascunhos de qualquer equipe em "últimos registros". Projetos Danida identificados por `icontains('danida')` em nome e financiador. | `views/dashboard_danida.py` | Números de execução inflados; vazamento de rascunhos entre equipes. |
 | F5 | `Meta` sem unicidade por `(atividade, indicador, período)`. Sem `data_inicio`, não há recorte temporal. | `models_indicadores.py` | Metas sobrepostas contam o mesmo realizado mais de uma vez nos totais por tipo. |
-| F6 | Área e áreas protegidas somam a área inteira de cada território em cada registro; sobreposição TI/UC conta em dobro. | `signals.py` (`recalcular_area`), `views/atividade_indicadores_utils.py` | **Contraria a decisão D1b** (territórios distintos, sem repetição). Resolver exige agregação por território distinto no período e, para sobreposição, geometria. |
+| F6 | Área e áreas protegidas somam a área inteira de cada território em cada registro; sobreposição TI/UC conta em dobro. | `signals.py` (`recalcular_area`), `views/atividade_indicadores_utils.py` | **Contraria a decisão [D1b](../conhecimento/decisoes/D1b-hectares.md)** (territórios distintos, sem repetição). Resolver exige agregação por território distinto no período e, para sobreposição, geometria. |
 
 ### 3.2. Estruturais
 
@@ -129,33 +129,33 @@ Catálogos ligados: `Plano` (+ `PlanoHistorico`), `Lei` (+ `LeiHistorico`), `Par
 
 ## 5. Decisões validadas (12/11/2026)
 
-| # | Tema | Decisão |
-|---|---|---|
-| D1a | Pessoas | Contam **participações**. Pessoas únicas (via listas de presença) fica no roadmap. |
-| D1b | Hectares | Contam **territórios distintos tocados, sem repetição** entre atividades e sem dupla contagem em sobreposição. |
-| D2 | Planos | Catálogo de planos ligado a atividades; a situação do plano é alterável como indicador. A implementação é parcial e multi-frente; o modelo deve refletir isso. |
-| D3 | Planos e rascunho | Rascunho **não** altera o catálogo; só a finalização. |
-| D4 | Pessoas virtual | Deve ser indicador real, filtrável por projeto, componente, atividade e outros. |
-| D5 | Metas | Por atividade; componente e projeto como somatório, com níveis de agrupamento. |
-| D6 | Financiadores | Um ativo agora; cadastro de outros quando necessário. |
-| D7 | Domínio indígena / saúde / educação | **Manter**. Sem dados hoje. Uso futuro: gestão de participantes e possível oferta a organizações parceiras. **Dados restritos a cadastros internos; nunca expostos.** |
-| D8 | Banco | Local sem dados. Cópia anonimizada de produção, somente leitura, será planejada para a Fase 2. |
-| D9 | Território do registro | Vínculo formal registro ↔ TI. Atividade pode ocorrer fora de TI; nesse caso, local em texto livre. |
-| D10 | Fonte territorial | FUNAI. |
-| D11 | Organizações | Cadastro único é opção a desenhar; não decidido. |
-| D12 | Exclusão física | Somente admin, com restrições. |
-| D13 | Sequência | Próxima etapa é um **plano**, não correções avulsas. |
-| D14 | Formulário v1 | Aposentar. |
-| D15 | Consultor de dashboards | Acesso total; conhece a stack. |
-| D16 | Financeiro | Fora do escopo; apenas vínculo previsto em `Projeto`. |
+> **Registro de decisões:** as decisões desta seção vivem em `docs/conhecimento/decisoes/` (fonte única; transistir/terralab-ieb#62). O texto original está no commit `9db66d6`. Índice: [INDEX](../conhecimento/INDEX.md).
+
+- [D1a](../conhecimento/decisoes/D1a-pessoas.md) — Pessoas — aprovada
+- [D1b](../conhecimento/decisoes/D1b-hectares.md) — Hectares — aprovada
+- [D2](../conhecimento/decisoes/D2-planos.md) — Planos — aprovada
+- [D3](../conhecimento/decisoes/D3-planos-e-rascunho.md) — Planos e rascunho — aprovada
+- [D4](../conhecimento/decisoes/D4-pessoas-virtual.md) — Pessoas virtual — aprovada
+- [D5](../conhecimento/decisoes/D5-metas.md) — Metas — aprovada
+- [D6](../conhecimento/decisoes/D6-financiadores.md) — Financiadores — aprovada
+- [D7](../conhecimento/decisoes/D7-dominio-indigena-saude-educacao.md) — Domínio indígena / saúde / educação — aprovada
+- [D8](../conhecimento/decisoes/D8-banco.md) — Banco — aprovada
+- [D9](../conhecimento/decisoes/D9-territorio-do-registro.md) — Território do registro — substituída
+- [D10](../conhecimento/decisoes/D10-fonte-territorial.md) — Fonte territorial — aprovada
+- [D11](../conhecimento/decisoes/D11-organizacoes.md) — Organizações — adiada
+- [D12](../conhecimento/decisoes/D12-exclusao-fisica.md) — Exclusão física — aprovada
+- [D13](../conhecimento/decisoes/D13-sequencia.md) — Sequência — aprovada
+- [D14](../conhecimento/decisoes/D14-formulario-v1.md) — Formulário v1 — aprovada
+- [D15](../conhecimento/decisoes/D15-consultor-de-dashboards.md) — Consultor de dashboards — aprovada
+- [D16](../conhecimento/decisoes/D16-financeiro.md) — Financeiro — aprovada
 
 ---
 
 ## 6. Pendências abertas
 
-1. **Organizações:** desenhar a convergência das cinco tabelas (D11) antes de qualquer cadastro de parceiros.
-2. **LGPD como requisito de desenho:** D7 mantém `Indigena` com CPF, RG, etnia e nascimento. Isso torna perfis de acesso, mascaramento e segregação de dados sensíveis um requisito da Fase 4, não uma observação.
-3. **Cópia de produção:** planejar extração anonimizada, somente leitura, para medir volumes e inconsistências reais (D8).
+1. **Organizações:** desenhar a convergência das cinco tabelas ([D11](../conhecimento/decisoes/D11-organizacoes.md)) antes de qualquer cadastro de parceiros.
+2. **LGPD como requisito de desenho:** [D7](../conhecimento/decisoes/D7-dominio-indigena-saude-educacao.md) mantém `Indigena` com CPF, RG, etnia e nascimento. Isso torna perfis de acesso, mascaramento e segregação de dados sensíveis um requisito da Fase 4, não uma observação.
+3. **Cópia de produção:** planejar extração anonimizada, somente leitura, para medir volumes e inconsistências reais ([D8](../conhecimento/decisoes/D8-banco.md)).
 4. **Branch `feature/ieb-51`:** decidir se o commit pendente entra ou é descartado.
 5. **`STATUS.md`:** atualizar ou remover.
 
@@ -165,12 +165,12 @@ Catálogos ligados: `Plano` (+ `PlanoHistorico`), `Lei` (+ `LeiHistorico`), `Par
 
 Sem antecipar o plano, o diagnóstico implica que ele deve cobrir, nesta ordem de dependência:
 
-1. **Correção dos números (F1–F6)** em conformidade com D1a, D1b, D3, D4 e D5, antes de qualquer dashboard entregue ao consultor. Dashboards sobre números errados consolidam o erro.
-2. **Vínculo registro ↔ TI (F7, D9)**, pré-requisito da visão territorial da Fase 3 e da agregação de hectares distintos (D1b).
-3. **Proteção do histórico (F9, F10, D12):** `PROTECT` nas cadeias que atingem registros finalizados e carimbos de tempo.
-4. **Metas agregáveis (D5, F5, F8):** unicidade de meta por período e coerência projeto/componente/atividade no registro.
-5. **Aposentadoria do v1 (D14)** e limpeza de rotas de teste.
-6. **Camada de leitura estável para o consultor (D15):** views SQL ou API com a regra única "finalizado e não deletado", a definir no plano.
-7. **Territórios FUNAI (D10, F13):** códigos oficiais em `TIs`, e desenho de `UC`/`PA`/`TUC` para receber geometria.
+1. **Correção dos números (F1–F6)** em conformidade com [D1a](../conhecimento/decisoes/D1a-pessoas.md), [D1b](../conhecimento/decisoes/D1b-hectares.md), [D3](../conhecimento/decisoes/D3-planos-e-rascunho.md), [D4](../conhecimento/decisoes/D4-pessoas-virtual.md) e [D5](../conhecimento/decisoes/D5-metas.md), antes de qualquer dashboard entregue ao consultor. Dashboards sobre números errados consolidam o erro.
+2. **Vínculo registro ↔ TI (F7, [D9](../conhecimento/decisoes/D9-territorio-do-registro.md))**, pré-requisito da visão territorial da Fase 3 e da agregação de hectares distintos ([D1b](../conhecimento/decisoes/D1b-hectares.md)).
+3. **Proteção do histórico (F9, F10, [D12](../conhecimento/decisoes/D12-exclusao-fisica.md)):** `PROTECT` nas cadeias que atingem registros finalizados e carimbos de tempo.
+4. **Metas agregáveis ([D5](../conhecimento/decisoes/D5-metas.md), F5, F8):** unicidade de meta por período e coerência projeto/componente/atividade no registro.
+5. **Aposentadoria do v1 ([D14](../conhecimento/decisoes/D14-formulario-v1.md))** e limpeza de rotas de teste.
+6. **Camada de leitura estável para o consultor ([D15](../conhecimento/decisoes/D15-consultor-de-dashboards.md)):** views SQL ou API com a regra única "finalizado e não deletado", a definir no plano.
+7. **Territórios FUNAI ([D10](../conhecimento/decisoes/D10-fonte-territorial.md), F13):** códigos oficiais em `TIs`, e desenho de `UC`/`PA`/`TUC` para receber geometria.
 
-Fora do escopo imediato: financeiro (D16), cadastro único de organizações (D11, aguarda desenho), domínio indígena (D7, aguarda Fase 4).
+Fora do escopo imediato: financeiro ([D16](../conhecimento/decisoes/D16-financeiro.md)), cadastro único de organizações ([D11](../conhecimento/decisoes/D11-organizacoes.md), aguarda desenho), domínio indígena ([D7](../conhecimento/decisoes/D7-dominio-indigena-saude-educacao.md), aguarda Fase 4).

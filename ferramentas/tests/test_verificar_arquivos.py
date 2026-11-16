@@ -126,6 +126,21 @@ class Regra10Stub(BaseTeste):
         self.escrever(STUB, '---\nname: gestao-indicadores\ndescription: Outra.\n---\n\nVer .github/skills.\n')
         self.assertErro('frontmatter', STUB)
 
+    def test_symlink_para_a_skill_do_projeto(self):
+        (self.raiz / '.claude/skills').mkdir(parents=True)
+        (self.raiz / '.claude/skills/gestao-indicadores').symlink_to('../../.github/skills/gestao-indicadores')
+        self.assertSemErros()
+
+    def test_symlink_quebrado_ou_para_outro_destino(self):
+        (self.raiz / '.claude/skills').mkdir(parents=True)
+        link = self.raiz / '.claude/skills/gestao-indicadores'
+        link.symlink_to('../../nao-existe')
+        self.assertErro('symlink', '.claude/skills/gestao-indicadores')
+        link.unlink()
+        (self.raiz / 'outra').mkdir()
+        link.symlink_to('../../outra')
+        self.assertErro('symlink', '.claude/skills/gestao-indicadores')
+
     def test_stub_igual(self):
         self.escrever(STUB, '---\nname: gestao-indicadores\ndescription: Guia de indicadores.\n---\n\nx\n')
         self.assertSemErros()
@@ -154,6 +169,11 @@ class Indice(BaseTeste):
             self.escrever(f'{CK}/mapa/{nome}', '# Ficha\n')
         self.atualizar_indice()
         self.assertSemErros()
+
+    def test_indice_lista_os_ids_definidos_em_cada_arquivo(self):
+        texto = gerar_indice(self.raiz)
+        self.assertIn('(glossario/metas.md) — Glossário — metas — IDs: G-META', texto)
+        self.assertIn('— IDs: PC-01', texto)
 
     def test_indice_e_estavel(self):
         self.assertEqual((self.raiz / f'{CK}/INDEX.md').read_text(encoding='utf-8'), gerar_indice(self.raiz))

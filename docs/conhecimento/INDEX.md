@@ -7,7 +7,9 @@ Comece por [CONVENCOES.md](CONVENCOES.md). Numa tarefa, carregue a skill, este �
 ## Geral
 
 - [CONVENCOES.md](CONVENCOES.md) — Convenções da base de conhecimento
+- [arquitetura.md](arquitetura.md) — Arquitetura do conhecimento — Terralab-IEB
 - [impacto-fase2.md](impacto-fase2.md) — Impacto das decisões no plano da Fase 2
+- [relacoes.md](relacoes.md) — Relações entre entidades
 
 ## Decisões
 
@@ -87,6 +89,28 @@ Comece por [CONVENCOES.md](CONVENCOES.md). Numa tarefa, carregue a skill, este �
 
 - [D9](decisoes/D9-territorio-do-registro.md) — Território do registro — sistema
 - [DEC-2](decisoes/DEC-2-meta-data-inicio.md) — Meta.data_inicio — sistema
+
+## Glossário
+
+- [ciclo.md](glossario/ciclo.md) — Glossário — ciclo do registro e do reporte — IDs: G-RASCUNHO, G-FINALIZADO, G-VALIDADO, G-PERIODO-DE-REPORTE, G-REPORTADO
+- [estrutura.md](glossario/estrutura.md) — Glossário — estrutura do projeto — IDs: G-PROGRAMA, G-PROJETO, G-SUBPROJETO, G-COMPONENTE, G-ATIVIDADE, G-SUBATIVIDADE, G-REGISTRO, G-SATELITE, G-EIXO-TEMATICO, G-AREA-TEMATICA
+- [metas.md](glossario/metas.md) — Glossário — indicadores, metas e apuração — IDs: G-PORTFOLIO, G-INDICADOR, G-INDICADOR-FINANCIADOR, G-EQUIVALENCIA, G-META, G-PLANO-DE-METAS, G-LINHA-DE-BASE, G-REALIZADO, G-PERCENTUAL, G-PERIODO, G-VIGENCIA, G-DATA-DO-REGISTRO, G-DATA-DO-FATO
+- [organizacoes.md](glossario/organizacoes.md) — Glossário — organizações, parcerias e financiadores — IDs: G-ORGANIZACAO, G-INSTITUICAO, G-OI, G-ORGANIZACAO-ENVOLVIDA, G-PARCERIA, G-FINANCIADOR
+- [pessoas.md](glossario/pessoas.md) — Glossário — pessoas, papéis e participação — IDs: G-PESSOA-DA-EQUIPE, G-ASSESSOR, G-COORDENADOR, G-PARTICIPACAO, G-IEB-PART
+- [planos.md](glossario/planos.md) — Glossário — planos territoriais — IDs: G-PLANO, G-TRANSICAO-DE-PLANO, G-TIPO-DE-RELACAO
+- [territorio.md](glossario/territorio.md) — Glossário — território e área — IDs: G-LOCAL-DA-ATIVIDADE, G-TERRITORIO-ALCANCADO, G-AREA-HERDADA, G-AREA-DE-INTERVENCAO
+
+## Mapa conceito → código
+
+- [area-hectares.md](mapa/area-hectares.md) — Ficha-piloto — Área (hectares)
+- [ficha-modelo.md](mapa/ficha-modelo.md) — Ficha de indicador — modelo
+- [pessoas.md](mapa/pessoas.md) — Ficha-piloto — Pessoas (participações)
+- [planos.md](mapa/planos.md) — Ficha-piloto — Planos
+- [registro-dicionario.md](mapa/registro-dicionario.md) — Dicionário do registro de atividade
+
+## Perguntas de competência
+
+- [perguntas-competencia.md](perguntas/perguntas-competencia.md) — Perguntas de competência — IDs: PC-01, PC-02, PC-03, PC-04, PC-05, PC-06, PC-07, PC-08, PC-09, PC-10, PC-11, PC-12
 
 ## Levantamento (registro de origem, não normativo)
 

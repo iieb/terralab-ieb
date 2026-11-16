@@ -19,6 +19,7 @@ Territórios, hectares e ações por território são três medidas distintas, s
 ## Em aberto
 
 - Outros tipos de indicador de área que surgirem.
+- Ações por território discriminadas por tipo de ação (ex.: formação, expedição): estava na skill original (commit `4b46d68`); a C4 confirmou só as três medidas distintas. Detalhar na rodada de indicadores.
 - Sobreposição entre áreas distintas: por enquanto, somadas integralmente (DEC-5).
 
 ## Histórico
