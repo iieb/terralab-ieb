@@ -46,4 +46,4 @@ Status: **respostas do gestor, 16/11/2026**. Issue transistir/terralab-ieb#62.
 
 - **Adendo 2**, aprovado e publicado na #62: https://github.com/transistir/terralab-ieb/issues/62#issuecomment-6917518693
 - **PR #1:** descrição atualizada (K14): https://github.com/epassarojr/terralab-ieb/pull/1
-- **#63 (K13):** `pendente`. A conta de desenvolvimento não tem permissão para editar o corpo da issue no transistir (só leitura no repositório). Os textos aprovados estão na resposta do assistente de 16/11/2026, e falta escolher entre um comentário na issue ou a edição por alguém com permissão.
+- **#63 (K13):** a conta de desenvolvimento não tem permissão para editar o corpo da issue no transistir. A correção foi publicada como comentário, que prevalece sobre o corpo até alguém com permissão aplicá-la: https://github.com/transistir/terralab-ieb/issues/63#issuecomment-6917572195
