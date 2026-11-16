@@ -21,7 +21,7 @@ Ficha no formato do [modelo](ficha-modelo.md). Entrega inicial da C2. Código ve
 | Base e meta | Regra na ficha (DEC-36) | `Meta.base`, `Meta.meta` | — | — | Agregação da herdada (contagem distinta) |
 | Percentual | Avanço entre base e meta (DEC-18) | realizado ÷ meta | — | — | Fórmula por tipo |
 | Período | DEC-19 | igual a Pessoas | — | — | — |
-| Duplicidade | Território não se repete na herdada | sem dedup | — | — | — |
+| Duplicidade | Território não se repete na herdada ([D1b](../decisoes/D1b-hectares.md)) | sem dedup | — | — | — |
 | Estado | DEC-39 | só finalizado | — | — | — |
 | Território | Só território alcançado conta (DEC-15, DEC-42) | — | — | 26 registros com local que casa com TI | Vínculo explícito |
 | Verificação | Sem decisão | — | — | — | Meio de verificação por indicador |
@@ -37,7 +37,7 @@ Ficha no formato do [modelo](ficha-modelo.md). Entrega inicial da C2. Código ve
 ## 4. Divergências (comportamento observado, não é regra)
 
 - O tipo é escolhido na tela, pelas flags, e o servidor não o valida.
-- A criação **soma** `ha_restrito` com os territórios; o recálculo **substitui** pela `ha_restrito`. Exemplo: 500 ha + TI de 1.000 ha → 1.500 ha na criação e 500 ha depois de mudar os territórios. Orientação aprovada: calcular pelo tipo do indicador, nunca os dois juntos (bloco K, K11; issue 13).
+- A criação **soma** `ha_restrito` com os territórios; o recálculo **substitui** pela `ha_restrito`. Exemplo: 500 ha + TI de 1.000 ha → 1.500 ha na criação e 500 ha depois de mudar os territórios. Orientação aprovada: calcular pelo tipo do indicador, nunca os dois juntos, a detalhar e revisar na rodada de indicadores (bloco K, K11; issue 13).
 - A edição do registro recria os satélites.
 - `Meta.realizado` soma `total_ha` por registro, então a mesma TI conta várias vezes ([D1b](../decisoes/D1b-hectares.md)).
 - O único teste do caminho de criação congela a soma.

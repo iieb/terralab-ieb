@@ -1,6 +1,6 @@
 # Glossário — pessoas, papéis e participação
 
-Formato e campos: [CONVENCOES](../CONVENCOES.md#4-glossário). Dono inicial: Eduardo (gestor); dono institucional a definir. Nome no código verificado em 2026-11-16.
+Formato e campos: [CONVENCOES](../CONVENCOES.md#4-glossário). Nome no código verificado em 2026-11-16.
 
 ### G-PESSOA-DA-EQUIPE — Pessoa da equipe
 
@@ -9,6 +9,7 @@ Formato e campos: [CONVENCOES](../CONVENCOES.md#4-glossário). Dono inicial: Edu
 - Nome no código: `Equipe` (pessoa), `EquipeProjeto` (vínculo), `MembroEquipe` (ligação com o usuário)
 - Estado no sistema: existe (renomeação: planejada)
 - Decisões: DEC-32
+- Dono: Eduardo (gestor); institucional a definir
 - Status: aprovada
 
 ### G-ASSESSOR — Assessor
@@ -18,6 +19,7 @@ Formato e campos: [CONVENCOES](../CONVENCOES.md#4-glossário). Dono inicial: Edu
 - Nome no código: não existe (hoje só há autor e admin)
 - Estado no sistema: planejado
 - Decisões: DEC-40
+- Dono: Eduardo (gestor); institucional a definir
 - Status: aprovada
 
 ### G-COORDENADOR — Coordenador de projeto
@@ -27,6 +29,7 @@ Formato e campos: [CONVENCOES](../CONVENCOES.md#4-glossário). Dono inicial: Edu
 - Nome no código: não existe
 - Estado no sistema: planejado
 - Decisões: DEC-40, DEC-39
+- Dono: Eduardo (gestor); institucional a definir
 - Status: aprovada
 
 ### G-PARTICIPACAO — Participação
@@ -36,6 +39,7 @@ Formato e campos: [CONVENCOES](../CONVENCOES.md#4-glossário). Dono inicial: Edu
 - Nome no código: `Pessoas.total_pessoas`
 - Estado no sistema: existe
 - Decisões: [D1a](../decisoes/D1a-pessoas.md), DEC-25
+- Dono: Eduardo (gestor); institucional a definir
 - Status: aprovada
 
 ### G-IEB-PART — IEB-PART
@@ -45,4 +49,5 @@ Formato e campos: [CONVENCOES](../CONVENCOES.md#4-glossário). Dono inicial: Edu
 - Nome no código: hoje é um dicionário virtual (id `-999`); o indicador real é planejado no A3
 - Estado no sistema: planejado
 - Decisões: DEC-6, DEC-24, [D4](../decisoes/D4-pessoas-virtual.md)
+- Dono: Eduardo (gestor); institucional a definir
 - Status: aprovada

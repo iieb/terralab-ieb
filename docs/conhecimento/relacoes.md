@@ -27,7 +27,7 @@ Uma linha por relação. As entidades são termos do [glossário](INDEX.md#gloss
 | G-META | pertence a | G-PLANO-DE-METAS (versão) | N:1 | sim | planejado | DEC-37 |
 | G-INDICADOR-FINANCIADOR | equivale a | G-INDICADOR | N:0..1 | não | existe (FK única); planejado (versionável) | DEC-21 |
 | G-REGISTRO | gera | G-SATELITE (resultado) | 1:N | — | existe | DEC-6 |
-| G-SATELITE | mede | G-INDICADOR ou G-INDICADOR-FINANCIADOR | N:1 (exatamente um) | sim | existe (planejado: "pelo menos um") | DEC-6 |
+| G-SATELITE | mede | G-INDICADOR ou G-INDICADOR-FINANCIADOR | hoje N:0..1 (no máximo um; constraint NAND, aceita os dois nulos); planejado: exatamente um (A3) | sim, depois do A3 | existe (no máximo um); planejado (exatamente um) | DEC-6, [D4](decisoes/D4-pessoas-virtual.md) |
 | G-PROJETO | tem | G-PERIODO-DE-REPORTE | 1:N | — | planejado | DEC-38 |
 | G-PERIODO-DE-REPORTE | guarda | G-REPORTADO | 1:N (por indicador) | sim, ao fechar | planejado | DEC-38 |
 

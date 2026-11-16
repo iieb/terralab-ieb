@@ -1,6 +1,6 @@
 # Glossário — ciclo do registro e do reporte
 
-Formato e campos: [CONVENCOES](../CONVENCOES.md#4-glossário). Dono inicial: Eduardo (gestor); dono institucional a definir. Nome no código verificado em 2026-11-16.
+Formato e campos: [CONVENCOES](../CONVENCOES.md#4-glossário). Nome no código verificado em 2026-11-16.
 
 ### G-RASCUNHO — Rascunho
 
@@ -9,6 +9,7 @@ Formato e campos: [CONVENCOES](../CONVENCOES.md#4-glossário). Dono inicial: Edu
 - Nome no código: `AtividadeRegistro.STATUS_RASCUNHO`
 - Estado no sistema: existe
 - Decisões: DEC-9, [D3](../decisoes/D3-planos-e-rascunho.md)
+- Dono: Eduardo (gestor); institucional a definir
 - Status: aprovada
 
 ### G-FINALIZADO — Finalizado
@@ -18,6 +19,7 @@ Formato e campos: [CONVENCOES](../CONVENCOES.md#4-glossário). Dono inicial: Edu
 - Nome no código: `AtividadeRegistro.STATUS_FINALIZADO`, `finalizado_em`
 - Estado no sistema: existe
 - Decisões: DEC-39, DEC-3
+- Dono: Eduardo (gestor); institucional a definir
 - Status: aprovada
 
 ### G-VALIDADO — Validado
@@ -27,6 +29,7 @@ Formato e campos: [CONVENCOES](../CONVENCOES.md#4-glossário). Dono inicial: Edu
 - Nome no código: não existe
 - Estado no sistema: planejado
 - Decisões: DEC-39, DEC-3
+- Dono: Eduardo (gestor); institucional a definir
 - Status: aprovada
 
 ### G-PERIODO-DE-REPORTE — Período de reporte
@@ -36,6 +39,7 @@ Formato e campos: [CONVENCOES](../CONVENCOES.md#4-glossário). Dono inicial: Edu
 - Nome no código: não existe
 - Estado no sistema: planejado
 - Decisões: DEC-38, DEC-27
+- Dono: Eduardo (gestor); institucional a definir
 - Status: aprovada
 
 ### G-REPORTADO — Reportado
@@ -45,4 +49,5 @@ Formato e campos: [CONVENCOES](../CONVENCOES.md#4-glossário). Dono inicial: Edu
 - Nome no código: não existe
 - Estado no sistema: planejado
 - Decisões: DEC-38, DEC-20
+- Dono: Eduardo (gestor); institucional a definir
 - Status: aprovada

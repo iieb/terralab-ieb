@@ -22,7 +22,7 @@ Ficha no formato do [modelo](ficha-modelo.md). Entrega inicial da C2. Código ve
 | Período | Data do fato = início da atividade (DEC-19) | `Meta.realizado` filtra por `data_inicio` só se a Meta tem início | — | — | Proposta da DEC-38 |
 | Data do registro | Guardada à parte (DEC-19) | só `finalizado_em` | — | — | `criado_em` (B4) |
 | Escopo | Hierarquia lida da atividade (DEC-22) | filtro por `atividade` da Meta | — | 0 registros incoerentes | — |
-| Duplicidade | Um satélite por indicador por registro | `_satellite_constraints` | — | — | Participantes de eventos × Pessoas (DEC-25) |
+| Duplicidade | Sem decisão | Um satélite por indicador por registro (`models_utils.py::_satellite_constraints`) | — | — | Participantes de eventos × Pessoas (DEC-25) |
 | Estado | Finalizado (olhar vivo) e validado (relatório) (DEC-39) | só `STATUS_FINALIZADO`; soft-delete excluído pelo manager | `test_form_v2_a1_transicoes.py` | 21 finalizados ativos | Validação (planejada) |
 | Equivalência | Visão IEB soma equivalentes; visão do financiador separada (DEC-21) | loop `equivalente_ieb` em `Meta.realizado` | — | 0 indicadores de financiador | Versionamento |
 | Verificação | Lista de presença (meio de verificação) | `AtividadeRegistroListaPresenca` | `test_upload_anexos.py` | — | Critério de validação do coordenador |

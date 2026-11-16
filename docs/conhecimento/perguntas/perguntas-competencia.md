@@ -20,7 +20,7 @@ Perguntas que o sistema e a base de conhecimento precisam responder. Se uma dela
 - Referências do alerta: (a) agora, rascunho não finalizado 10 dias depois da data de encerramento informada no registro; (b) quando houver períodos de reporte, atividades do plano sem registro no período, 30 dias antes do prazo do relatório; (c) no futuro, atividade com data planejada e sem registro.
 - Conceitos: G-RASCUNHO, G-PERIODO-DE-REPORTE, G-ATIVIDADE.
 - Decisões: DEC-43, DEC-38.
-- Responde hoje? **Parcial.** `meus_rascunhos_view` lista os rascunhos do próprio usuário, sem o critério de 10 dias. Atividades sem registro não são detectadas.
+- Responde hoje? **Parcial.** `meus_rascunhos_view` lista os rascunhos da equipe do usuário (o admin vê também os de outros), sem o critério de 10 dias. Atividades sem registro não são detectadas.
 - Pendências: alerta (a); períodos de reporte para (b); cronograma para (c).
 
 ## PC-03 — Que indicadores do projeto ainda não têm meta definida?
@@ -68,7 +68,7 @@ Perguntas que o sistema e a base de conhecimento precisam responder. Se uma dela
 - Modo: fechamento. Status: validada.
 - Conceitos: G-RASCUNHO, G-PORTFOLIO, G-PERIODO-DE-REPORTE.
 - Decisões: DEC-43, DEC-24, DEC-38.
-- Responde hoje? **Não.** Há só a lista de rascunhos do usuário.
+- Responde hoje? **Não.** Há só a lista de rascunhos da equipe do usuário.
 - Pendências: critérios de incompletude no modelo de relatório.
 
 ## PC-09 — O que foi reportado no período X e o que mudou depois?

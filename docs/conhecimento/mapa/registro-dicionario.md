@@ -20,7 +20,7 @@ Significado de cada campo do registro (G-REGISTRO) e dos anexos. Pedido do bloco
 | `melhores_praticas` | Boas práticas observadas (até 255) | não | Sem decisão; idem |
 | `comentarios` | Observações livres | não | Sem decisão |
 | `sem_controle_lista` | Marca atividade em que não houve controle nominal de presença | não | Rótulo `D08` em comentário do código (legado; não é a decisão [D8](../decisoes/D8-banco.md)) |
-| `email_organizacao` | E-mail digitado para receber a notificação | não | DEC-41: recebe só aviso com link |
+| `email_organizacao` | E-mail digitado para receber a notificação | sim (`views/atividade_form.py::_validar_campos_obrigatorios_finalizacao`) | Hoje recebe o PDF completo, com fotos e listas. Planejado (DEC-41, transistir/terralab-ieb#63): só aviso com link |
 | `usuario` | Conta que criou o registro | automático | — |
 | `status` | Rascunho ou finalizado (validado: planejado) | — | DEC-39 |
 | `finalizado_em` | Momento da finalização | automático | Data de criação: planejada (B4, DEC-19) |

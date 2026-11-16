@@ -116,6 +116,7 @@ Nunca misture estes tipos no mesmo trecho sem rótulo:
 - **Formato:** Markdown puro, PT-BR acentuado, sem frontmatter (só a skill tem `name` e `description`). Cada arquivo diz o que é, de onde vem e quais IDs relaciona.
 - **Instruções neutras:** "pergunte ao gestor", "rastreie as referências do símbolo". Nada de termos de ferramenta de um fornecedor.
 - **Receita para modelo local:** carregue a skill e o `INDEX.md`; depois, só os arquivos dos IDs da tarefa. **Orçamento por pacote:** skill + INDEX + arquivos da tarefa somam no máximo **~8k tokens**. Se passar, divida a tarefa.
+- **Pacote mínimo:** skill + INDEX + 1 ficha ou 1 decisão. As decisões citadas pela ficha vão num segundo pacote, se não couberem. O INDEX cresce a cada decisão; um INDEX compacto (só IDs, ou um por tema) é proposta, não aprovada.
 - **Dados pessoais:** a IA, inclusive a local, recebe só agregados e textos sem nomes de pessoas. A base não contém dados pessoais. Origem: [bloco J, Q6](levantamento/bloco-j-rodadas-decisao.md#rodada-1).
 - **Sem RAG nesta fase.** A navegação é pelo INDEX e pelas citações de ID. Origem: [bloco K](levantamento/bloco-k-revisao-adendo-2.md).
 

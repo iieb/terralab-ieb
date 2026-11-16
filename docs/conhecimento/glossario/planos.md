@@ -1,6 +1,6 @@
 # Glossário — planos territoriais
 
-Formato e campos: [CONVENCOES](../CONVENCOES.md#4-glossário). Dono inicial: Eduardo (gestor); dono institucional a definir. Nome no código verificado em 2026-11-16. A rodada de planos (obrigatória antes do código da DEC-1) vai aprofundar estes termos.
+Formato e campos: [CONVENCOES](../CONVENCOES.md#4-glossário). Nome no código verificado em 2026-11-16. A rodada de planos (obrigatória antes do código da DEC-1) vai aprofundar estes termos.
 
 ### G-PLANO — Plano (catálogo)
 
@@ -9,6 +9,7 @@ Formato e campos: [CONVENCOES](../CONVENCOES.md#4-glossário). Dono inicial: Edu
 - Nome no código: `Plano`
 - Estado no sistema: existe
 - Decisões: [D2](../decisoes/D2-planos.md), DEC-1
+- Dono: Eduardo (gestor); institucional a definir
 - Status: aprovada
 
 ### G-TRANSICAO-DE-PLANO — Transição de plano
@@ -18,6 +19,7 @@ Formato e campos: [CONVENCOES](../CONVENCOES.md#4-glossário). Dono inicial: Edu
 - Nome no código: `PlanoHistorico`; `Plano.SITUACAO_CHOICES`
 - Estado no sistema: existe (a apuração atual conta linhas, não planos distintos)
 - Decisões: DEC-1, DEC-7, [D3](../decisoes/D3-planos-e-rascunho.md)
+- Dono: Eduardo (gestor); institucional a definir
 - Status: aprovada
 
 ### G-TIPO-DE-RELACAO — Tipo de relação com o plano
@@ -27,4 +29,5 @@ Formato e campos: [CONVENCOES](../CONVENCOES.md#4-glossário). Dono inicial: Edu
 - Nome no código: não existe (`Planos.tipo_relacao` é planejado no A2)
 - Estado no sistema: planejado
 - Decisões: DEC-1
+- Dono: Eduardo (gestor); institucional a definir
 - Status: aprovada

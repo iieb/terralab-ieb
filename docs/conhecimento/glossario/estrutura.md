@@ -1,14 +1,15 @@
 # Glossário — estrutura do projeto
 
-Termos da hierarquia de planejamento e da execução. Formato e campos: [CONVENCOES](../CONVENCOES.md#4-glossário). Dono inicial de todos os termos: Eduardo (gestor); dono institucional a definir. Nome no código verificado em 2026-11-16.
+Termos da hierarquia de planejamento e da execução. Formato e campos: [CONVENCOES](../CONVENCOES.md#4-glossário). Nome no código verificado em 2026-11-16.
 
 ### G-PROGRAMA — Programa
 
 - Definição: agrupamento institucional de projetos (ex.: um programa temático do IEB). A coordenação de programa fica registrada no cadastro do Programa, sem papel no sistema.
 - Não confundir com: G-EIXO-TEMATICO (linha institucional usada como desagregação).
 - Nome no código: `Programa`
-- Estado no sistema: existe
+- Estado no sistema: existe (coordenação no cadastro: planejado)
 - Decisões: DEC-40
+- Dono: Eduardo (gestor); institucional a definir
 - Status: aprovada
 
 ### G-PROJETO — Projeto
@@ -18,6 +19,7 @@ Termos da hierarquia de planejamento e da execução. Formato e campos: [CONVENC
 - Nome no código: `Projeto`
 - Estado no sistema: existe (a vigência: planejado)
 - Decisões: DEC-19, DEC-22, [D5](../decisoes/D5-metas.md)
+- Dono: Eduardo (gestor); institucional a definir
 - Status: aprovada
 
 ### G-SUBPROJETO — Subprojeto
@@ -27,6 +29,7 @@ Termos da hierarquia de planejamento e da execução. Formato e campos: [CONVENC
 - Nome no código: `Projeto.projeto_pai`
 - Estado no sistema: existe (o campo); planejado (agregação para o pai)
 - Decisões: DEC-34, DEC-21
+- Dono: Eduardo (gestor); institucional a definir
 - Status: aprovada
 
 ### G-COMPONENTE — Componente
@@ -36,6 +39,7 @@ Termos da hierarquia de planejamento e da execução. Formato e campos: [CONVENC
 - Nome no código: `Componente`
 - Estado no sistema: existe
 - Decisões: DEC-22, DEC-20
+- Dono: Eduardo (gestor); institucional a definir
 - Status: aprovada
 
 ### G-ATIVIDADE — Atividade
@@ -45,6 +49,7 @@ Termos da hierarquia de planejamento e da execução. Formato e campos: [CONVENC
 - Nome no código: `Atividade`
 - Estado no sistema: existe
 - Decisões: DEC-22, [D5](../decisoes/D5-metas.md), DEC-33
+- Dono: Eduardo (gestor); institucional a definir
 - Status: aprovada
 
 ### G-SUBATIVIDADE — Subatividade
@@ -54,6 +59,7 @@ Termos da hierarquia de planejamento e da execução. Formato e campos: [CONVENC
 - Nome no código: `Subatividade`
 - Estado no sistema: existe
 - Decisões: DEC-22
+- Dono: Eduardo (gestor); institucional a definir
 - Status: aprovada
 
 ### G-REGISTRO — Registro de atividade
@@ -63,6 +69,7 @@ Termos da hierarquia de planejamento e da execução. Formato e campos: [CONVENC
 - Nome no código: `AtividadeRegistro`
 - Estado no sistema: existe
 - Decisões: DEC-39, DEC-19, DEC-10
+- Dono: Eduardo (gestor); institucional a definir
 - Status: aprovada
 
 ### G-SATELITE — Satélite de resultado
@@ -72,6 +79,7 @@ Termos da hierarquia de planejamento e da execução. Formato e campos: [CONVENC
 - Nome no código: `Pessoas`, `Area`, `Planos`, `Evento` e os demais modelos com `_satellite_constraints`
 - Estado no sistema: existe
 - Decisões: DEC-6, DEC-23
+- Dono: Eduardo (gestor); institucional a definir
 - Status: aprovada
 
 ### G-EIXO-TEMATICO — Eixo temático
@@ -81,6 +89,7 @@ Termos da hierarquia de planejamento e da execução. Formato e campos: [CONVENC
 - Nome no código: `FOCO_CHOICES` e campos `foco` (a renomear para eixo temático)
 - Estado no sistema: existe (com o nome "foco")
 - Decisões: DEC-35
+- Dono: Eduardo (gestor); institucional a definir
 - Status: aprovada
 
 ### G-AREA-TEMATICA — Área temática
@@ -88,6 +97,7 @@ Termos da hierarquia de planejamento e da execução. Formato e campos: [CONVENC
 - Definição: detalhamento do recorte temático da atividade. A lista ainda será criada e não deve ser inventada.
 - Não confundir com: G-EIXO-TEMATICO.
 - Nome no código: `AreaTematica`, `AtividadeAreaTematica` (só no admin, sem uso)
-- Estado no sistema: proposta (o modelo existe, sem lista definida)
-- Decisões: DEC-35
-- Status: a confirmar
+- Estado no sistema: existe (sem lista; não usado)
+- Decisões: DEC-35 (a lista está em aberto)
+- Dono: Eduardo (gestor); institucional a definir
+- Status: aprovada

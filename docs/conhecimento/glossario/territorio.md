@@ -1,6 +1,6 @@
 # Glossário — território e área
 
-Formato e campos: [CONVENCOES](../CONVENCOES.md#4-glossário). Dono inicial: Eduardo (gestor); dono institucional a definir. Nome no código verificado em 2026-11-16.
+Formato e campos: [CONVENCOES](../CONVENCOES.md#4-glossário). Nome no código verificado em 2026-11-16.
 
 ### G-LOCAL-DA-ATIVIDADE — Local da atividade
 
@@ -9,6 +9,7 @@ Formato e campos: [CONVENCOES](../CONVENCOES.md#4-glossário). Dono inicial: Edu
 - Nome no código: `AtividadeRegistro.local` (texto, um só)
 - Estado no sistema: existe (vários locais: planejado)
 - Decisões: DEC-15, DEC-42
+- Dono: Eduardo (gestor); institucional a definir
 - Status: aprovada
 
 ### G-TERRITORIO-ALCANCADO — Território alcançado
@@ -18,6 +19,7 @@ Formato e campos: [CONVENCOES](../CONVENCOES.md#4-glossário). Dono inicial: Edu
 - Nome no código: não existe como vínculo do registro (os satélites de área ligam territórios ao resultado)
 - Estado no sistema: planejado
 - Decisões: DEC-15, DEC-42
+- Dono: Eduardo (gestor); institucional a definir
 - Status: aprovada
 
 ### G-AREA-HERDADA — Área herdada
@@ -27,6 +29,7 @@ Formato e campos: [CONVENCOES](../CONVENCOES.md#4-glossário). Dono inicial: Edu
 - Nome no código: `Area` com `tis`/`ucs`/`pas`/`tucs`; flags `desag_direto`/`desag_indireto`
 - Estado no sistema: existe (o tipo não é validado no servidor)
 - Decisões: DEC-16, [D1b](../decisoes/D1b-hectares.md), DEC-5
+- Dono: Eduardo (gestor); institucional a definir
 - Status: aprovada
 
 ### G-AREA-DE-INTERVENCAO — Área de intervenção
@@ -36,4 +39,5 @@ Formato e campos: [CONVENCOES](../CONVENCOES.md#4-glossário). Dono inicial: Edu
 - Nome no código: `Area.ha_restrito`; flag `desag_restrito`
 - Estado no sistema: existe (o cálculo diverge entre criação e recálculo)
 - Decisões: DEC-16
+- Dono: Eduardo (gestor); institucional a definir
 - Status: aprovada

@@ -117,7 +117,7 @@
 
 ### B1. FK registro → TI (F7 → [D9](../conhecimento/decisoes/D9-territorio-do-registro.md))
 - **Revisão (transistir/terralab-ieb#62):** ver DEC-15 e [impacto-fase2](../conhecimento/impacto-fase2.md). O redesenho de models e migrations fica para a issue do item.
-- **Pré-requisito:** P1 (taxa de casamento; registros anteriores aos rótulos `D12+D13` do código (seletor de TI, PR #38; não são as decisões de mesmo número) têm `local` livre).
+- **Pré-requisito:** P1 (taxa de casamento; registros anteriores aos rótulos `D12+D13` do código do seletor de TI, de transistir/terralab-ieb#39, que não são as decisões de mesmo número têm `local` livre).
 - **Migration:** `AtividadeRegistro.ti = FK(TIs, null, PROTECT, related_name='registros')`. Backfill por regex `^(.+) — TI( \(.+\))?$` com nome em `TIs`; não casados listados em log. `TIs` passa a exigir reatribuição antes de dedup futura (documentar em `import_tis_geojson`).
 - **Alterar** `forms.py::clean` (grava `ti`, mantém `local` para exibição), `helpers_bound_state.py` (reidrata a partir de `ti`), detalhe com link.
 - **Testes:** gravação, ausência, backfill casa/não casa, reidratação.
@@ -153,7 +153,7 @@
 ## 5. Bloco C — leitura e metodologia
 
 ### C2. Metodologia de M&A (antes de C1)
-- **Revisão (transistir/terralab-ieb#62):** a C2 passa a ser o conjunto de fichas em [mapa/](../conhecimento/mapa/ficha-modelo.md). Entrega inicial: modelo + 3 fichas-piloto; C2 aberta; gate C1 e validação do consultor mantidos (DEC-36). O texto abaixo é o plano original.
+- **Revisão (transistir/terralab-ieb#62):** a C2 passa a ser o conjunto de fichas em [mapa/](../conhecimento/mapa/ficha-modelo.md). Entrega inicial: modelo + 3 fichas-piloto; C2 aberta; gate C1 e validação do consultor mantidos (bloco F, F-G4; DEC-36). O texto abaixo é o plano original.
 - `docs/rev_nov26/metodologia-ma.md`: por tipo, o que mede, unidade, regra, agregação por nível e período, soma fin → IEB, limitações (DEC-5, `ha_restrito`, participações ≠ pessoas). **Validada pelo consultor antes de C1.**
 
 ### C1. Camada de leitura (DEC-3)

@@ -82,12 +82,12 @@ Corrigir regra, dado, status, janela de tempo ou painel é mudança de comportam
 
 Leia sempre o arquivo da decisão; esta lista é só um atalho.
 
-- Pessoas e participações: [D1a](../../../docs/conhecimento/decisoes/D1a-pessoas.md), DEC-6, DEC-25.
+- Pessoas e participações: [D1a](../../../docs/conhecimento/decisoes/D1a-pessoas.md), [D4](../../../docs/conhecimento/decisoes/D4-pessoas-virtual.md), DEC-6, DEC-25.
 - Área e territórios: [D1b](../../../docs/conhecimento/decisoes/D1b-hectares.md), DEC-5, DEC-15, DEC-16, DEC-42.
 - Metas, base e percentual: [D5](../../../docs/conhecimento/decisoes/D5-metas.md), DEC-18, DEC-24, DEC-36, DEC-37.
 - Período e reporte: DEC-19, DEC-29, DEC-38.
 - Planos: [D2](../../../docs/conhecimento/decisoes/D2-planos.md), [D3](../../../docs/conhecimento/decisoes/D3-planos-e-rascunho.md), DEC-1, DEC-7.
-- Ciclo, papéis e visibilidade: DEC-39, DEC-40, DEC-43.
+- Ciclo, papéis e visibilidade: DEC-39, DEC-40, DEC-43; hierarquia e leitura: DEC-22, DEC-3.
 - Organizações e equivalências: DEC-17, DEC-21, DEC-33.
 - Relatório e dados pessoais: DEC-28, DEC-41.
 

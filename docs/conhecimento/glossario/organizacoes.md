@@ -1,6 +1,6 @@
 # Glossário — organizações, parcerias e financiadores
 
-Termos que mais se confundem no projeto (bloco J, Q16). Formato e campos: [CONVENCOES](../CONVENCOES.md#4-glossário). Dono inicial: Eduardo (gestor); dono institucional a definir. Nome no código verificado em 2026-11-16.
+Termos que mais se confundem no projeto (bloco J, Q16). Formato e campos: [CONVENCOES](../CONVENCOES.md#4-glossário). Nome no código verificado em 2026-11-16.
 
 ### G-ORGANIZACAO — Organização
 
@@ -9,6 +9,7 @@ Termos que mais se confundem no projeto (bloco J, Q16). Formato e campos: [CONVE
 - Nome no código: não existe como cadastro único; hoje há `Instituicao`, `OIsLocal`, `OIsRegional` e o satélite `Organizacoes`
 - Estado no sistema: proposta
 - Decisões: DEC-33, [D11](../decisoes/D11-organizacoes.md)
+- Dono: Eduardo (gestor); institucional a definir
 - Status: aprovada
 
 ### G-INSTITUICAO — Instituição (responsável)
@@ -18,6 +19,7 @@ Termos que mais se confundem no projeto (bloco J, Q16). Formato e campos: [CONVE
 - Nome no código: `Instituicao`; `Componente.instituicao`
 - Estado no sistema: existe (na atividade: planejado)
 - Decisões: DEC-33
+- Dono: Eduardo (gestor); institucional a definir
 - Status: aprovada
 
 ### G-OI — Organização indígena (OI)
@@ -27,6 +29,7 @@ Termos que mais se confundem no projeto (bloco J, Q16). Formato e campos: [CONVE
 - Nome no código: `OIsLocal`, `OIsRegional`, `OIRegLoc`, `ProjetoOI`, `AtividadeOILocal`, `AtividadeOIRegional`
 - Estado no sistema: existe (no cadastro único: proposta)
 - Decisões: DEC-33, DEC-17
+- Dono: Eduardo (gestor); institucional a definir
 - Status: aprovada
 
 ### G-ORGANIZACAO-ENVOLVIDA — Organização envolvida (métrica)
@@ -36,6 +39,7 @@ Termos que mais se confundem no projeto (bloco J, Q16). Formato e campos: [CONVE
 - Nome no código: satélite `Organizacoes` (hoje com contagens digitadas)
 - Estado no sistema: existe (escolha na lista: planejado)
 - Decisões: DEC-17
+- Dono: Eduardo (gestor); institucional a definir
 - Status: aprovada
 
 ### G-PARCERIA — Parceria
@@ -45,6 +49,7 @@ Termos que mais se confundem no projeto (bloco J, Q16). Formato e campos: [CONVE
 - Nome no código: `Parceria` (catálogo), `Parcerias` (satélite)
 - Estado no sistema: existe (parceria como instrumento: a confirmar)
 - Decisões: DEC-33, DEC-23
+- Dono: Eduardo (gestor); institucional a definir
 - Status: a confirmar
 
 ### G-FINANCIADOR — Financiador
@@ -54,4 +59,5 @@ Termos que mais se confundem no projeto (bloco J, Q16). Formato e campos: [CONVE
 - Nome no código: `Financiador`
 - Estado no sistema: existe
 - Decisões: DEC-33, DEC-27, [D6](../decisoes/D6-financiadores.md)
+- Dono: Eduardo (gestor); institucional a definir
 - Status: aprovada
