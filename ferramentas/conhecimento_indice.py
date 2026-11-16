@@ -20,13 +20,14 @@ def gerar_indice(raiz):
             saida.extend([f'## {titulo}', '', *linhas, ''])
 
     def lista(pasta, prefixo):
-        arquivos = sorted(pasta.rglob('*.md')) if pasta.is_dir() else []
+        arquivos = sorted(p for p in pasta.rglob('*.md') if not p.name.startswith('._')) if pasta.is_dir() else []
         return [f'- [{p.name}]({prefixo}{p.relative_to(pasta).as_posix()}) — {_titulo(ler(p))}' for p in arquivos]
 
     secao('Geral', [f'- [{p.name}]({p.name}) — {_titulo(ler(p))}'
-                    for p in sorted(ck.glob('*.md')) if p.name != 'INDEX.md'])
+                    for p in sorted(ck.glob('*.md')) if p.name != 'INDEX.md' and not p.name.startswith('._')])
     pasta_dec = ck / 'decisoes'
-    decs = [_ler_decisao(f'{CK}/decisoes/{p.name}', ler(p)) for p in sorted(pasta_dec.glob('*.md'))] \
+    decs = [_ler_decisao(f'{CK}/decisoes/{p.name}', ler(p)) for p in sorted(pasta_dec.glob('*.md'))
+            if not p.name.startswith('._')] \
         if pasta_dec.is_dir() else []
     if decs:
         saida.extend(['## Decisões', ''])

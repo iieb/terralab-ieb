@@ -10,7 +10,7 @@ INDEX = f'{CK}/INDEX.md'
 SKILL_ORIGEM = '.github/skills/gestao-indicadores/SKILL.md'
 STUB = '.claude/skills/gestao-indicadores/SKILL.md'
 SO_LINKS = (f'{CK}/levantamento/', 'docs/rev_nov26/', 'docs/referencia/')
-SEM_TAMANHO = ('docs/rev_nov26/', 'docs/referencia/')
+SEM_TAMANHO = SO_LINKS
 MAX_BYTES, MAX_LINHAS, MAX_SKILL = 24 * 1024, 400, 160
 
 TIPOS = {'domínio', 'técnica', 'processo'}
@@ -48,17 +48,19 @@ class Erro:
 
 def _linhas_sem_codigo(texto):
     """Linhas do texto com os blocos de código esvaziados (mantém a numeração)."""
-    saida, dentro = [], False
+    saida, cerca = [], None
     for linha in texto.split('\n'):
-        if linha.lstrip().startswith('```'):
-            dentro = not dentro
+        m = re.match(r'^\s*(`{3,}|~{3,})', linha)
+        if m and (cerca is None or m.group(1)[0] == cerca):
+            cerca = m.group(1)[0] if cerca is None else None
             saida.append('')
         else:
-            saida.append('' if dentro else linha)
+            saida.append('' if cerca else linha)
     return saida
 
 
 def _slug(titulo):
+    titulo = RE_LINK.sub(lambda m: m.group(1), titulo)
     titulo = re.sub(r'[^\w\- ]', '', titulo.strip().lower())
     return titulo.replace(' ', '-')
 
@@ -104,9 +106,11 @@ def _escopo(raiz):
     vistos = []
     for p in sorted((raiz / CK).rglob('*.md')) if (raiz / CK).is_dir() else []:
         rel = _rel(raiz, p)
+        if p.name.startswith('._'):
+            continue
         vistos.append((rel, not rel.startswith(SO_LINKS)))
     for pasta in ('docs/rev_nov26', 'docs/referencia'):
-        vistos += [(_rel(raiz, p), False) for p in sorted((raiz / pasta).glob('*.md'))]
+        vistos += [(_rel(raiz, p), False) for p in sorted((raiz / pasta).glob('*.md')) if not p.name.startswith('._')]
     skills = raiz / '.github/skills'
     vistos += [(_rel(raiz, p), True) for p in sorted(skills.rglob('SKILL.md'))] if skills.is_dir() else []
     return vistos

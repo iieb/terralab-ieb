@@ -10,6 +10,7 @@ from __future__ import annotations
 import argparse
 import re
 import sys
+from urllib.parse import unquote
 from datetime import date
 from pathlib import Path
 
@@ -19,7 +20,7 @@ if __package__ in (None, ''):
 from ferramentas.conhecimento_indice import gerar_indice  # noqa: E402
 from ferramentas.conhecimento_leitura import (  # noqa: E402
     ALCANCES, CK, FORNECEDOR, INDEX, MAX_BYTES, MAX_LINHAS, MAX_SKILL, OBRIGATORIOS, RE_CITA, RE_DEF_G,
-    RE_DEF_PC, RE_LINK, RE_NOME, SEM_TAMANHO, SKILL_ORIGEM, STATUS, STUB, TIPOS, Erro, _ancoras,
+    RE_DEF_PC, RE_LINK, RE_NOME, SEM_TAMANHO, SKILL_ORIGEM, STATUS, STUB, TIPOS, VAZIO, Erro, _ancoras,
     _escopo, _frontmatter, _ler_decisao, _linhas_sem_codigo, _lista_ids, _rastreados_git, _rel,
 )
 
@@ -28,7 +29,8 @@ __all__ = ['Erro', 'gerar_indice', 'main', 'verificar']
 
 
 def _verificar_decisao(d, todas, erros):
-    arq, c, ln = d['arquivo'], d['campos'], d['linhas']
+    arq, ln = d['arquivo'], d['linhas']
+    c = {k: v for k, v in d['campos'].items() if v.strip() not in VAZIO}
 
     def erro(msg, campo=None):
         erros.append(Erro(arq, ln.get(campo, 1), msg))
@@ -86,20 +88,20 @@ def verificar(raiz, rastreados=None):
     textos = {rel: (raiz / rel).read_text(encoding='utf-8') for rel, _ in escopo}
     erros = []
 
-    decisoes, ids = {}, {}
-    for rel in textos:
+    decisoes, ids, lidas = {}, {}, []
+    for rel in sorted(textos):
         if rel.startswith(f'{CK}/decisoes/'):
             d = _ler_decisao(rel, textos[rel])
+            lidas.append(d)
             if d['id'] in decisoes:
                 erros.append(Erro(rel, 1, f'{d["id"]} duplicado (também em {decisoes[d["id"]]["arquivo"]})'))
             elif d['id']:
                 decisoes[d['id']] = d
-    for d in sorted(decisoes.values(), key=lambda x: x['arquivo']):
-        _verificar_decisao(d, decisoes, erros)
-    for rel in textos:
-        if rel.startswith(f'{CK}/decisoes/') and not RE_NOME.match(rel.rsplit('/', 1)[-1]):
-            if all(d['arquivo'] != rel for d in decisoes.values()):
-                erros.append(Erro(rel, 1, 'nome fora do padrão <ID>-<slug>.md'))
+    for d in lidas:
+        if d['id']:
+            _verificar_decisao(d, decisoes, erros)
+        else:
+            erros.append(Erro(d['arquivo'], 1, 'nome fora do padrão <ID>-<slug>.md e sem campo ID'))
     existentes = {'DEC': set(decisoes)}
     for tipo, regex in (('G', RE_DEF_G), ('PC', RE_DEF_PC)):
         existentes[tipo] = set()
@@ -139,6 +141,7 @@ def _verificar_links(raiz, rel, texto, completo, rastreados, textos, erros):
             if re.match(r'^[a-z][a-z0-9+.-]*:', alvo):
                 continue
             caminho, _, ancora = alvo.partition('#')
+            caminho, ancora = unquote(caminho), unquote(ancora)
             if caminho:
                 destino = (origem / caminho).resolve()
                 try:
@@ -150,7 +153,8 @@ def _verificar_links(raiz, rel, texto, completo, rastreados, textos, erros):
                     erros.append(Erro(rel, n, f'link para arquivo inexistente: {alvo}'))
                     continue
                 if destino.is_dir():
-                    ok = any(p.startswith(alvo_rel.rstrip('/') + '/') for p in rastreados)
+                    prefixo = '' if alvo_rel == '.' else alvo_rel.rstrip('/') + '/'
+                    ok = any(p.startswith(prefixo) for p in rastreados)
                 else:
                     ok = alvo_rel in rastreados
                 if not ok:
@@ -164,7 +168,8 @@ def _verificar_links(raiz, rel, texto, completo, rastreados, textos, erros):
                     erros.append(Erro(rel, n, f'âncora inexistente: #{ancora} em {alvo_rel}'))
             nome = alvo_rel.rsplit('/', 1)[-1]
             mid = RE_NOME.match(nome)
-            if completo and mid and alvo_rel.startswith(f'{CK}/decisoes/') and mid.group(1) not in rotulo:
+            cita = mid and re.search(rf'(?<![\w-]){re.escape(mid.group(1))}(?!\w)', rotulo)
+            if completo and mid and alvo_rel.startswith(f'{CK}/decisoes/') and not cita:
                 erros.append(Erro(rel, n, f'link para decisão sem o ID {mid.group(1)} no texto'))
 
 

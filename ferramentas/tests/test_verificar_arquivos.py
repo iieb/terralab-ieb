@@ -33,6 +33,19 @@ class Regra5Links(BaseTeste):
         self.assertErro('âncora', GLOS)
         self.assertEqual(2, len([e for e in self.erros() if 'âncora' in e.mensagem]))
 
+    def test_cerca_com_til_ignorada(self):
+        self.escrever(GLOS, glossario('~~~\nDEC-99 [x](nada.md)\n~~~'))
+        self.assertSemErros()
+
+    def test_percent_encoding_e_titulo_com_link(self):
+        self.escrever(f'{CK}/CONVENCOES.md', '# Convenções\n\n## Decisão\n\n## Ver [o índice](INDEX.md)\n')
+        self.escrever(GLOS, glossario('[x](../CONVENCOES.md#decis%C3%A3o) [y](../CONVENCOES.md#ver-o-índice)'))
+        self.assertSemErros()
+
+    def test_link_para_a_raiz_do_repositorio(self):
+        self.escrever(GLOS, glossario('[raiz](../../../)'))
+        self.assertSemErros()
+
     def test_links_externos_e_ancora_local_valida(self):
         self.escrever(GLOS, glossario('[a](https://exemplo.org) [b](mailto:x@y.z) [c](#g-meta--meta)'))
         self.assertSemErros()
@@ -56,6 +69,10 @@ class Regra6Tamanho(BaseTeste):
     def test_skill_com_mais_de_160_linhas(self):
         self.escrever(SKILL_PATH, SKILL + 'linha\n' * 160)
         self.assertErro('160', SKILL_PATH)
+
+    def test_levantamento_isento_de_tamanho(self):
+        self.escrever(f'{CK}/levantamento/bloco-a.md', '# Bloco A\n\n' + 'linha\n' * 451)
+        self.assertSemErros()
 
     def test_referencia_isenta_de_tamanho(self):
         self.escrever('docs/referencia/grande.md', '# Grande\n\n' + 'x' * 30000 + '\n')
@@ -90,6 +107,10 @@ class Regra9Rastreio(BaseTeste):
         self.escrever(f'{CK}/levantamento/solto.md', '# Solto\n', rastrear=False)
         self.atualizar_indice()
         self.assertErro('rastreado', f'{CK}/levantamento/solto.md')
+
+    def test_arquivo_appledouble_ignorado(self):
+        (self.raiz / f'{CK}/._INDEX.md').write_bytes(b'\x00\x05\x16\x07\xff\xfe')
+        self.assertSemErros()
 
     def test_md_fora_do_escopo_nao_conta(self):
         self.escrever('docs/smoke/x.md', '# X\n', rastrear=False)

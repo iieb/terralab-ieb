@@ -32,6 +32,13 @@ class Regra2Unicos(BaseTeste):
         self.atualizar_indice()
         self.assertErro('duplicado')
 
+    def test_duplicadas_sao_todas_verificadas(self):
+        self.escrever(f'{CK}/decisoes/DEC-15-copia.md', decisao(campos={'Tipo': 'xx'}))
+        self.escrever(D15, decisao(campos={'Status': 'yy'}))
+        self.atualizar_indice()
+        self.assertErro('Tipo inválido', f'{CK}/decisoes/DEC-15-copia.md')
+        self.assertErro('Status inválido', D15)
+
     def test_termo_duplicado(self):
         self.escrever(f'{CK}/glossario/outro.md', '# Outro\n\n### G-META — Meta de novo\n')
         self.atualizar_indice()
@@ -74,6 +81,13 @@ class Regra3Cabecalho(BaseTeste):
         self.escrever(D15, decisao(remover=('Aprovada por',)))
         self.assertErro('Aprovada por', D15)
 
+    def test_aprovador_ou_data_com_travessao_contam_como_ausentes(self):
+        self.escrever(D15, decisao(campos={'Aprovada por': '—'}))
+        self.assertErro('exige o campo Aprovada por', D15)
+        self.escrever(D15, decisao(campos={'Data': '—', 'Origem': '-'}))
+        self.assertErro('exige o campo Data', D15)
+        self.assertErro('campo obrigatório ausente: Origem', D15)
+
     def test_a_confirmar_dispensa_data_e_aprovador(self):
         self.escrever(D15, decisao(campos={'Status': 'a confirmar'}, remover=('Data', 'Aprovada por')))
         self.assertSemErros()
@@ -96,7 +110,7 @@ class Regra3Cabecalho(BaseTeste):
 
     def test_substitui_id_inexistente(self):
         self.escrever(D16, decisao('DEC-16', 'outra', campos={'Substitui': 'DEC-40'}))
-        self.assertErro('DEC-40', D16)
+        self.assertErro('Substitui cita decisão inexistente: DEC-40', D16)
 
     def test_secao_historico_obrigatoria(self):
         self.escrever(D15, decisao(secoes=('Decisão',)))
@@ -131,6 +145,13 @@ class Regra4Citacoes(BaseTeste):
         self.assertErro('DEC-15', GLOS)
         self.escrever(GLOS, '# Glossário\n\n### G-META — Meta\n\nVer [DEC-15](../decisoes/DEC-15-regra.md).\n')
         self.assertSemErros()
+
+    def test_id_do_link_comparado_com_limite_de_palavra(self):
+        self.escrever(f'{CK}/decisoes/D1-pessoas.md', decisao('D1'))
+        self.escrever(f'{CK}/decisoes/D10-outra.md', decisao('D10'))
+        self.atualizar_indice()
+        self.escrever(GLOS, '# Glossário\n\n### G-META — Meta\n\n[D10](../decisoes/D1-pessoas.md)\n')
+        self.assertErro('sem o ID D1 no texto', GLOS)
 
     def test_skill_tambem_tem_citacoes_verificadas(self):
         self.escrever('.github/skills/gestao-indicadores/SKILL.md',
