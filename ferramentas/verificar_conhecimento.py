@@ -224,6 +224,8 @@ def _verificar_stub(raiz, erros):
         rel = _rel(raiz, pasta)
         if not pasta.exists():
             erros.append(Erro(rel, 1, 'symlink da skill quebrado'))
+        elif not origem.is_file():
+            erros.append(Erro(rel, 1, f'symlink aponta para a pasta certa, mas falta {SKILL_ORIGEM}'))
         elif pasta.resolve() != pasta_origem.resolve():
             erros.append(Erro(rel, 1, f'symlink da skill aponta para outro destino: {pasta.resolve()}'))
         return
