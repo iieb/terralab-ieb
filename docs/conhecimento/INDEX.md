@@ -99,6 +99,14 @@ Comece por [CONVENCOES.md](CONVENCOES.md). Numa tarefa, carregue a skill, este �
 - [planos.md](glossario/planos.md) — Glossário — planos territoriais
 - [territorio.md](glossario/territorio.md) — Glossário — território e área
 
+## Mapa conceito → código
+
+- [area-hectares.md](mapa/area-hectares.md) — Ficha-piloto — Área (hectares)
+- [ficha-modelo.md](mapa/ficha-modelo.md) — Ficha de indicador — modelo
+- [pessoas.md](mapa/pessoas.md) — Ficha-piloto — Pessoas (participações)
+- [planos.md](mapa/planos.md) — Ficha-piloto — Planos
+- [registro-dicionario.md](mapa/registro-dicionario.md) — Dicionário do registro de atividade
+
 ## Levantamento (registro de origem, não normativo)
 
 - [bloco-a-usos.md](levantamento/bloco-a-usos.md) — Levantamento — Bloco A: usos e usuários
