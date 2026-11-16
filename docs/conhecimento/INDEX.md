@@ -107,6 +107,10 @@ Comece por [CONVENCOES.md](CONVENCOES.md). Numa tarefa, carregue a skill, este �
 - [planos.md](mapa/planos.md) — Ficha-piloto — Planos
 - [registro-dicionario.md](mapa/registro-dicionario.md) — Dicionário do registro de atividade
 
+## Perguntas de competência
+
+- [perguntas-competencia.md](perguntas/perguntas-competencia.md) — Perguntas de competência
+
 ## Levantamento (registro de origem, não normativo)
 
 - [bloco-a-usos.md](levantamento/bloco-a-usos.md) — Levantamento — Bloco A: usos e usuários
