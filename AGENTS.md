@@ -10,7 +10,9 @@ Guia de operação para agentes de IA (Claude Code, Copilot, Codex, Hermes, mode
   `docker exec -w /app/src terralab-ieb-django-1 python manage.py test ieb.tests --noinput`
 - **Verificador da base de conhecimento** (PRs que tocam `docs/`, `.github/skills/` ou `ferramentas/`):
   `python3 ferramentas/verificar_conhecimento.py --indice` e `python3 -m unittest discover -s ferramentas/tests -t .`
-- **Container:** projeto roda via Docker Compose (sem bind mount). Sync de código (no macOS, sem os atributos estendidos que fazem o `docker cp` falhar):
+- **Container:** projeto roda via Docker Compose (sem bind mount). Sync de código:
+  `tar --exclude=__pycache__ -cf - src | docker cp - terralab-ieb-django-1:/app/`
+  No macOS, o tar precisa deixar de fora os atributos estendidos, que fazem o `docker cp` falhar (`lsetxattr com.apple.macl`):
   `COPYFILE_DISABLE=1 tar --no-xattrs --no-mac-metadata --exclude=__pycache__ -cf - src | docker cp - terralab-ieb-django-1:/app/`
   Após sync: limpar `__pycache__` e restart do container.
 - **Verificar no repo real, nunca assumir.** Estado real > suposição. Diagnóstico direto no servidor quando aplicável.
