@@ -8,6 +8,7 @@ Comece por [CONVENCOES.md](CONVENCOES.md). Numa tarefa, carregue a skill, este �
 
 - [CONVENCOES.md](CONVENCOES.md) — Convenções da base de conhecimento
 - [impacto-fase2.md](impacto-fase2.md) — Impacto das decisões no plano da Fase 2
+- [relacoes.md](relacoes.md) — Relações entre entidades
 
 ## Decisões
 
@@ -87,6 +88,16 @@ Comece por [CONVENCOES.md](CONVENCOES.md). Numa tarefa, carregue a skill, este �
 
 - [D9](decisoes/D9-territorio-do-registro.md) — Território do registro — sistema
 - [DEC-2](decisoes/DEC-2-meta-data-inicio.md) — Meta.data_inicio — sistema
+
+## Glossário
+
+- [ciclo.md](glossario/ciclo.md) — Glossário — ciclo do registro e do reporte
+- [estrutura.md](glossario/estrutura.md) — Glossário — estrutura do projeto
+- [metas.md](glossario/metas.md) — Glossário — indicadores, metas e apuração
+- [organizacoes.md](glossario/organizacoes.md) — Glossário — organizações, parcerias e financiadores
+- [pessoas.md](glossario/pessoas.md) — Glossário — pessoas, papéis e participação
+- [planos.md](glossario/planos.md) — Glossário — planos territoriais
+- [territorio.md](glossario/territorio.md) — Glossário — território e área
 
 ## Levantamento (registro de origem, não normativo)
 
