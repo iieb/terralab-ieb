@@ -4,7 +4,15 @@ from __future__ import annotations
 from pathlib import Path
 from urllib.parse import quote
 
-from ferramentas.conhecimento_leitura import CK, SECOES, STATUS, _chave_id, _ler_decisao, _titulo
+from ferramentas.conhecimento_leitura import (
+    CK, RE_DEF_G, RE_DEF_PC, SECOES, STATUS, _chave_id, _ler_decisao, _linhas_sem_codigo, _titulo,
+)
+
+
+def _ids_definidos(texto):
+    """IDs G-* e PC-* definidos em títulos, para o INDEX dizer onde achar cada um."""
+    ids = [m.group(1) for linha in _linhas_sem_codigo(texto) for r in (RE_DEF_G, RE_DEF_PC) if (m := r.match(linha))]
+    return f' — IDs: {", ".join(ids)}' if ids else ''
 
 
 def gerar_indice(raiz):
@@ -23,7 +31,7 @@ def gerar_indice(raiz):
     def lista(pasta, prefixo):
         arquivos = sorted(p for p in pasta.rglob('*.md') if not p.name.startswith('._')) if pasta.is_dir() else []
         return [f'- [{p.name}]({quote(prefixo + p.relative_to(pasta).as_posix())}) — {_titulo(ler(p))}'
-                for p in arquivos]
+                f'{_ids_definidos(ler(p))}' for p in arquivos]
 
     secao('Geral', [f'- [{p.name}]({quote(p.name)}) — {_titulo(ler(p))}'
                     for p in sorted(ck.glob('*.md')) if p.name != 'INDEX.md' and not p.name.startswith('._')])

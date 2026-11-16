@@ -92,13 +92,13 @@ Comece por [CONVENCOES.md](CONVENCOES.md). Numa tarefa, carregue a skill, este �
 
 ## Glossário
 
-- [ciclo.md](glossario/ciclo.md) — Glossário — ciclo do registro e do reporte
-- [estrutura.md](glossario/estrutura.md) — Glossário — estrutura do projeto
-- [metas.md](glossario/metas.md) — Glossário — indicadores, metas e apuração
-- [organizacoes.md](glossario/organizacoes.md) — Glossário — organizações, parcerias e financiadores
-- [pessoas.md](glossario/pessoas.md) — Glossário — pessoas, papéis e participação
-- [planos.md](glossario/planos.md) — Glossário — planos territoriais
-- [territorio.md](glossario/territorio.md) — Glossário — território e área
+- [ciclo.md](glossario/ciclo.md) — Glossário — ciclo do registro e do reporte — IDs: G-RASCUNHO, G-FINALIZADO, G-VALIDADO, G-PERIODO-DE-REPORTE, G-REPORTADO
+- [estrutura.md](glossario/estrutura.md) — Glossário — estrutura do projeto — IDs: G-PROGRAMA, G-PROJETO, G-SUBPROJETO, G-COMPONENTE, G-ATIVIDADE, G-SUBATIVIDADE, G-REGISTRO, G-SATELITE, G-EIXO-TEMATICO, G-AREA-TEMATICA
+- [metas.md](glossario/metas.md) — Glossário — indicadores, metas e apuração — IDs: G-PORTFOLIO, G-INDICADOR, G-INDICADOR-FINANCIADOR, G-EQUIVALENCIA, G-META, G-PLANO-DE-METAS, G-LINHA-DE-BASE, G-REALIZADO, G-PERCENTUAL, G-PERIODO, G-VIGENCIA, G-DATA-DO-REGISTRO, G-DATA-DO-FATO
+- [organizacoes.md](glossario/organizacoes.md) — Glossário — organizações, parcerias e financiadores — IDs: G-ORGANIZACAO, G-INSTITUICAO, G-OI, G-ORGANIZACAO-ENVOLVIDA, G-PARCERIA, G-FINANCIADOR
+- [pessoas.md](glossario/pessoas.md) — Glossário — pessoas, papéis e participação — IDs: G-PESSOA-DA-EQUIPE, G-ASSESSOR, G-COORDENADOR, G-PARTICIPACAO, G-IEB-PART
+- [planos.md](glossario/planos.md) — Glossário — planos territoriais — IDs: G-PLANO, G-TRANSICAO-DE-PLANO, G-TIPO-DE-RELACAO
+- [territorio.md](glossario/territorio.md) — Glossário — território e área — IDs: G-LOCAL-DA-ATIVIDADE, G-TERRITORIO-ALCANCADO, G-AREA-HERDADA, G-AREA-DE-INTERVENCAO
 
 ## Mapa conceito → código
 
@@ -110,7 +110,7 @@ Comece por [CONVENCOES.md](CONVENCOES.md). Numa tarefa, carregue a skill, este �
 
 ## Perguntas de competência
 
-- [perguntas-competencia.md](perguntas/perguntas-competencia.md) — Perguntas de competência
+- [perguntas-competencia.md](perguntas/perguntas-competencia.md) — Perguntas de competência — IDs: PC-01, PC-02, PC-03, PC-04, PC-05, PC-06, PC-07, PC-08, PC-09, PC-10, PC-11, PC-12
 
 ## Levantamento (registro de origem, não normativo)
 

@@ -170,6 +170,11 @@ class Indice(BaseTeste):
         self.atualizar_indice()
         self.assertSemErros()
 
+    def test_indice_lista_os_ids_definidos_em_cada_arquivo(self):
+        texto = gerar_indice(self.raiz)
+        self.assertIn('(glossario/metas.md) — Glossário — metas — IDs: G-META', texto)
+        self.assertIn('— IDs: PC-01', texto)
+
     def test_indice_e_estavel(self):
         self.assertEqual((self.raiz / f'{CK}/INDEX.md').read_text(encoding='utf-8'), gerar_indice(self.raiz))
 

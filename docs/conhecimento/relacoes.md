@@ -37,7 +37,7 @@ Uma linha por relação. As entidades são termos do [glossário](INDEX.md#gloss
 |---|---|---|---|---|---|---|
 | G-PESSOA-DA-EQUIPE | atua em | G-PROJETO | N:N | — | existe (`EquipeProjeto`) | DEC-32 |
 | G-PESSOA-DA-EQUIPE | tem papel no projeto | G-ASSESSOR, G-COORDENADOR | N:N | — | planejado | DEC-40 |
-| G-PESSOA-DA-EQUIPE | é usuário | conta do sistema | 0..1 | não | existe (`MembroEquipe`); ligação a avaliar | DEC-32 |
+| G-PESSOA-DA-EQUIPE | é usuário por | conta do sistema | 0..N (cada conta liga a no máximo uma pessoa) | não | existe (`MembroEquipe`: conta 1:1, pessoa 1:N); mudar o limite é proposta, ligação a avaliar | DEC-32 |
 | G-REGISTRO | é validado por | G-COORDENADOR | N:0..1 | não (até a validação existir) | planejado | DEC-39 |
 | G-REGISTRO | conta | G-PARTICIPACAO | 1:N | — | existe (total por registro) | [D1a](decisoes/D1a-pessoas.md), DEC-25 |
 
