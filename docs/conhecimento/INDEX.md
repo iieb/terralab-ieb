@@ -7,6 +7,7 @@ Comece por [CONVENCOES.md](CONVENCOES.md). Numa tarefa, carregue a skill, este �
 ## Geral
 
 - [CONVENCOES.md](CONVENCOES.md) — Convenções da base de conhecimento
+- [impacto-fase2.md](impacto-fase2.md) — Impacto das decisões no plano da Fase 2
 
 ## Decisões
 
