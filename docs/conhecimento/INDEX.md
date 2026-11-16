@@ -7,7 +7,7 @@ Comece por [CONVENCOES.md](CONVENCOES.md). Numa tarefa, carregue a skill, este �
 ## Geral
 
 - [CONVENCOES.md](CONVENCOES.md) — Convenções da base de conhecimento
-- [arquitetura.md](arquitetura.md) — Arquitetura do conhecimento — indicadores, planejamento e execução
+- [arquitetura.md](arquitetura.md) — Arquitetura do conhecimento — Terralab-IEB
 - [impacto-fase2.md](impacto-fase2.md) — Impacto das decisões no plano da Fase 2
 - [relacoes.md](relacoes.md) — Relações entre entidades
 
