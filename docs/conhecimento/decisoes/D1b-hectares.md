@@ -17,3 +17,4 @@ Contam **territórios distintos tocados, sem repetição** entre atividades e se
 ## Histórico
 
 - 2026-11-12 — aprovada pelo gestor na revisão da fase 1.
+- 2026-11-13 — o trecho de sobreposição fica adiado pela DEC-5. Por enquanto, áreas listadas que se sobrepõem são somadas integralmente (bloco F, F-G8). Complemento na DEC-16.

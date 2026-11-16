@@ -17,3 +17,4 @@ Rascunho **não** altera o catálogo; só a finalização.
 ## Histórico
 
 - 2026-11-12 — aprovada pelo gestor na revisão da fase 1.
+- 2026-11-14 — complemento: a situação do plano no catálogo passa a mudar na validação; até a validação existir, muda na finalização (bloco J, Q3; DEC-39).

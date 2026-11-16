@@ -17,3 +17,4 @@ Fora desta fase; "distinto" = identidade do território. Documentado em C2.
 ## Histórico
 
 - 2026-11-12 — aprovada pelo gestor no plano da fase 2.
+- 2026-11-13 — complemento: o adiamento continua; a sobreposição geográfica entre TI e UC é um problema diferente da dupla contagem do mesmo território (bloco E, E6). Por enquanto, áreas distintas que se sobrepõem são somadas integralmente, como questão futura (bloco F, F-G8).

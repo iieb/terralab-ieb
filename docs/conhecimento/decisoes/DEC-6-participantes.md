@@ -17,3 +17,4 @@ Coexistem: `IEB-PART` (participantes de toda atividade) e indicadores específic
 ## Histórico
 
 - 2026-11-12 — aprovada pelo gestor no plano da fase 2.
+- 2026-11-13 — complemento: o IEB-PART é exceção explícita à DEC-24 (bloco E, E5).

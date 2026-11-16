@@ -2,13 +2,13 @@
 
 - ID: DEC-2
 - Tipo: domínio
-- Status: aprovada
+- Status: substituída
 - Data: 2026-11-12
 - Aprovada por: Eduardo (gestor)
 - Origem: fase 2, §1 "Decisões do gestor", texto literal fixado no commit `c73754b` (`docs/rev_nov26/fase2-plano.md`)
 - Alcance: sistema
 - Substitui: —
-- Substituída por: —
+- Substituída por: DEC-19
 
 ## Decisão
 
@@ -17,3 +17,4 @@ Permanece opcional; nenhum dado é alterado. Metas sem `data_inicio` contam até
 ## Histórico
 
 - 2026-11-12 — aprovada pelo gestor no plano da fase 2.
+- 2026-11-13 — substituída pela DEC-19 no levantamento da #62.

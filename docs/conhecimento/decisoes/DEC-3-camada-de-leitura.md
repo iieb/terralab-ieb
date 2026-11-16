@@ -17,3 +17,4 @@ Tabela `leitura_realizado` mantida por Python (`apuracao`) + views SQL finas no 
 ## Histórico
 
 - 2026-11-12 — aprovada pelo gestor no plano da fase 2.
+- 2026-11-14 — complemento: a camada de leitura expõe dois números, realizado finalizado e realizado validado (bloco H, H-a; DEC-39).

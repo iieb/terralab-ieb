@@ -21,7 +21,6 @@ Comece por [CONVENCOES.md](CONVENCOES.md). Numa tarefa, carregue a skill, este �
 - [D6](decisoes/D6-financiadores.md) — Financiadores — sistema
 - [D7](decisoes/D7-dominio-indigena-saude-educacao.md) — Domínio indígena / saúde / educação — sistema
 - [D8](decisoes/D8-banco.md) — Banco — sistema
-- [D9](decisoes/D9-territorio-do-registro.md) — Território do registro — sistema
 - [D10](decisoes/D10-fonte-territorial.md) — Fonte territorial — sistema
 - [D12](decisoes/D12-exclusao-fisica.md) — Exclusão física — sistema
 - [D13](decisoes/D13-sequencia.md) — Sequência — processo
@@ -29,7 +28,6 @@ Comece por [CONVENCOES.md](CONVENCOES.md). Numa tarefa, carregue a skill, este �
 - [D15](decisoes/D15-consultor-de-dashboards.md) — Consultor de dashboards — processo
 - [D16](decisoes/D16-financeiro.md) — Financeiro — sistema
 - [DEC-1](decisoes/DEC-1-apuracao-de-planos.md) — Apuração de planos (D2) — sistema
-- [DEC-2](decisoes/DEC-2-meta-data-inicio.md) — Meta.data_inicio — sistema
 - [DEC-3](decisoes/DEC-3-camada-de-leitura.md) — Camada de leitura — sistema
 - [DEC-4](decisoes/DEC-4-apresentacao-moore-teste-parcerias-script.md) — apresentacao_moore, teste_parcerias, script.js — sistema
 - [DEC-5](decisoes/DEC-5-sobreposicao-ti-uc.md) — Sobreposição TI/UC — sistema
@@ -42,10 +40,52 @@ Comece por [CONVENCOES.md](CONVENCOES.md). Numa tarefa, carregue a skill, este �
 - [DEC-12](decisoes/DEC-12-consistencia-da-camada-de-leitura.md) — Consistência da camada de leitura — sistema
 - [DEC-13](decisoes/DEC-13-validacao-e-avanco.md) — Validação e avanço — processo
 - [DEC-14](decisoes/DEC-14-continuidade-do-trabalho.md) — Continuidade do trabalho — processo
+- [DEC-15](decisoes/DEC-15-local-da-atividade-e-territorio.md) — Local da atividade (vários) × território alcançado — sistema
+- [DEC-16](decisoes/DEC-16-territorios-hectares-e-tipos-de-area.md) — Territórios, hectares e ações; tipos de indicador de área — sistema + proposta institucional
+- [DEC-17](decisoes/DEC-17-organizacoes-envolvidas.md) — Organizações envolvidas — sistema + proposta institucional
+- [DEC-18](decisoes/DEC-18-percentual-entre-base-e-meta.md) — Percentual = avanço entre linha de base e meta — sistema + proposta institucional
+- [DEC-19](decisoes/DEC-19-periodo-do-projeto-e-data-do-fato.md) — Período pertence ao Projeto; data do fato é o início da atividade — sistema
+- [DEC-20](decisoes/DEC-20-mudanca-historica.md) — Mudança histórica sem foto da época — sistema
+- [DEC-21](decisoes/DEC-21-equivalencias-versionaveis.md) — Equivalências: visão IEB e visão do financiador — sistema + proposta institucional
+- [DEC-22](decisoes/DEC-22-coerencia-da-hierarquia.md) — Coerência da hierarquia projeto → componente → atividade — sistema
+- [DEC-23](decisoes/DEC-23-contagem-por-ocorrencia.md) — Contagem por ocorrência sem regra geral — sistema + proposta institucional
+- [DEC-24](decisoes/DEC-24-portfolio-sem-meta.md) — Portfólio sem Meta — sistema
+- [DEC-28](decisoes/DEC-28-relatorio-como-apoio.md) — Relatório é apoio à coordenação, não entrega automática — sistema
+- [DEC-30](decisoes/DEC-30-planos-na-issue.md) — Planos vivem na issue — processo
+- [DEC-31](decisoes/DEC-31-fluxo-de-repositorios.md) — Fluxo entre repositórios — processo
+- [DEC-32](decisoes/DEC-32-pessoa-no-projeto.md) — Pessoa no projeto — sistema
+- [DEC-33](decisoes/DEC-33-organizacao-com-papel.md) — Organização com papel — sistema + proposta institucional
+- [DEC-34](decisoes/DEC-34-subprojeto.md) — Subprojeto — sistema
+- [DEC-35](decisoes/DEC-35-eixos-tematicos-e-areas-tematicas.md) — Eixos temáticos ≠ áreas temáticas — sistema + proposta institucional
+- [DEC-36](decisoes/DEC-36-conteudo-minimo-da-ficha.md) — Conteúdo mínimo da ficha de indicador — sistema
+- [DEC-37](decisoes/DEC-37-plano-de-metas-versionado.md) — Plano de metas versionado — sistema
+- [DEC-38](decisoes/DEC-38-periodo-de-reporte-e-copia.md) — Período de reporte e cópia do reportado — sistema
+- [DEC-39](decisoes/DEC-39-ciclo-de-validacao.md) — Ciclo de validação — sistema
+- [DEC-40](decisoes/DEC-40-papeis-por-projeto-e-visibilidade.md) — Papéis por projeto e visibilidade — sistema
+- [DEC-41](decisoes/DEC-41-dados-pessoais-e-ia.md) — Dados pessoais e IA — sistema
+- [DEC-42](decisoes/DEC-42-recortes-territoriais.md) — Recortes territoriais — sistema
+- [DEC-43](decisoes/DEC-43-responsabilidades-e-prazos.md) — Responsabilidades e prazos do ciclo — processo
+- [DEC-45](decisoes/DEC-45-publicos-e-escopo.md) — Públicos e escopo do produto — processo
+- [DEC-46](decisoes/DEC-46-planilha-modelo-e-importador.md) — Planilha-modelo genérica e importador — sistema
+- [DEC-47](decisoes/DEC-47-conhecimento-externo-e-rag.md) — Conhecimento externo e RAG — processo
+- [DEC-48](decisoes/DEC-48-formato-das-rodadas.md) — Formato das rodadas e autoria nos levantamentos — processo
+
+### A confirmar
+
+- [DEC-25](decisoes/DEC-25-participantes-de-eventos-e-pessoas.md) — Participantes de eventos × Pessoas — sistema
+- [DEC-44](decisoes/DEC-44-versao-da-definicao-de-indicador.md) — Versão da definição de indicador — sistema + proposta institucional
 
 ### Adiadas
 
 - [D11](decisoes/D11-organizacoes.md) — Organizações — sistema
+- [DEC-26](decisoes/DEC-26-objetivos.md) — Objetivos dependem do financiador — sistema
+- [DEC-27](decisoes/DEC-27-regras-por-financiador.md) — Regras específicas por financiador — sistema
+- [DEC-29](decisoes/DEC-29-metas-por-ano.md) — Controle de metas por ano — sistema
+
+### Substituídas
+
+- [D9](decisoes/D9-territorio-do-registro.md) — Território do registro — sistema
+- [DEC-2](decisoes/DEC-2-meta-data-inicio.md) — Meta.data_inicio — sistema
 
 ## Levantamento (registro de origem, não normativo)
 
