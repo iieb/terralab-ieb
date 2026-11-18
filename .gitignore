@@ -49,3 +49,5 @@ scripts/*
 # ...exceto scripts de monitoramento versionados (Issue #58)
 !scripts/check_tls_expiry.py
 !scripts/check_certbot_container.sh
+# ...e os scripts do P0/P1 (transistir/terralab-ieb#60)
+!docker/scripts/

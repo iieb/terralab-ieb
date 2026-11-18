@@ -1,6 +1,6 @@
 # Levantamento — Bloco L: revisão do PR transistir/terralab-ieb#64
 
-Status: **respostas do gestor, 18/11/2026**. PR transistir/terralab-ieb#64; issues transistir/terralab-ieb#60, transistir/terralab-ieb#63, transistir/terralab-ieb#65, transistir/terralab-ieb#67 e transistir/terralab-ieb#70.
+Status: **respostas do gestor, 18/11/2026**. PR transistir/terralab-ieb#64; issues transistir/terralab-ieb#60, transistir/terralab-ieb#63, transistir/terralab-ieb#65, transistir/terralab-ieb#67, transistir/terralab-ieb#70 e transistir/terralab-ieb#75.
 
 **Origem:** em 17/11 e 18/11, a revisão do PR transistir/terralab-ieb#64 no `transistir` bloqueou o merge por política de repositório, e foram abertas as issues transistir/terralab-ieb#65 a transistir/terralab-ieb#72, mais o roadmap da transistir/terralab-ieb#67. O assistente conferiu cada ponto no código, nos documentos e no GitHub, sem acessar produção. Nesta rodada, a pedido do gestor, as perguntas vieram com contexto e sem recomendação do assistente; a DEC-48 continua valendo (L23). A resposta do gestor está registrada literalmente. O texto em itálico é contexto do assistente, não resposta do gestor.
 
@@ -56,11 +56,16 @@ Status: **respostas do gestor, 18/11/2026**. PR transistir/terralab-ieb#64; issu
 | L29 | *Revisão independente: a frase da DEC-16 "A Fase 2 garante que as análises respeitem isso" assumiria um escopo que a L12 deixou para a rodada. A L14 revisou a L12 ("com garantia que analises sejam feitas de maneira correta").* Manter, reescrever ou tirar? | "B4 b" (a apuração da Fase 2 segue o modo do indicador; os detalhes de cada indicador ficam para a rodada) |
 | L30 | *Revisão independente: as fichas `mapa/pessoas.md` e `mapa/area-hectares.md` não refletem os complementos de 18/11 (§9, item 5).* Atualizar neste PR? | Sobre a divergência de período: "nao entendi pq na segunda parte fica de fora e ta sem aviso". *Explicado: a seção de divergências descreve o código de hoje; a redação passou a dizer isso.* Resposta: "1 sim, 2 a" (atualizar neste PR) |
 | L31 | *Revisão independente: o "Em aberto" da DEC-18 (e da DEC-36), "se o realizado conta só entregas novas ou o acumulado com a base", não remete ao complemento de 18/11.* Acrescentar remissão? | "B6a a, mas pode tirar o provisoriamente, o realizado é o executado dentro do periodo do projeto então nao soma a linha de base". *O item sai do "Em aberto" da DEC-18 e da DEC-36, com registro no Histórico; a fórmula do percentual segue provisória.* Confirmação: "aprovo". *"Período do projeto" segue a DEC-19: desde o início da vigência, ou da `data_inicio` da meta.* Cópias na DEC-38 e no bloco F: "B6b b" (ficam como estão) |
+| L32 | *Depois do merge de epassarojr/terralab-ieb#7, o revisor do `transistir` pediu no transistir/terralab-ieb#64 que a resolução do `.gitignore` seja a soma de três partes, incluindo `!docker/scripts/`, para não conflitar com a transistir/terralab-ieb#72. A linha é redundante (`scripts/*` só alcança a raiz), mas inofensiva.* Acrescentar agora, manter sem ela ou esperar a transistir/terralab-ieb#72? | "a" (acrescentar agora) |
+| L33 | *O revisor do `transistir` descreveu a regra de fechamento de issues do `transistir` no comentário https://github.com/transistir/terralab-ieb/issues/65#issuecomment-6988347398 e esperava vê-la na DEC-31.* Apontar para o comentário, copiar a regra ou não mexer? | "a" (a DEC-31 aponta para o comentário e, depois, para o `AGENTS.md`, sem copiar) |
+| L34 | *Redação proposta pelo revisor para a regra 1: "Todo PR é aberto contra a branch `develop` do repositório onde ele é criado…". O corpo da transistir/terralab-ieb#65 ainda rejeita a DEC-31 com `epassarojr` como camada de desenvolvimento.* Aceitar a redação? Pedir a atualização do corpo da transistir/terralab-ieb#65? | "3a sim, 3b a" |
+| L35 | *O roadmap da transistir/terralab-ieb#67 diz "F2/D2 e A5/F5 saem, A5/F5 só com a vigência do `Projeto`" (a L10 pôs a vigência na Fase 2) e "#72 resolve também o trecho que o #64 conflita" (o transistir/terralab-ieb#64 não tem mais conflito).* Comentar na transistir/terralab-ieb#67? | "a" |
+| L36 | *A transistir/terralab-ieb#75 cita um caminho errado (`src/ieb/utils/…`, e não `src/ieb/views/atividade_indicadores_utils.py`) e pede "no máximo uma" flag. As flags têm `default=False`.* Um indicador de área pode ficar sem modo? Comentar na transistir/terralab-ieb#75? | "5a exatamente um, 5b sim". Esclarecimento na DEC-16: "1 sim" |
 
 ## Decisões complementadas
 
-- [DEC-31](../decisoes/DEC-31-fluxo-repositorios.md) — L1 a L3, L6 a L9, L26 a L28.
-- [DEC-16](../decisoes/DEC-16-territorios-hectares-e-tipos-de-area.md) — L12 a L15, L29.
+- [DEC-31](../decisoes/DEC-31-fluxo-repositorios.md) — L1 a L3, L6 a L9, L26 a L28, L33.
+- [DEC-16](../decisoes/DEC-16-territorios-hectares-e-tipos-de-area.md) — L12 a L15, L29, L36.
 - [DEC-18](../decisoes/DEC-18-percentual-entre-base-e-meta.md) — L16 a L18, L31.
 - [DEC-36](../decisoes/DEC-36-conteudo-minimo-da-ficha.md) — L31.
 - [mapa/pessoas.md](../mapa/pessoas.md) e [mapa/area-hectares.md](../mapa/area-hectares.md) — L30.
