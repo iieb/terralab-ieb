@@ -95,6 +95,19 @@ class AnonimizarSqlTest(TestCase):
         self.assertFalse(self.user.has_usable_password())
         self.assertFalse(self.user.check_password('segredo123'))
 
+    def test_usuario_com_dois_emails_allauth_anonimiza_sem_violar_unicidade(self):
+        # allauth: unique (user, email) e e-mail verificado único. Dois endereços
+        # do mesmo usuário não podem virar o mesmo valor (Greptile, transistir/terralab-ieb#64).
+        from allauth.account.models import EmailAddress
+        EmailAddress.objects.create(user=self.user, email='maria@exemplo.org', primary=True, verified=True)
+        EmailAddress.objects.create(user=self.user, email='maria.pessoal@exemplo.org', primary=False, verified=True)
+        _executar_arquivo_sql(SQL_ANONIMIZAR)
+        emails = list(EmailAddress.objects.filter(user=self.user).values_list('email', 'primary'))
+        enderecos = [e for e, _ in emails]
+        self.assertEqual(len(set(enderecos)), 2, emails)
+        self.assertFalse([e for e in enderecos if 'exemplo.org' in e], emails)
+        self.assertIn((f'usuario{self.user.pk}@anon.local', True), emails)
+
     def test_equipe_sem_nome_nem_cpf(self):
         _executar_arquivo_sql(SQL_ANONIMIZAR)
         self.equipe.refresh_from_db()
@@ -180,12 +193,15 @@ class AnonimizarSqlTest(TestCase):
         self.assertEqual(self._verificar_dados_pessoais(), [])
 
     def test_verificacao_identifica_tabelas_com_dados_pessoais(self):
+        from allauth.account.models import EmailAddress
+        EmailAddress.objects.create(user=self.user, email='maria@exemplo.org', primary=True, verified=True)
         encontrados = self._verificar_dados_pessoais()
 
         self.assertEqual(
             {tabela for tabela, quantidade in encontrados if quantidade > 0},
             {
                 'auth_user',
+                'account_emailaddress',
                 'ieb_equipe',
                 'ieb_indigena',
                 'ieb_atividaderegistro',
