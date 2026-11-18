@@ -23,3 +23,4 @@ O período geral de execução pertence ao Projeto (vigência). O período por M
 ## Histórico
 
 - 2026-11-13 — aprovada no levantamento da transistir/terralab-ieb#62. Substitui DEC-2.
+- 2026-11-18 — complemento (revisão do PR transistir/terralab-ieb#64; origem: [bloco L](../levantamento/bloco-l-revisao-pr64.md)): a vigência do Projeto entra na Fase 2. Uma meta sem início de apuração (`data_inicio`) conta a partir do início da vigência do Projeto; uma meta com `data_inicio` conta a partir dele. O prazo da meta (`Meta.data`) é a referência de monitoramento. Em ambos os casos, os registros dentro da vigência do Projeto e posteriores ao prazo da meta entram no realizado da meta, marcados com o aviso de entrada depois da meta. Continua valendo a E3: a trava contra sobreposição de período por Meta fica para o controle de metas por ano (DEC-29), e nenhuma outra trava de unicidade de metas entra nesta fase.

@@ -63,3 +63,5 @@ O gestor pediu também: "registrar tudo na documentação".
 - **Referência a issue em PR do fork:** sempre por extenso, `transistir/terralab-ieb#N`. "Closes #N" num PR do fork aponta para o próprio fork.
 - **Fechamento da issue:** o fechamento automático não funciona entre repositórios sem permissão de escrita no `transistir`. A issue é fechada à mão depois do merge, ou pelo PR de promoção ao `transistir`.
 - **Fato:** o fork foi criado a partir de `iieb/terralab-ieb` (campo `parent` do GitHub), e `iieb/main` está atrás de `transistir/main`. Promover ao `iieb` fica fora do escopo da #62.
+
+> **Atualização em 2026-11-18:** a DEC-31 recebeu um complemento, na revisão do PR transistir/terralab-ieb#64: o `transistir/terralab-ieb` consolida antes do `iieb/terralab-ieb`; o `epassarojr/terralab-ieb` chega ao `transistir` por PR de tamanho decidido caso a caso; código e PRs de trabalho podem ficar nos dois repositórios; e não há fluxo do `transistir` para o `epassarojr`. A frase da RP1 "Código e PRs de trabalho ficam no fork" foi ampliada por esse complemento. As respostas acima continuam como registro de origem.
