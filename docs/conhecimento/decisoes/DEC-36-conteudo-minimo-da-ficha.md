@@ -25,4 +25,4 @@
 - 2026-11-14 — aprovada na rodada de adensamento da transistir/terralab-ieb#62 (adendo 2). Status: aprovada a estrutura.
 - 2026-11-16 — revisão do adendo 2: conteúdo das regras separado do que depende da rodada (bloco K, K4).
 - 2026-11-16 — Alcance no adendo 2: "sistema + processo"; mapeado para `sistema`, porque as convenções aceitam 4 valores.
-- 2026-11-18 — definido: o realizado é o executado dentro do período do projeto, sem somar a linha de base (origem: [bloco L](../levantamento/bloco-l-revisao-pr64.md), L31).
+- 2026-11-18 — definido: o realizado é o executado dentro do período do projeto (DEC-19), sem somar a linha de base (origem: [bloco L](../levantamento/bloco-l-revisao-pr64.md), L31).
