@@ -17,7 +17,22 @@ if [ ! -f "${CERT_DIR}/fullchain.pem" ] || [ ! -f "${CERT_DIR}/privkey.pem" ]; t
         --agree-tos --no-eff-email --non-interactive
 fi
 
+HEARTBEAT_STARTED=/tmp/certbot-renew-loop-started
+HEARTBEAT_SUCCESS=/tmp/certbot-renew-loop-last-success
+HEARTBEAT_FAILURE=/tmp/certbot-renew-loop-last-failure
+HEARTBEAT_ERROR=/tmp/certbot-renew-loop-last-error
+
+date +%s > "$HEARTBEAT_STARTED"
+
 while :; do
-    certbot renew --webroot -w /var/www/certbot --quiet --deploy-hook /usr/local/bin/reload-nginx.sh
+    if ERRO=$(certbot renew --webroot -w /var/www/certbot --quiet \
+        --no-random-sleep-on-renew \
+        --deploy-hook /usr/local/bin/reload-nginx.sh 2>&1 1>/dev/null); then
+        date +%s > "$HEARTBEAT_SUCCESS"
+    else
+        date +%s > "$HEARTBEAT_FAILURE"
+        echo "$ERRO" | tail -c 500 > "$HEARTBEAT_ERROR"
+        echo "certbot renew falhou: $ERRO" >&2
+    fi
     sleep 12h & wait $!
 done
