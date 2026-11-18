@@ -22,9 +22,12 @@ UPDATE auth_user SET
     last_name  = '',
     password   = '!' || md5(random()::text || id::text);
 
--- allauth guarda e-mails em tabela própria.
+-- allauth guarda e-mails em tabela própria, com (user, email) único e e-mail
+-- verificado único. O primário acompanha auth_user.email; os demais recebem
+-- valor próprio pelo id da linha, para não colidirem.
 UPDATE account_emailaddress SET
-    email = 'usuario' || user_id || '@anon.local';
+    email = CASE WHEN "primary" THEN 'usuario' || user_id || '@anon.local'
+                 ELSE 'usuario' || user_id || '-' || id || '@anon.local' END;
 
 -- Pessoas físicas da equipe (CPF em texto claro).
 UPDATE ieb_equipe SET
@@ -81,6 +84,9 @@ SELECT tabela, restantes
 FROM (
     SELECT 'auth_user' AS tabela, count(*) AS restantes FROM auth_user
      WHERE email NOT LIKE '%@anon.local' OR first_name <> '' OR last_name <> ''
+    UNION ALL
+    SELECT 'account_emailaddress', count(*) FROM account_emailaddress
+     WHERE email NOT LIKE '%@anon.local'
     UNION ALL
     SELECT 'ieb_equipe', count(*) FROM ieb_equipe WHERE cpf <> ''
     UNION ALL
