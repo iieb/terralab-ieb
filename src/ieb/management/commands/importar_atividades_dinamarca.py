@@ -1,11 +1,13 @@
 import json
 import os
+from pathlib import Path
 
+from django.conf import settings
 from django.core.management.base import BaseCommand, CommandError
 
 from ieb.models import Atividade, Componente, Instituicao, Projeto, Subatividade
 
-JSON_DEFAULT = '/Users/eduardo/Documents/IEB/dinamarca/atividades.json'
+JSON_DEFAULT = str(Path(settings.BASE_DIR).parent / 'data' / 'danida' / 'atividades.json')
 
 
 def _truncar(texto, limite=255):

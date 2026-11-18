@@ -1,0 +1,131 @@
+name: Deploy produção
+
+# Dispara deploy sempre que main é atualizada (merge de PR develop -> main).
+# develop NÃO deploya — política de promoção do AGENTS.md.
+on:
+  push:
+    branches: [main]
+
+concurrency:
+  group: deploy-producao
+  cancel-in-progress: false
+
+jobs:
+  sanidade:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - name: Compila fontes Python (checagem sintática rápida)
+        run: python3 -m compileall -q src/
+      # Suíte completa de testes é responsabilidade do usuário, rodada localmente
+      # antes do merge develop -> main (política do AGENTS.md). Aqui só checagens rápidas.
+      - name: Valida sintaxe do workflow de deploy
+        run: |
+          pip install --quiet pyyaml
+          python3 -c "import yaml; yaml.safe_load(open('.github/workflows/deploy-producao.yml'))"
+
+  deploy:
+    needs: [sanidade]
+    runs-on: ubuntu-latest
+    env:
+      TARGET_SHA: ${{ github.sha }}
+    steps:
+      - name: Deploy via SSH
+        uses: appleboy/ssh-action@0ff4204d59e8e51228ff73bce53f80d53301dee2 # v1.2.5
+        with:
+          host: ${{ secrets.SSH_HOST }}
+          username: ${{ secrets.SSH_USER }}
+          key: ${{ secrets.SSH_KEY }}
+          fingerprint: ${{ secrets.SSH_KNOWN_HOSTS }}
+          envs: TARGET_SHA
+          script: |
+            set -euo pipefail
+            cd /opt/terralab-ieb
+
+            # Validação pré-deploy ANTES de fetch/reset: se abortar aqui, o checkout
+            # continua no SHA antigo, sem estado intermediário.
+            grep -qx 'TLS_DEV_MODE=false' .env || { echo "ERRO: TLS_DEV_MODE != false no .env do servidor"; exit 1; }
+            grep -qx 'DOMAIN=terra\.iieb\.org\.br' .env || { echo "ERRO: DOMAIN ausente/incorreto no .env do servidor"; exit 1; }
+            grep -q '^LETSENCRYPT_EMAIL=..*' .env || { echo "ERRO: LETSENCRYPT_EMAIL ausente/vazio no .env do servidor"; exit 1; }
+
+            SHA_ANTERIOR=$(git rev-parse HEAD)
+            echo "SHA anterior: $SHA_ANTERIOR"
+
+            git fetch origin main
+
+            MIGRATIONS_ALTERADAS=$(git diff --name-only "$SHA_ANTERIOR" "$TARGET_SHA" -- 'src/*/migrations/**' || true)
+            if [ -n "$MIGRATIONS_ALTERADAS" ]; then
+              HAS_MIGRATIONS=true
+              echo "Migrations entre $SHA_ANTERIOR e $TARGET_SHA:"
+              echo "$MIGRATIONS_ALTERADAS"
+            else
+              HAS_MIGRATIONS=false
+              echo "Nenhuma migration nova — rollback automático habilitado se o healthcheck falhar"
+            fi
+
+            git reset --hard "$TARGET_SHA"
+
+            # Recuperação consciente de migrations: usada tanto para falha de
+            # build/subida quanto de healthcheck (Greptile P1 — nunca deixar o
+            # checkout parado num release que falhou).
+            recuperar() {
+              docker compose -f docker-compose.yml -f docker-compose.https.yml ps || true
+              docker compose -f docker-compose.yml -f docker-compose.https.yml logs --tail=100 || true
+              if [ "$HAS_MIGRATIONS" = false ]; then
+                echo "Sem migrations novas — revertendo automaticamente para $SHA_ANTERIOR"
+                if ! git reset --hard "$SHA_ANTERIOR"; then
+                  echo "FALHA CRÍTICA: git reset para $SHA_ANTERIOR não funcionou — intervenção manual urgente."
+                  return 1
+                fi
+                docker compose -f docker-compose.yml -f docker-compose.https.yml up -d --build || true
+                docker compose -f docker-compose.yml -f docker-compose.https.yml ps || true
+                # Sucesso do rollback só é declarado se o release anterior responder.
+                ROLLBACK_OK=false
+                for i in $(seq 1 30); do
+                  if curl -fsS https://terra.iieb.org.br/accounts/login/ >/dev/null \
+                     && curl -fsSI https://terra.iieb.org.br/static/ieb/css/login.css >/dev/null; then
+                    ROLLBACK_OK=true
+                    break
+                  fi
+                  echo "Healthcheck do rollback tentativa $i/30 falhou, aguardando 10s..."
+                  sleep 10
+                done
+                if [ "$ROLLBACK_OK" = true ]; then
+                  echo "Rollback aplicado com sucesso: $SHA_ANTERIOR está respondendo."
+                else
+                  echo "ROLLBACK FALHOU: $SHA_ANTERIOR não respondeu após ~5min — INTERVENÇÃO MANUAL URGENTE."
+                  echo "  ssh geonode@terra.iieb.org.br && cd /opt/terralab-ieb"
+                fi
+              else
+                echo "Deploy falhou e há migrations aplicadas — rollback manual assistido necessário."
+                echo "  ssh <usuario>@<host> && cd /opt/terralab-ieb"
+                echo "  Avalie se é preciso reverter a migration antes de git reset --hard $SHA_ANTERIOR"
+              fi
+            }
+
+            if ! docker compose -f docker-compose.yml -f docker-compose.https.yml build \
+               || ! docker compose -f docker-compose.yml -f docker-compose.https.yml up -d; then
+              echo "BUILD/UP FALHOU após reset para $TARGET_SHA"
+              recuperar
+              exit 1
+            fi
+            # migrate + collectstatic rodam no startup do container django (docker-compose.yml:4-7) — não duplicar aqui
+
+            DEPLOY_OK=false
+            for i in $(seq 1 30); do
+              if curl -fsS https://terra.iieb.org.br/accounts/login/ >/dev/null \
+                 && curl -fsSI https://terra.iieb.org.br/static/ieb/css/login.css >/dev/null; then
+                DEPLOY_OK=true
+                break
+              fi
+              echo "Healthcheck tentativa $i/30 falhou, aguardando 10s..."
+              sleep 10
+            done
+
+            if [ "$DEPLOY_OK" = false ]; then
+              echo "HEALTHCHECK FALHOU após ~5min de tentativas"
+              recuperar
+              exit 1
+            fi
+
+            echo "Deploy OK: $TARGET_SHA"

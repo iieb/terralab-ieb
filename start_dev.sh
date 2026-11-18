@@ -80,7 +80,7 @@ echo "  ✓  Banco pronto!"
 
 # 3. Migrations
 echo "  [3/4] Executando migrations..."
-$COMPOSE run --rm django python src/manage.py migrate --noinput
+$COMPOSE run --rm --build django python src/manage.py migrate --noinput
 
 # 4. Servidor dev
 echo "  [4/4] Iniciando servidor Django..."

@@ -42,4 +42,7 @@ build/
 .hermes/
 
 # Scripts de infra local (cada dev tem paths diferentes)
-scripts/
+scripts/*
+# ...exceto scripts de monitoramento versionados (Issue #58)
+!scripts/check_tls_expiry.py
+!scripts/check_certbot_container.sh

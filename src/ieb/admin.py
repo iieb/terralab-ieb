@@ -232,6 +232,8 @@ admin.site.register(Equipe)
 admin.site.register(EquipeProjeto)
 admin.site.register(MembroEquipe)
 
+admin.site.register(FocoAtividadeConfig)
+
 @admin.register(Meta)
 class MetaAdmin(admin.ModelAdmin):
     list_display = ('atividade', 'indicador', 'base', 'meta', 'data_inicio', 'data', 'get_realizado', 'get_percentual')

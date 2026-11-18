@@ -1,5 +1,3 @@
-from django.conf import settings
-from django.conf.urls.static import static
 from django.urls import path
 from .views import (
     atividade_registro_view, atividade_registro_view_v2,
@@ -9,7 +7,7 @@ from .views import (
     atividade_registro_descartar_view,
     load_componentes, load_atividades, load_subatividades, load_equipes,
     load_equipes_adicionais, load_projeto_organizacoes, load_projeto_usuarios,
-    load_indicadores,
+    load_indicadores, load_tis,
     atividade_registro_detalhe_view,
     teste_parcerias_view, adicionar_parceria,
     adicionar_produto, adicionar_contrato,
@@ -40,6 +38,7 @@ urlpatterns = [
     path('ajax/projeto-organizacoes/', load_projeto_organizacoes, name='load_projeto_organizacoes'),
     path('ajax/projeto-usuarios/', load_projeto_usuarios, name='load_projeto_usuarios'),
     path('load_indicadores/', load_indicadores, name='load_indicadores'),
+    path('ajax/load-tis/', load_tis, name='load_tis'),
     path('atividade/<int:pk>/', atividade_registro_detalhe_view, name='atividade_registro_detalhe'),
     path('teste_parcerias/', teste_parcerias_view, name='teste_parcerias'),
     path('adicionar_parceria/', adicionar_parceria, name='adicionar_parceria'),
