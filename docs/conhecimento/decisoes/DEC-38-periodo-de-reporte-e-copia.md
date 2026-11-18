@@ -18,4 +18,4 @@ Objeto mínimo do período de reporte: projeto, financiador opcional, tipo (parc
 ## Histórico
 
 - 2026-11-14 — aprovada na rodada de adensamento da transistir/terralab-ieb#62 (adendo 2).
-- 2026-11-18 — a proposta da K9 (em aberto) foi definida na DEC-19: a meta sem início de apuração conta desde o início da vigência do Projeto; o prazo da meta é a referência de monitoramento, e os registros posteriores ao prazo, dentro da vigência, entram no realizado com aviso (revisão do PR transistir/terralab-ieb#64; origem: [bloco L](../levantamento/bloco-l-revisao-pr64.md)).
+- 2026-11-18 — a proposta da K9 (bloco K; estava em aberto) foi definida na DEC-19: a meta sem início de apuração conta desde o início da vigência do Projeto; o prazo da meta é a referência de monitoramento, e os registros posteriores ao prazo, dentro da vigência, entram no realizado com aviso (revisão do PR transistir/terralab-ieb#64; origem: [bloco L](../levantamento/bloco-l-revisao-pr64.md)).

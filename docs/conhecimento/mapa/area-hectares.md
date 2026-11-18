@@ -16,10 +16,10 @@ Ficha no formato do [modelo](ficha-modelo.md). Entrega inicial da C2. Código ve
 | Definição | Hectares de territórios alcançados (herdada) ou de intervenções (intervenção) (DEC-16) | `models_areas.py::Area` | `test_indicadores_area_fundos.py` | — | Outros tipos de área |
 | Unidade | Hectare | `Area.total_ha` | idem | — | Quantidade × hectares em áreas protegidas |
 | Fonte | Herdada: área dos territórios (TI, UC, PA, TUC). Intervenção: hectares informados | `Area.tis/ucs/pas/tucs`; `Area.ha_restrito` | `test_salvar_indicador_area_*` | 78 TIs com geometria; 0 UC/PA/TUC | — |
-| Operação | Herdada: cada território uma vez, mesmo em várias atividades ([D1b](../decisoes/D1b-hectares.md)). Intervenção: soma | `Meta.realizado` (`SUM_MAP['area']`) soma `total_ha` por registro | — | — | Escopo da dedup por nível |
+| Operação | Herdada: cada território uma vez, mesmo em várias atividades ([D1b](../decisoes/D1b-hectares.md)). Intervenção: soma. O cálculo segue o modo do indicador: restrito = intervenção; direto/indireto = herdada; um modo por indicador (DEC-16) | `Meta.realizado` (`SUM_MAP['area']`) soma `total_ha` por registro | — | — | Escopo da dedup por nível |
 | Sobreposição | Áreas distintas que se sobrepõem são somadas integralmente, por enquanto (DEC-5) | — | — | — | Desconto de sobreposição (issue 15) |
 | Base e meta | Regra na ficha (DEC-36) | `Meta.base`, `Meta.meta` | — | — | Agregação da herdada (contagem distinta) |
-| Percentual | Avanço entre base e meta (DEC-18) | realizado ÷ meta | — | — | Fórmula por tipo |
+| Percentual | Avanço entre base e meta; provisória: `realizado ÷ (meta − base)`; agregado dos aditivos `Σ realizado ÷ (Σ meta − Σ base)` (DEC-18) | realizado ÷ meta | — | — | Fórmula definitiva por tipo (rodada de indicadores) |
 | Período | DEC-19 | igual a Pessoas | — | — | — |
 | Duplicidade | Território não se repete na herdada ([D1b](../decisoes/D1b-hectares.md)) | sem dedup | — | — | — |
 | Estado | DEC-39 | só finalizado | — | — | — |
@@ -41,7 +41,9 @@ Ficha no formato do [modelo](ficha-modelo.md). Entrega inicial da C2. Código ve
 - A edição do registro recria os satélites.
 - `Meta.realizado` soma `total_ha` por registro, então a mesma TI conta várias vezes ([D1b](../decisoes/D1b-hectares.md)).
 - O único teste do caminho de criação congela a soma.
-- O percentual ignora a base; sem início na Meta, não há limite de período.
+- O percentual ignora a base.
+- Hoje, sem início na Meta, não há limite de período; com início, os registros posteriores ao prazo ficam de fora e não há aviso. A DEC-19 manda incluí-los, com aviso de entrada depois da meta.
+- O cálculo de `total_ha` não olha as flags, e o cadastro aceita mais de um modo por indicador (DEC-16).
 
 ## 5. Texto de orientação
 

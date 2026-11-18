@@ -18,8 +18,8 @@ Ficha no formato do [modelo](ficha-modelo.md). Entrega inicial da C2. Código ve
 | Fonte | A contagem feita na atividade, em geral pela lista de presença ([D1a](../decisoes/D1a-pessoas.md)) | `views/atividade_indicadores_pessoas.py::_criar_pessoas` | `test_criar_pessoas_*` | — | Lista digital ou extração (depende da #63) |
 | Operação | Soma | `models_indicadores.py::Meta.realizado` (`SUM_MAP['pessoas']`) | — | — | — |
 | Base e meta | Meta por atividade; projeto = soma (aditivo; [D5](../decisoes/D5-metas.md)) | `Meta.base`, `Meta.meta` | — | 23 metas IEB | Regra da base na ficha (DEC-36) |
-| Percentual | Avanço entre base e meta (DEC-18) | `Meta.percentual` = realizado ÷ meta | — | — | Fórmula exata (rodada de indicadores) |
-| Período | Data do fato = início da atividade (DEC-19) | `Meta.realizado` filtra por `data_inicio` só se a Meta tem início | — | — | Proposta da DEC-38 |
+| Percentual | Avanço entre base e meta; provisória: `realizado ÷ (meta − base)`; agregado dos aditivos `Σ realizado ÷ (Σ meta − Σ base)` (DEC-18) | `Meta.percentual` = realizado ÷ meta | — | — | Fórmula definitiva (rodada de indicadores) |
+| Período | Data do fato = início da atividade; apuração desde o início da vigência do Projeto (ou da `data_inicio`); prazo = referência; posteriores ao prazo, na vigência, entram com aviso (DEC-19) | `Meta.realizado` filtra por `data_inicio` só se a Meta tem início | — | — | Vigência ainda não existe no `Projeto` |
 | Data do registro | Guardada à parte (DEC-19) | só `finalizado_em` | — | — | `criado_em` (B4) |
 | Escopo | Hierarquia lida da atividade (DEC-22) | filtro por `atividade` da Meta | — | 0 registros incoerentes | — |
 | Duplicidade | Sem decisão | Um satélite por indicador por registro (`models_utils.py::_satellite_constraints`) | — | — | Participantes de eventos × Pessoas (DEC-25) |
@@ -38,7 +38,7 @@ Ficha no formato do [modelo](ficha-modelo.md). Entrega inicial da C2. Código ve
 ## 4. Divergências (comportamento observado, não é regra)
 
 - O percentual ignora a linha de base (DEC-18).
-- Sem início na Meta, não há limite de período, nem até o prazo (DEC-19, DEC-38).
+- Hoje, sem início na Meta, não há limite de período; com início, os registros posteriores ao prazo ficam de fora e não há aviso. A DEC-19 manda incluí-los, com aviso de entrada depois da meta.
 - O id `-999` gera Pessoas sem indicador, fora de toda apuração ([D4](../decisoes/D4-pessoas-virtual.md)). P1: 13 linhas em finalizados ativos, com 308 participações, e 1 em rascunho excluído.
 - `load_indicadores` ignora o período da Meta.
 - `Evento.participantes` é outra fonte de participantes no mesmo registro (DEC-25).
