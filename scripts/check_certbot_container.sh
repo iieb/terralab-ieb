@@ -26,16 +26,19 @@ else
     FALHOU=1
 fi
 
+# Container sem healthcheck conta como FALHA (não como ok): se um rollback
+# trouxer um release anterior sem healthcheck, o loop de renovação pode estar
+# morto e este monitor precisa acusar em vez de fechar o alerta existente.
 health=$(docker inspect -f '{{.State.Health.Status}}' "$CONTAINER" 2>/dev/null || echo "")
-if [ -n "$health" ] && [ "$health" != "<no value>" ]; then
-    if [ "$health" = "healthy" ]; then
-        echo "check=ok componente=healthcheck detalhe=healthy"
-    else
-        echo "check=fail componente=healthcheck detalhe=$health"
-        FALHOU=1
-    fi
+if [ -z "$health" ] || [ "$health" = "<no value>" ]; then
+    echo "check=fail componente=healthcheck detalhe=sem_healthcheck"
+    FALHOU=1
+elif [ "$health" = "healthy" ] || [ "$health" = "starting" ]; then
+    # `starting` é o start_period do healthcheck: não é falha.
+    echo "check=ok componente=healthcheck detalhe=$health"
 else
-    echo "check=ok componente=healthcheck detalhe=sem_healthcheck"
+    echo "check=fail componente=healthcheck detalhe=$health"
+    FALHOU=1
 fi
 
 DOMAIN=$(grep '^DOMAIN=' "$ENV_FILE" 2>/dev/null | cut -d= -f2)
