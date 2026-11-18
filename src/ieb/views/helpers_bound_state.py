@@ -168,6 +168,15 @@ def _build_bound_state_from_instance(registro):
         def _prefix(obj):
             if obj.indicador_financiador_id:
                 return f'indicadores_fin_{obj.indicador_financiador_id}'
+            if obj.indicador_id:
+                return f'indicadores_{obj.indicador_id}'
+            # Indicador virtual de Pessoas (issue #51): o backend injeta id=-999
+            # em load_indicadores e o JS renderiza inputs `indicadores_-999_*`.
+            # Restrito a Pessoas: outros tipos (Organizacoes, Area, Fundo, Planos)
+            # não têm indicador virtual — se algum dia tiverem ambos FKs nulos, é
+            # dado órfão e o prefixo antigo (`indicadores_None`) é mais honesto.
+            if isinstance(obj, Pessoas):
+                return 'indicadores_-999'
             return f'indicadores_{obj.indicador_id}'
 
         for p in Pessoas.objects.filter(atividade_registro=registro):

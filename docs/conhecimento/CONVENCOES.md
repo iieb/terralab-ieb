@@ -149,4 +149,4 @@ A base cresce em **rodadas** com o gestor, um tema por vez. Toda implementação
 4. **Fatos antes de perguntas:** o que pode ser verificado no código ou nos documentos é verificado pelo assistente, e não perguntado. Origem dos itens 3 e 4: [bloco K, K16](levantamento/bloco-k-revisao-adendo-2.md#rodada-4-revisão-do-pr-a-16112026).
 5. **Consolidação:** decisões novas ou alteradas vão para `decisoes/`; glossário, relações, fichas, mapa e PCs são atualizados.
 6. **Verificação:** verificador verde e checklist do PR preenchido.
-7. **PR pequeno** por rodada, contra `develop` do fork.
+7. **PR pequeno** por rodada, contra `epassarojr:develop` quando a rodada acontece em `epassarojr/terralab-ieb`, ou contra `transistir:develop` quando acontece em `transistir/terralab-ieb` (DEC-31).

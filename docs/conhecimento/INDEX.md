@@ -124,6 +124,7 @@ Comece por [CONVENCOES.md](CONVENCOES.md). Numa tarefa, carregue a skill, este �
 - [bloco-i-fontes.md](levantamento/bloco-i-fontes.md) — Levantamento — Bloco I: fontes de conhecimento externas
 - [bloco-j-rodadas-decisao.md](levantamento/bloco-j-rodadas-decisao.md) — Levantamento — Bloco J: rodadas de decisão após a análise especializada
 - [bloco-k-revisao-adendo-2.md](levantamento/bloco-k-revisao-adendo-2.md) — Levantamento — Bloco K: revisão do adendo 2
+- [bloco-l-revisao-pr64.md](levantamento/bloco-l-revisao-pr64.md) — Levantamento — Bloco L: revisão do PR transistir/terralab-ieb#64
 
 ## Referência (histórica, não normativa)
 
