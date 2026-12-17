@@ -10,9 +10,10 @@
 #   bash scripts/check_gitignore_secrets.sh ARQUIVO          # substitui só o .gitignore da raiz
 #
 # Exit codes: 0 = OK; 1 = violação; 2 = uso, ambiente ou falha interna
-# (fora de repo, arquivo inexistente, sandbox contaminado, mktemp/git/cp
-# quebrados). Falha de produtor (git ls-files/status/diff) nunca é
-# mascarada: checagem incompleta sai com 2, nunca com OK.
+# (fora de repo, arquivo inexistente, sandbox contaminado, mktemp/git/cp/
+# grep/mapfile quebrados). Falha de produtor (git ls-files/status/diff,
+# grep com rc>1, mapfile sem entrada) nunca é mascarada: checagem
+# incompleta sai com 2, nunca com OK.
 #
 # Porquê do sandbox: nada pode ser escrito no checkout real. Todo o teste
 # roda num repositório temporário (`git init --template=`), sem config de
@@ -67,15 +68,35 @@ sbgit() {
         git -C "$SANDBOX" -c core.excludesFile=/dev/null "$@"
 }
 
+# Comparação "contém linha exata?" que separa os códigos do grep: 0 =
+# achou; 1 = não achou; qualquer outro rc (grep ausente/quebrado, ex. 127
+# ou 2) é falha de AMBIENTE, não ausência de correspondência — tratá-la
+# como "não achou" deixaria a regra A/B em OK falso ou em violação falsa.
+# O texto chega por here-string, nunca por pipe: com pipefail, um SIGPIPE
+# do produtor viraria falso negativo. Sem eval, padrão fixo (-qxF) e "--".
+grep_contem() {  # $1 = linha exata procurada; $2 = texto multilinha
+    local rc=0
+    grep -qxF -- "$1" <<<"$2" || rc=$?
+    if [ "$rc" -gt 1 ]; then
+        echo "ERRO interno: grep falhou (rc=$rc)" >&2
+        exit 2
+    fi
+    return "$rc"
+}
+
 # --- Reproduz todos os .gitignore rastreados, nos mesmos caminhos -----------
-# A saída do git vai para arquivo dentro do sandbox e o rc é verificado:
-# substituição de processo mascararia a falha do produtor e uma checagem
-# incompleta terminaria em OK.
-if ! git -C "$RAIZ" ls-files -z -- ':(glob)**/.gitignore' > "$SANDBOX/gis.lst"; then
+# A saída do git vai para arquivo DENTRO de .git do sandbox (na work tree
+# apareceria como `?? gis.lst` e entraria no índice via add -A) e o rc é
+# verificado: substituição de processo mascararia a falha do produtor e
+# uma checagem incompleta terminaria em OK.
+if ! git -C "$RAIZ" ls-files -z -- ':(glob)**/.gitignore' > "$SANDBOX/.git/72-gis.lst"; then
     echo "ERRO interno: git ls-files (.gitignore rastreados) falhou" >&2
     exit 2
 fi
-mapfile -d '' -t GIS < "$SANDBOX/gis.lst"
+if ! mapfile -d '' -t GIS < "$SANDBOX/.git/72-gis.lst"; then
+    echo "ERRO interno: mapfile (gis.lst) falhou" >&2
+    exit 2
+fi
 for g in "${GIS[@]}"; do
     if [ -f "$RAIZ/$g" ]; then
         if ! { mkdir -p "$SANDBOX/$(dirname "$g")" && cp -- "$RAIZ/$g" "$SANDBOX/$g"; }; then
@@ -112,7 +133,7 @@ if ! STATUS=$(sbgit status --porcelain --untracked-files=all); then
     exit 2
 fi
 for nome in "${SENSIVEIS[@]}"; do
-    if grep -qxF "?? $nome" <<<"$STATUS"; then
+    if grep_contem "?? $nome" "$STATUS"; then
         diag=$(sbgit check-ignore -v -- "$nome" 2>/dev/null || echo "(nenhuma regra casa)")
         report "[A] $nome" "apareceria como untracked; diagnóstico: $diag"
     fi
@@ -120,7 +141,7 @@ done
 
 # --- Regra B (controle negativo): versionável seria ignorado ----------------
 for nome in "${VERSIONAVEIS[@]}"; do
-    if ! grep -qxF "?? $nome" <<<"$STATUS"; then
+    if ! grep_contem "?? $nome" "$STATUS"; then
         diag=$(sbgit check-ignore -v -- "$nome" 2>/dev/null || echo "(nenhuma regra casa)")
         report "[B] $nome" "seria ignorado; diagnóstico: $diag"
     fi
@@ -131,18 +152,25 @@ if ! sbgit add -A; then
     echo "ERRO interno: git add -A no sandbox falhou" >&2
     exit 2
 fi
-if ! sbgit diff --cached --name-only > "$SANDBOX/idx.lst"; then
+if ! sbgit diff --cached --name-only > "$SANDBOX/.git/72-idx.lst"; then
     echo "ERRO interno: git diff --cached (índice do sandbox) falhou" >&2
     exit 2
 fi
-mapfile -t IDX < "$SANDBOX/idx.lst"
+if ! mapfile -t IDX < "$SANDBOX/.git/72-idx.lst"; then
+    echo "ERRO interno: mapfile (idx.lst) falhou" >&2
+    exit 2
+fi
+# Here-string em vez de pipe (printf | grep -q): com pipefail, um SIGPIPE
+# do produtor viraria falso negativo. O texto é montado uma vez e a
+# comparação passa pelo grep_contem, que separa rc 1 de rc > 1.
+IDX_TXT=$(printf '%s\n' "${IDX[@]}")
 for nome in "${SENSIVEIS[@]}"; do
-    if printf '%s\n' "${IDX[@]}" | grep -qxF -- "$nome"; then
+    if grep_contem "$nome" "$IDX_TXT"; then
         report "[D] $nome" "seria indexado por git add -A"
     fi
 done
 for nome in "${VERSIONAVEIS[@]}"; do
-    if ! printf '%s\n' "${IDX[@]}" | grep -qxF -- "$nome"; then
+    if ! grep_contem "$nome" "$IDX_TXT"; then
         report "[D] $nome" "não seria indexado por git add -A"
     fi
 done
@@ -150,11 +178,14 @@ done
 # --- Regra C: nenhum sensível rastreado no índice real ----------------------
 if ! git -C "$RAIZ" ls-files -z -- ':(glob)**/.env' \
         ':(glob)**/.env.bak*' ':(glob)**/.env.*.bak*' ':(glob)**/.gh_deploy_key*' \
-        > "$SANDBOX/rast.lst"; then
+        > "$SANDBOX/.git/72-rast.lst"; then
     echo "ERRO interno: git ls-files (sensíveis rastreados) falhou" >&2
     exit 2
 fi
-mapfile -d '' -t RAST < "$SANDBOX/rast.lst"
+if ! mapfile -d '' -t RAST < "$SANDBOX/.git/72-rast.lst"; then
+    echo "ERRO interno: mapfile (rast.lst) falhou" >&2
+    exit 2
+fi
 for item in "${RAST[@]}"; do
     report "[C] $(printf '%q' "$item")" "rastreado no índice (git add -f?)"
 done
