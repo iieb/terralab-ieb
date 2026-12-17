@@ -46,3 +46,5 @@ scripts/*
 # ...exceto scripts de monitoramento versionados (Issue #58)
 !scripts/check_tls_expiry.py
 !scripts/check_certbot_container.sh
+# ...e a checagem de higiene do .gitignore usada pelo deploy (Issue #72)
+!scripts/check_gitignore_secrets.sh
