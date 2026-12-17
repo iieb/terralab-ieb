@@ -1,5 +1,9 @@
 # Ambiente
 .env
+# Backups do .env e chave privada de deploy: nunca versionar (Issue #72)
+.env.bak*
+.env.*.bak*
+.gh_deploy_key*
 *.pyc
 __pycache__/
 *.pyo
