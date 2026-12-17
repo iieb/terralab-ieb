@@ -9,8 +9,10 @@
 #   bash scripts/check_gitignore_secrets.sh                  # .gitignore da working tree (+ subdiretórios rastreados)
 #   bash scripts/check_gitignore_secrets.sh ARQUIVO          # substitui só o .gitignore da raiz
 #
-# Exit codes: 0 = OK; 1 = violação; 2 = uso ou ambiente (fora de repo,
-# arquivo inexistente, sandbox contaminado).
+# Exit codes: 0 = OK; 1 = violação; 2 = uso, ambiente ou falha interna
+# (fora de repo, arquivo inexistente, sandbox contaminado, mktemp/git/cp
+# quebrados). Falha de produtor (git ls-files/status/diff) nunca é
+# mascarada: checagem incompleta sai com 2, nunca com OK.
 #
 # Porquê do sandbox: nada pode ser escrito no checkout real. Todo o teste
 # roda num repositório temporário (`git init --template=`), sem config de
@@ -46,10 +48,16 @@ if [ -n "$OVERRIDE" ] && [ ! -f "$OVERRIDE" ]; then
 fi
 
 # --- Sandbox (nunca escreve no checkout real) -------------------------------
-SANDBOX=$(mktemp -d)
+if ! SANDBOX=$(mktemp -d); then
+    echo "ERRO interno: mktemp -d falhou (TMPDIR não escrevível?)" >&2
+    exit 2
+fi
 trap 'rm -rf "$SANDBOX"' EXIT
 
-GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null git init -q --template= "$SANDBOX"
+if ! GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null git init -q --template= "$SANDBOX"; then
+    echo "ERRO interno: git init do sandbox falhou" >&2
+    exit 2
+fi
 if [ -s "$SANDBOX/.git/info/exclude" ]; then
     echo "ERRO interno: sandbox herdou excludes (info/exclude não vazio)" >&2
     exit 2
@@ -60,15 +68,27 @@ sbgit() {
 }
 
 # --- Reproduz todos os .gitignore rastreados, nos mesmos caminhos -----------
-mapfile -d '' -t GIS < <(git -C "$RAIZ" ls-files -z -- ':(glob)**/.gitignore')
+# A saída do git vai para arquivo dentro do sandbox e o rc é verificado:
+# substituição de processo mascararia a falha do produtor e uma checagem
+# incompleta terminaria em OK.
+if ! git -C "$RAIZ" ls-files -z -- ':(glob)**/.gitignore' > "$SANDBOX/gis.lst"; then
+    echo "ERRO interno: git ls-files (.gitignore rastreados) falhou" >&2
+    exit 2
+fi
+mapfile -d '' -t GIS < "$SANDBOX/gis.lst"
 for g in "${GIS[@]}"; do
     if [ -f "$RAIZ/$g" ]; then
-        mkdir -p "$SANDBOX/$(dirname "$g")"
-        cp -- "$RAIZ/$g" "$SANDBOX/$g"
+        if ! { mkdir -p "$SANDBOX/$(dirname "$g")" && cp -- "$RAIZ/$g" "$SANDBOX/$g"; }; then
+            echo "ERRO interno: falha ao reproduzir $g no sandbox" >&2
+            exit 2
+        fi
     fi
 done
 if [ -n "$OVERRIDE" ]; then
-    cp -- "$OVERRIDE" "$SANDBOX/.gitignore"
+    if ! cp -- "$OVERRIDE" "$SANDBOX/.gitignore"; then
+        echo "ERRO interno: falha ao copiar $OVERRIDE para o sandbox" >&2
+        exit 2
+    fi
 fi
 
 # --- Listas fixas ------------------------------------------------------------
@@ -77,15 +97,20 @@ SENSIVEIS=(.env .env.bak .env.bak-issue55 .env.prod.bak .env.prod.bak-20261118
 VERSIONAVEIS=(.env.example scripts/check_tls_expiry.py
               scripts/check_certbot_container.sh scripts/check_gitignore_secrets.sh)
 for f in "${SENSIVEIS[@]}" "${VERSIONAVEIS[@]}"; do
-    mkdir -p "$SANDBOX/$(dirname "$f")"
-    : > "$SANDBOX/$f"
+    if ! { mkdir -p "$SANDBOX/$(dirname "$f")" && : > "$SANDBOX/$f"; }; then
+        echo "ERRO interno: falha ao criar $f no sandbox" >&2
+        exit 2
+    fi
 done
 
 VIOL=0
 report() { echo "ERRO (Issue #72): $1 — $2" >&2; VIOL=1; }
 
 # --- Regra A: sensível apareceria como untracked ----------------------------
-STATUS=$(sbgit status --porcelain --untracked-files=all)
+if ! STATUS=$(sbgit status --porcelain --untracked-files=all); then
+    echo "ERRO interno: git status no sandbox falhou" >&2
+    exit 2
+fi
 for nome in "${SENSIVEIS[@]}"; do
     if grep -qxF "?? $nome" <<<"$STATUS"; then
         diag=$(sbgit check-ignore -v -- "$nome" 2>/dev/null || echo "(nenhuma regra casa)")
@@ -102,8 +127,15 @@ for nome in "${VERSIONAVEIS[@]}"; do
 done
 
 # --- Regra D: `git add -A` não pode levar sensível nem perder versionável ---
-sbgit add -A
-mapfile -t IDX < <(sbgit diff --cached --name-only)
+if ! sbgit add -A; then
+    echo "ERRO interno: git add -A no sandbox falhou" >&2
+    exit 2
+fi
+if ! sbgit diff --cached --name-only > "$SANDBOX/idx.lst"; then
+    echo "ERRO interno: git diff --cached (índice do sandbox) falhou" >&2
+    exit 2
+fi
+mapfile -t IDX < "$SANDBOX/idx.lst"
 for nome in "${SENSIVEIS[@]}"; do
     if printf '%s\n' "${IDX[@]}" | grep -qxF -- "$nome"; then
         report "[D] $nome" "seria indexado por git add -A"
@@ -116,8 +148,13 @@ for nome in "${VERSIONAVEIS[@]}"; do
 done
 
 # --- Regra C: nenhum sensível rastreado no índice real ----------------------
-mapfile -d '' -t RAST < <(git -C "$RAIZ" ls-files -z -- ':(glob)**/.env' \
-    ':(glob)**/.env.bak*' ':(glob)**/.env.*.bak*' ':(glob)**/.gh_deploy_key*')
+if ! git -C "$RAIZ" ls-files -z -- ':(glob)**/.env' \
+        ':(glob)**/.env.bak*' ':(glob)**/.env.*.bak*' ':(glob)**/.gh_deploy_key*' \
+        > "$SANDBOX/rast.lst"; then
+    echo "ERRO interno: git ls-files (sensíveis rastreados) falhou" >&2
+    exit 2
+fi
+mapfile -d '' -t RAST < "$SANDBOX/rast.lst"
 for item in "${RAST[@]}"; do
     report "[C] $(printf '%q' "$item")" "rastreado no índice (git add -f?)"
 done
