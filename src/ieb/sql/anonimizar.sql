@@ -65,6 +65,7 @@ UPDATE ieb_ctl         SET coordenador = '';
 UPDATE ieb_dsei        SET coordenador = '';
 UPDATE ieb_escola      SET coordenador = '';
 UPDATE ieb_professores SET nome = 'Professor ' || id;
+UPDATE ieb_ais           SET nome = 'AIS ' || id;
 
 -- Anexos: o arquivo não vai no dump, mas o caminho guarda o nome original
 -- enviado (ex.: lista_<nome da pessoa>.pdf). Troca por nome sintético.
@@ -92,6 +93,12 @@ FROM (
     UNION ALL
     SELECT 'ieb_indigena', count(*) FROM ieb_indigena
      WHERE cpf <> '' OR rg <> '' OR etnia <> ''
+    UNION ALL
+    SELECT 'ieb_ais', count(*) FROM ieb_ais
+     WHERE nome NOT LIKE 'AIS %'
+    UNION ALL
+    SELECT 'ieb_professores', count(*) FROM ieb_professores
+     WHERE nome NOT LIKE 'Professor %'
     UNION ALL
     SELECT 'ieb_atividaderegistro', count(*) FROM ieb_atividaderegistro
      WHERE email_organizacao IS NOT NULL AND email_organizacao <> ''

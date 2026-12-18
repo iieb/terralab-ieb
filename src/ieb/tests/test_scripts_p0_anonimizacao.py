@@ -20,9 +20,9 @@ from django.db import connection
 from django.test import TestCase
 
 from ieb.models import (
-    Aldeia, AtividadeRegistro, AtividadeRegistroFoto, AtividadeRegistroListaPresenca,
-    CR, Equipe, Indigena, Instituicao,
-    OIsLocal, OIsRegional, Projeto, TIs,
+    AIS, Aldeia, AtividadeRegistro, AtividadeRegistroFoto, AtividadeRegistroListaPresenca,
+    CR, DSEI, Equipe, Escola, Indigena, Instituicao,
+    OIsLocal, OIsRegional, Professores, Projeto, TIs,
 )
 
 SQL_DIR = Path(__file__).resolve().parents[1] / 'sql'
@@ -73,6 +73,14 @@ class AnonimizarSqlTest(TestCase):
             cnpj='11.111.111/0001-11', nome_repr='Clara', cargo_repr='Dir.',
         )
         self.cr = CR.objects.create(nome='CR Norte', coordenador='Fulano')
+        # Saúde/educação: pessoas em AIS e Professores (Issue #77)
+        dsei = DSEI.objects.create(nome='DSEI Exemplo', coordenador='Fulano DSEI')
+        self.ais = AIS.objects.create(nome='Fulano de Tal', dsei=dsei)
+        escola = Escola.objects.create(
+            nome='Escola Aldeia', esfera='Municipal', aldeia=aldeia,
+            coordenador='Beltrano',
+        )
+        self.professor = Professores.objects.create(nome='João Souza', escola=escola)
         # bulk_create não chama save(): evita gerar miniatura de arquivo inexistente.
         [self.foto] = AtividadeRegistroFoto.objects.bulk_create([AtividadeRegistroFoto(
             atividade_registro=self.registro, foto='fotos/Maria_Silva_aldeia.jpg',
@@ -150,6 +158,14 @@ class AnonimizarSqlTest(TestCase):
         self.assertEqual(self.oi_loc.cnpj, '')
         self.assertEqual(self.cr.coordenador, '')
 
+    def test_ais_e_professores_sem_nome_de_pessoa(self):
+        # Issue #77: AIS era o único cadastro de pessoa sem anonimização.
+        _executar_arquivo_sql(SQL_ANONIMIZAR)
+        self.ais.refresh_from_db()
+        self.professor.refresh_from_db()
+        self.assertEqual(self.ais.nome, f'AIS {self.ais.pk}')
+        self.assertEqual(self.professor.nome, f'Professor {self.professor.pk}')
+
     def test_anexos_sem_nome_de_pessoa_no_caminho(self):
         _executar_arquivo_sql(SQL_ANONIMIZAR)
         self.foto.refresh_from_db()
@@ -204,6 +220,8 @@ class AnonimizarSqlTest(TestCase):
                 'account_emailaddress',
                 'ieb_equipe',
                 'ieb_indigena',
+                'ieb_ais',
+                'ieb_professores',
                 'ieb_atividaderegistro',
                 'ieb_atividaderegistrofoto',
                 'ieb_atividaderegistrolistapresenca',
