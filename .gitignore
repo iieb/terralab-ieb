@@ -1,5 +1,9 @@
 # Ambiente
 .env
+# Backups do .env e chave privada de deploy: nunca versionar (Issue #72)
+.env.bak*
+.env.*.bak*
+.gh_deploy_key*
 *.pyc
 __pycache__/
 *.pyo
@@ -49,5 +53,7 @@ scripts/*
 # ...exceto scripts de monitoramento versionados (Issue #58)
 !scripts/check_tls_expiry.py
 !scripts/check_certbot_container.sh
+# ...e a checagem de higiene do .gitignore usada pelo deploy (Issue #72)
+!scripts/check_gitignore_secrets.sh
 # ...e os scripts do P0/P1 (transistir/terralab-ieb#60)
 !docker/scripts/
