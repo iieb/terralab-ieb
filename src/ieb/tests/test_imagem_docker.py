@@ -9,10 +9,11 @@ imagem. A família sensível (F) é a mesma da checagem de contexto
 Dois níveis:
 - Teste 1 (roda sempre): a varredura `achados` encontra todas as famílias de
   F aninhadas em TemporaryDirectory — não pode regredir para "só a raiz".
-- Teste 2 (só dentro do container, parents[3] == /app): a imagem real está
-  limpa. /app/media e /app/staticfiles ficam de fora da varredura porque são
-  volumes com dados de usuário (docker-compose.yml:9-11); a imagem por baixo
-  deles é inspecionada por ID no servidor (T5 do plano #76).
+- Teste 2 (só dentro do container, parents[3] == /app): o filesystem do
+  CONTAINER RODANDO está limpo — não é inspeção da imagem por ID; essa
+  evidência é a T5.5 no servidor (plano #76). /app/media e /app/staticfiles
+  ficam de fora da varredura porque são volumes com dados de usuário
+  (docker-compose.yml:9-11).
 """
 import os
 from fnmatch import fnmatch
@@ -107,17 +108,24 @@ class VarreduraFamiliasTest(SimpleTestCase):
 
 
 class ImagemLimpaTest(SimpleTestCase):
+    """T2: o filesystem do container rodando não tem famílias de F.
+
+    Varre a árvore /app do container em execução (parents[3] == /app), com
+    os volumes media/staticfiles podados — NÃO a imagem por ID, que é a
+    evidência da T5.5 no servidor (plano #76).
+    """
+
     @skipUnless(APP == Path("/app"), "só roda dentro do container (parents[3] == /app)")
     def test_imagem_real_sem_familias_sensiveis(self):
-        # Controle positivo: a varredura enxerga a árvore útil da imagem.
+        # Controle positivo: a varredura enxerga a árvore útil do container.
         for existente in (
             "docker/uwsgi.ini",
             "docker/scripts/dump_producao.sh",
             "scripts/check_tls_expiry.py",
         ):
-            self.assertTrue((APP / existente).exists(), f"esperado na imagem: {existente}")
+            self.assertTrue((APP / existente).exists(), f"esperado no container: {existente}")
         self.assertEqual(
             achados(APP, ignorar={APP / "media", APP / "staticfiles"}),
             [],
-            "a imagem não pode conter .git, .env, chave de deploy nem outros segredos",
+            "o container não pode conter .git, .env, chave de deploy nem outros segredos",
         )

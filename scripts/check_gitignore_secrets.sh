@@ -194,4 +194,4 @@ done
 if [ "$VIOL" -eq 1 ]; then
     exit 1
 fi
-echo "OK (Issue #72): 8 nomes sensíveis ignorados e fora do git add -A, 5 caminhos versionáveis visíveis, nenhum sensível rastreado"
+echo "OK (Issue #72): 8 nomes sensíveis ignorados e fora do git add -A, ${#VERSIONAVEIS[@]} caminhos versionáveis visíveis, nenhum sensível rastreado"

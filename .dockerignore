@@ -1,7 +1,10 @@
-# Issue #76 — contexto = raiz (docker-compose.yml:3,19,27; docker-compose.https.yml:10-12; Dockerfile:23 COPY . .)
-# Sintaxe ≠ .gitignore: padrão sem "/" casa em QUALQUER profundidade (moby/patternmatcher
-# casa o componente; provado pelas mutações da T3) — o **/ fica por legibilidade;
-# vale a última regra que casar.
+# Issue #76 — contexto = raiz: os serviços django/celery/celery-beat do
+# docker-compose.yml e o certbot do docker-compose.https.yml usam build
+# context "." e o Dockerfile copia a raiz com `COPY . .`
+# Sintaxe ≠ .gitignore: o padrão é ancorado na raiz do contexto (moby/
+# patternmatcher) — sem "/" casa SÓ na raiz; **/ é obrigatório para casar
+# em qualquer profundidade (provado pelas mutações da T3: sem **/, .env em
+# subdiretório chega ao contexto); vale a última regra que casar.
 # 1. VCS, agentes e IDE — nada em runtime lê /app/.git
 **/.git
 **/.claude

@@ -25,14 +25,17 @@
 # Nada é escrito no checkout real: os canários vivem num mktemp novo a
 # cada execução, apagado pelo trap.
 #
-# Sintaxe ≠ .gitignore: padrão sem "/" casa em qualquer profundidade (o **/
-# fica por legibilidade); vale a última regra que casar. Por isso cada
-# família sensível de F aparece na raiz E em subdiretório (regra A).
+# Sintaxe ≠ .gitignore: o padrão é ancorado na raiz do contexto — sem "/"
+# casa SÓ na raiz; **/ é necessário para casar em qualquer profundidade;
+# vale a última regra que casar. Por isso cada família sensível de F
+# aparece na raiz E em subdiretório (regra A): os canários aninhados só
+# ficam fora do contexto se os padrões **/ de verdade estiverem lá.
 #
 # Limites (o que a checagem no runner não vê): `<Dockerfile>.dockerignore`
 # tem precedência sobre o arquivo da raiz no BuildKit e é coberto pela
-# regra E; o conteúdo da IMAGEM (depois do build real) é coberto pela T2
-# (src/ieb/tests/test_imagem_docker.py) e pela T5 do plano.
+# regra E; o conteúdo do CONTAINER rodando é coberto pela T2
+# (src/ieb/tests/test_imagem_docker.py, volumes podados da varredura) e a
+# inspeção da imagem por ID pela T5.5 no servidor (plano #76).
 
 set -euo pipefail
 
@@ -58,6 +61,10 @@ if [ -n "$OVERRIDE" ] && { [ ! -r "$OVERRIDE" ] || [ -d "$OVERRIDE" ]; }; then
 fi
 
 # --- Temporários (nunca escreve no checkout real) ---------------------------
+# Inicializados ANTES do trap: com set -u, se um mktemp seguinte falhar o
+# trap não pode bater em variável não definida (isso vazaria o sandbox e
+# ainda corrompia o exit code — provado com mktemp simulado a falhar).
+SANDBOX= OUT= TMP=
 if ! SANDBOX=$(mktemp -d); then
     echo "ERRO interno: mktemp -d (sandbox) falhou (TMPDIR não escrevível?)" >&2
     exit 2
@@ -87,8 +94,11 @@ fi
 
 # --- Regra A: canários que NÃO podem chegar ao contexto ---------------------
 # Cada família de F (.git, .env*, .gh_deploy_key*, *.bak*, *.dump*,
-# db.sqlite3, .claude, .hermes) na raiz E em subdiretório, mais artefatos
-# de IDE/volumes de runtime que o .dockerignore também deve podar.
+# db.sqlite3, .claude, .hermes) na raiz E em subdiretório, mais UM canário
+# POR linha das seções 1–3 do .dockerignore (exclusões independentes:
+# arquivo comum dentro de __pycache__ isola **/__pycache__; .pyc/.pyo/.pyd
+# FORA de __pycache__ isolam **/*.py[cod]; .vscode/.idea/.coverage/htmlcov/
+# .pytest_cache na raiz ou em src, cada um só excluído pela própria linha).
 CANARIOS=(
     .git/HEAD src/ieb/.git/HEAD
     .env .env.bak-issue55 .env.prod.bak-20261118
@@ -102,7 +112,11 @@ CANARIOS=(
     .claude/settings.local.json src/.claude/x
     .hermes/x docker/.hermes/x
     media/x staticfiles/x
-    src/ieb/__pycache__/x.pyc
+    .vscode/x .idea/x
+    .coverage htmlcov/x
+    src/.pytest_cache/x
+    src/ieb/__pycache__/x src/ieb/__pycache__/x.pyc
+    src/ieb/x.pyc src/ieb/x.pyo src/ieb/x.pyd
     scripts/infra_local.sh
     src/.DS_Store src/x.swp src/x.swo
 )
