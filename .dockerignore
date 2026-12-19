@@ -1,0 +1,31 @@
+# Issue #76 — contexto = raiz (docker-compose.yml:3,19,27; docker-compose.https.yml:10-12; Dockerfile:23 COPY . .)
+# Sintaxe ≠ .gitignore: padrão sem "/" casa em QUALQUER profundidade (moby/patternmatcher
+# casa o componente; provado pelas mutações da T3) — o **/ fica por legibilidade;
+# vale a última regra que casar.
+# 1. VCS, agentes e IDE — nada em runtime lê /app/.git
+**/.git
+**/.claude
+**/.hermes
+.vscode
+.idea
+**/.DS_Store
+**/*.sw[po]
+# 2. Artefatos Python/testes do host
+**/__pycache__
+**/*.py[cod]
+**/.pytest_cache
+.coverage
+htmlcov
+# 3. Volumes de runtime (o django monta /app/media e /app/staticfiles)
+media
+staticfiles
+# 4. Scripts locais (espelha .gitignore:52-57), menos os usados pelos testes no container
+scripts/*
+!scripts/check_tls_expiry.py
+!scripts/check_certbot_container.sh
+# 5. Segredos e dados brutos — POR ÚLTIMO, em qualquer profundidade
+**/.env*
+**/.gh_deploy_key*
+**/*.bak*
+**/*.dump*
+**/db.sqlite3
